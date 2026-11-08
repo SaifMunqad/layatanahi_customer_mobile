@@ -1,0 +1,655 @@
+import 'package:flutter/material.dart';
+
+/// Independent Home Page Layout.
+///
+/// Features:
+/// - Centered Layatanahi icon in AppBar (ready for future SVG replacement).
+/// - Top TabBar for:
+///   1. Products
+///   2. Categories
+///   3. Businesses
+///   4. Brands
+/// - Dynamic selection: Only the active selected tab displays a small inline icon
+///   alongside its text, changing color to [brandColor]. Unselected tabs hide their icon
+///   and display clean text in neutral grey.
+/// - Horizontal swipe gesture smoothly changes between these 4 tabs via [TabBarView].
+class HomeLayout extends StatefulWidget {
+  final Color brandColor;
+
+  const HomeLayout({
+    super.key,
+    this.brandColor = Colors.cyan,
+  });
+
+  @override
+  State<HomeLayout> createState() => _HomeLayoutState();
+}
+
+class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  static const _tabDefs = [
+    (title: 'Products', icon: Icons.inventory_2_outlined),
+    (title: 'Categories', icon: Icons.grid_view_outlined),
+    (title: 'Businesses', icon: Icons.storefront_outlined),
+    (title: 'Brands', icon: Icons.verified_outlined),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: _tabDefs.length, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final unselectedColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
+
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        // Centered Layatanahi brand icon (ready to be replaced by an SVG icon)
+        title: CircleAvatar(
+          radius: 18,
+          backgroundColor: widget.brandColor.withValues(alpha: 0.15),
+          child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
+        ),
+        // Top tabs for: Products, Categories, Businesses, Brands
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(46.0),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                  width: 1.0,
+                ),
+              ),
+            ),
+            child: AnimatedBuilder(
+              animation: _tabController.animation ?? _tabController,
+              builder: (context, _) {
+                final activeIndex = (_tabController.animation?.value.round() ?? _tabController.index)
+                    .clamp(0, _tabDefs.length - 1);
+
+                return TabBar(
+                  controller: _tabController,
+                  labelColor: widget.brandColor,
+                  unselectedLabelColor: unselectedColor,
+                  indicatorColor: widget.brandColor,
+                  indicatorWeight: 2.5,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  dividerColor: Colors.transparent,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  labelStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  tabs: List.generate(_tabDefs.length, (index) {
+                    final item = _tabDefs[index];
+                    final isSelected = activeIndex == index;
+
+                    return Tab(
+                      child: isSelected
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(item.icon, size: 14, color: widget.brandColor),
+                                const SizedBox(width: 4),
+                                Text(item.title),
+                              ],
+                            )
+                          : Text(item.title),
+                    );
+                  }),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+      // Horizontal swipe switches between the 4 tabs smoothly
+      body: TabBarView(
+        controller: _tabController,
+        physics: const ClampingScrollPhysics(),
+        children: [
+          _ProductsTabView(brandColor: widget.brandColor),
+          _CategoriesTabView(brandColor: widget.brandColor),
+          _BusinessesTabView(brandColor: widget.brandColor),
+          _BrandsTabView(brandColor: widget.brandColor),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 1. Products Tab View
+// ---------------------------------------------------------------------------
+class _ProductsTabView extends StatelessWidget {
+  final Color brandColor;
+
+  const _ProductsTabView({required this.brandColor});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ListView(
+      padding: const EdgeInsets.all(16.0),
+      children: [
+        // Welcome banner
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [brandColor, brandColor.withValues(alpha: 0.75)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: brandColor.withValues(alpha: 0.3),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Featured Products',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Swipe left or right across tabs to discover Categories, Businesses, and Brands.',
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Trending Items',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            TextButton(
+              onPressed: () {},
+              child: Text('View All', style: TextStyle(color: brandColor)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        _ProductItemTile(
+          title: 'Smart Wireless Noise-Cancelling Headphones',
+          category: 'Electronics • Audio',
+          price: '\$149.99',
+          rating: '4.8 (320 reviews)',
+          icon: Icons.headphones_rounded,
+          brandColor: brandColor,
+          isDark: isDark,
+        ),
+        const SizedBox(height: 10),
+        _ProductItemTile(
+          title: 'Ultra-lightweight Running Shoes Pro',
+          category: 'Footwear • Sports',
+          price: '\$89.50',
+          rating: '4.9 (512 reviews)',
+          icon: Icons.directions_run_rounded,
+          brandColor: brandColor,
+          isDark: isDark,
+        ),
+        const SizedBox(height: 10),
+        _ProductItemTile(
+          title: 'Mechanical Ergonomic Keyboard RGB',
+          category: 'Computers & Accessories',
+          price: '\$119.00',
+          rating: '4.7 (194 reviews)',
+          icon: Icons.keyboard_rounded,
+          brandColor: brandColor,
+          isDark: isDark,
+        ),
+      ],
+    );
+  }
+}
+
+class _ProductItemTile extends StatelessWidget {
+  final String title;
+  final String category;
+  final String price;
+  final String rating;
+  final IconData icon;
+  final Color brandColor;
+  final bool isDark;
+
+  const _ProductItemTile({
+    required this.title,
+    required this.category,
+    required this.price,
+    required this.rating,
+    required this.icon,
+    required this.brandColor,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isDark ? const Color(0xFF1B232D) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {},
+        child: Padding(
+          padding: const EdgeInsets.all(14.0),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: brandColor.withValues(alpha: 0.15),
+                child: Icon(icon, color: brandColor, size: 28),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      category,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Text(
+                          price,
+                          style: TextStyle(
+                            color: brandColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const Spacer(),
+                        const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
+                        const SizedBox(width: 4),
+                        Text(
+                          rating,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Categories Tab View
+// ---------------------------------------------------------------------------
+class _CategoriesTabView extends StatelessWidget {
+  final Color brandColor;
+
+  const _CategoriesTabView({required this.brandColor});
+
+  static const _categories = [
+    (title: 'Electronics', count: '1,240 items', icon: Icons.devices_rounded),
+    (title: 'Fashion & Apparel', count: '3,890 items', icon: Icons.checkroom_rounded),
+    (title: 'Home & Living', count: '980 items', icon: Icons.chair_rounded),
+    (title: 'Beauty & Health', count: '1,560 items', icon: Icons.spa_rounded),
+    (title: 'Sports & Fitness', count: '820 items', icon: Icons.fitness_center_rounded),
+    (title: 'Food & Groceries', count: '2,110 items', icon: Icons.shopping_basket_rounded),
+    (title: 'Automotive', count: '450 items', icon: Icons.directions_car_rounded),
+    (title: 'Books & Stationery', count: '760 items', icon: Icons.menu_book_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: _categories.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.35,
+      ),
+      itemBuilder: (context, index) {
+        final cat = _categories[index];
+        return Material(
+          color: isDark ? const Color(0xFF1B232D) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {},
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: brandColor.withValues(alpha: 0.15),
+                    child: Icon(cat.icon, color: brandColor, size: 22),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    cat.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    cat.count,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Businesses Tab View
+// ---------------------------------------------------------------------------
+class _BusinessesTabView extends StatelessWidget {
+  final Color brandColor;
+
+  const _BusinessesTabView({required this.brandColor});
+
+  static const _businesses = [
+    (
+      name: 'Kabul Tech Hub',
+      category: 'Electronics & Computing',
+      rating: '4.9 ★ (1.2k)',
+      location: 'Kabul, Shar-e-Naw',
+      icon: Icons.computer_rounded,
+    ),
+    (
+      name: 'Pamir Silk & Textiles',
+      category: 'Traditional & Modern Apparel',
+      rating: '4.8 ★ (850)',
+      location: 'Herat, City Center',
+      icon: Icons.texture_rounded,
+    ),
+    (
+      name: 'Hindukush Organic Goods',
+      category: 'Fresh Groceries & Dry Fruits',
+      rating: '5.0 ★ (2.4k)',
+      location: 'Mazar-i-Sharif',
+      icon: Icons.eco_rounded,
+    ),
+    (
+      name: 'Ariana Home Furnishings',
+      category: 'Handcrafted Carpets & Decor',
+      rating: '4.7 ★ (620)',
+      location: 'Kabul, Wazir Akbar Khan',
+      icon: Icons.home_rounded,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _businesses.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final b = _businesses[index];
+        return Material(
+          color: isDark ? const Color(0xFF1B232D) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {},
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: brandColor.withValues(alpha: 0.15),
+                    child: Icon(b.icon, color: brandColor, size: 26),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              b.name,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(Icons.verified_rounded, size: 15, color: brandColor),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          b.category,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              b.rating,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.amber.shade700,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Icon(Icons.location_on_outlined, size: 13, color: Colors.grey.shade500),
+                            const SizedBox(width: 2),
+                            Text(
+                              b.location,
+                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: brandColor.withValues(alpha: 0.15),
+                      foregroundColor: brandColor,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    onPressed: () {},
+                    child: const Text('Visit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Brands Tab View
+// ---------------------------------------------------------------------------
+class _BrandsTabView extends StatelessWidget {
+  final Color brandColor;
+
+  const _BrandsTabView({required this.brandColor});
+
+  static const _brands = [
+    (name: 'Apple', tag: 'Consumer Electronics', followers: '12.4M followers', icon: Icons.apple_rounded),
+    (name: 'Samsung', tag: 'Smart Devices & Screens', followers: '9.8M followers', icon: Icons.smartphone_rounded),
+    (name: 'Nike', tag: 'Athletic Wear & Footwear', followers: '15.1M followers', icon: Icons.sports_soccer_rounded),
+    (name: 'Sony', tag: 'Audio & Entertainment', followers: '8.2M followers', icon: Icons.videogame_asset_rounded),
+    (name: 'Adidas', tag: 'Sportswear & Originals', followers: '7.9M followers', icon: Icons.sports_tennis_rounded),
+    (name: 'Dell Technologies', tag: 'Computing & Hardware', followers: '4.5M followers', icon: Icons.laptop_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _brands.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final brand = _brands[index];
+        return Material(
+          color: isDark ? const Color(0xFF1B232D) : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {},
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 24,
+                    backgroundColor: brandColor.withValues(alpha: 0.15),
+                    child: Icon(brand.icon, color: brandColor, size: 26),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              brand.name,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(Icons.verified_rounded, size: 16, color: brandColor),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          brand.tag,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          brand.followers,
+                          style: TextStyle(fontSize: 11, color: brandColor, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: brandColor,
+                      side: BorderSide(color: brandColor),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    ),
+                    onPressed: () {},
+                    child: const Text('Follow', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
