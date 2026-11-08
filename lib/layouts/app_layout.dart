@@ -316,48 +316,45 @@ class _ProfileView extends StatelessWidget {
               style: TextStyle(color: Colors.grey.shade600),
             ),
             const SizedBox(height: 24),
-            Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: Colors.grey.shade200),
-              ),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Icon(Icons.settings_outlined, color: brandColor),
-                    title: const Text('Account Settings'),
-                    trailing: Icon(
-                      Directionality.of(context) == TextDirection.rtl
-                          ? Icons.chevron_left
-                          : Icons.chevron_right,
-                    ),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        RtlSlideRoute(page: const SettingsLayout()),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: Icon(Icons.notifications_outlined, color: brandColor),
-                    title: const Text('Notifications'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: Icon(Icons.help_outline, color: brandColor),
-                    title: const Text('Help & Support'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
-                  ),
-                ],
-              ),
+
+            // Account Settings
+            _ProfileOptionTile(
+              icon: Icons.settings_outlined,
+              title: 'Account Settings',
+              subtitle: 'Theme, language, and security',
+              brandColor: brandColor,
+              onTap: () {
+                Navigator.of(context).push(
+                  RtlSlideRoute(page: const SettingsLayout()),
+                );
+              },
             ),
+            const SizedBox(height: 8),
+
+            // Notifications
+            _ProfileOptionTile(
+              icon: Icons.notifications_outlined,
+              title: 'Notifications',
+              subtitle: 'Push notifications, alerts, and sounds',
+              brandColor: brandColor,
+              onTap: () {},
+            ),
+            const SizedBox(height: 8),
+
+            // Help & Support
+            _ProfileOptionTile(
+              icon: Icons.help_outline,
+              title: 'Help & Support',
+              subtitle: 'FAQs, contact us, and privacy policy',
+              brandColor: brandColor,
+              onTap: () {},
+            ),
+
             const Spacer(),
             Text(
-              '← Swipe right to return to Home',
+              Directionality.of(context) == TextDirection.rtl
+                  ? 'Swipe left to return to Home →'
+                  : '← Swipe right to return to Home',
               style: TextStyle(color: Colors.grey.shade500),
             ),
             const SizedBox(height: 8),
@@ -445,6 +442,84 @@ class _CategoryChip extends StatelessWidget {
         style: TextStyle(
           color: isSelected ? Colors.white : brandColor,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileOptionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color brandColor;
+  final VoidCallback onTap;
+
+  const _ProfileOptionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.brandColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final borderRadius = BorderRadius.circular(16);
+
+    return Material(
+      color: isDark ? const Color(0xFF1B232D) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: borderRadius,
+        side: BorderSide(
+          color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias, // Ensures hover, splash, and long-press ripples never bleed past the rounded corners
+      child: InkWell(
+        borderRadius: borderRadius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: brandColor.withValues(alpha: 0.15),
+                child: Icon(icon, color: brandColor, size: 22),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isRtl ? Icons.chevron_left : Icons.chevron_right,
+                color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
+                size: 20,
+              ),
+            ],
+          ),
         ),
       ),
     );

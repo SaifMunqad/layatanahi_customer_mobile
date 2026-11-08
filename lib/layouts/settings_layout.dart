@@ -228,36 +228,18 @@ class _SettingsLayoutState extends State<SettingsLayout> {
           // Language Tile (Navigates to LanguagePage via RtlSlideRoute)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                ),
-              ),
-              child: ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0x2600BCD4),
-                  child: Icon(Icons.language_rounded, color: brandColor),
-                ),
-                title: const Text(
-                  'Language',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  _getLanguageLabel(currentLocale),
-                  style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
-                ),
-                trailing: Icon(
-                  isRtl ? Icons.chevron_left : Icons.chevron_right,
-                ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    RtlSlideRoute(page: const LanguagePage()),
-                  );
-                },
-              ),
+            child: _buildSettingTile(
+              context: context,
+              isDark: isDark,
+              isRtl: isRtl,
+              icon: Icons.language_rounded,
+              title: 'Language',
+              subtitle: _getLanguageLabel(currentLocale),
+              onTap: () {
+                Navigator.of(context).push(
+                  RtlSlideRoute(page: const LanguagePage()),
+                );
+              },
             ),
           ),
           const SizedBox(height: 24),
@@ -265,56 +247,38 @@ class _SettingsLayoutState extends State<SettingsLayout> {
           // Section: Security & Privacy
           _buildSectionHeader('Security & Privacy'),
           const SizedBox(height: 8),
+
+          // Security Button (Independent rounded tile with clipped ripple)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                ),
+            child: _buildSettingTile(
+              context: context,
+              isDark: isDark,
+              isRtl: isRtl,
+              icon: Icons.shield_outlined,
+              title: 'Security',
+              subtitle: 'Two-factor authentication, Biometrics, Password',
+              onTap: () => _showPlaceholderDialog(
+                'Security',
+                'Security settings and features will be implemented in an upcoming update.',
               ),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0x2600BCD4),
-                      child: Icon(Icons.shield_outlined, color: brandColor),
-                    ),
-                    title: const Text(
-                      'Security',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: const Text('Two-factor authentication, Biometrics, Password'),
-                    trailing: Icon(
-                      isRtl ? Icons.chevron_left : Icons.chevron_right,
-                    ),
-                    onTap: () => _showPlaceholderDialog(
-                      'Security',
-                      'Security settings and features will be implemented in an upcoming update.',
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0x2600BCD4),
-                      child: Icon(Icons.lock_outline_rounded, color: brandColor),
-                    ),
-                    title: const Text(
-                      'Privacy',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: const Text('Data permissions, Activity log, Analytics'),
-                    trailing: Icon(
-                      isRtl ? Icons.chevron_left : Icons.chevron_right,
-                    ),
-                    onTap: () => _showPlaceholderDialog(
-                      'Privacy',
-                      'Privacy controls and policy details will be configured here soon.',
-                    ),
-                  ),
-                ],
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Privacy Button (Independent rounded tile with clipped ripple)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildSettingTile(
+              context: context,
+              isDark: isDark,
+              isRtl: isRtl,
+              icon: Icons.lock_outline_rounded,
+              title: 'Privacy',
+              subtitle: 'Data permissions, Activity log, Analytics',
+              onTap: () => _showPlaceholderDialog(
+                'Privacy',
+                'Privacy controls and policy details will be configured here soon.',
               ),
             ),
           ),
@@ -324,6 +288,73 @@ class _SettingsLayoutState extends State<SettingsLayout> {
     );
   },
 );
+  }
+
+  Widget _buildSettingTile({
+    required BuildContext context,
+    required bool isDark,
+    required bool isRtl,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final borderRadius = BorderRadius.circular(16);
+
+    return Material(
+      color: isDark ? const Color(0xFF1B232D) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: borderRadius,
+        side: BorderSide(
+          color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias, // Ensures hover, splash, and long-press ripples NEVER break the rounded corners
+      child: InkWell(
+        borderRadius: borderRadius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: const Color(0x2600BCD4),
+                child: Icon(icon, color: brandColor, size: 22),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isRtl ? Icons.chevron_left : Icons.chevron_right,
+                color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSectionHeader(String title) {
