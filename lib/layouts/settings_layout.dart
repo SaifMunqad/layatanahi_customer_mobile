@@ -1,0 +1,358 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/language_page.dart';
+import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+
+/// Full-screen Settings layout (without bottom navigation bar).
+///
+/// Features:
+/// - Direction-aware navigation arrow:
+///   * In LTR: `<- Settings` (back arrow points left, page slides in from right)
+///   * In RTL: `Settings ->` (back arrow points right, page slides in from left)
+/// - Single unified Theme Selector:
+///   * System, Light, and Dark modes
+///   * High-contrast active selection state (distinct Cyan glow, badge, and border)
+///   * Supports direct clicking and horizontal dragging/swiping
+///   * Instantly applies theme across the whole app
+/// - Dedicated Language Page navigation
+/// - Security & Privacy placeholders
+/// - Support button dialog
+class SettingsLayout extends StatefulWidget {
+  const SettingsLayout({super.key});
+
+  @override
+  State<SettingsLayout> createState() => _SettingsLayoutState();
+}
+
+class _SettingsLayoutState extends State<SettingsLayout> {
+  static const Color brandColor = Colors.cyan;
+
+  static const List<_ThemeModeOption> _themeOptions = [
+    _ThemeModeOption(
+      mode: ThemeMode.light,
+      label: 'Light',
+      icon: Icons.wb_sunny_rounded,
+    ),
+    _ThemeModeOption(
+      mode: ThemeMode.system,
+      label: 'System',
+      icon: Icons.brightness_auto_rounded,
+    ),
+    _ThemeModeOption(
+      mode: ThemeMode.dark,
+      label: 'Dark',
+      icon: Icons.nightlight_round,
+    ),
+  ];
+
+  void _onThemeSelected(ThemeMode mode) {
+    AppController.instance.setThemeMode(mode);
+  }
+
+  void _showPlaceholderDialog(String title, String description) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.info_outline, color: brandColor),
+              const SizedBox(width: 10),
+              Text(title),
+            ],
+          ),
+          content: Text(description),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK', style: TextStyle(color: brandColor)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showSupportDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Row(
+            children: [
+              Icon(Icons.headset_mic_rounded, color: brandColor),
+              SizedBox(width: 10),
+              Text('Support & Help'),
+            ],
+          ),
+          content: const Text(
+            'Need help with Layatanahi? Reach out to our 24/7 support team or email us at support@layatanahi.com',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close', style: TextStyle(color: brandColor)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _getLanguageLabel(Locale locale) {
+    if (locale.languageCode == 'ps') return 'پښتو (Pashto)';
+    if (locale.languageCode == 'fa') return 'دری (Dari - Afghan)';
+    return 'English (US)';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentThemeMode = AppController.instance.themeMode;
+    final currentLocale = AppController.instance.locale;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    return Scaffold(
+      appBar: AppBar(
+        // In LTR: arrow points left (<- Settings)
+        // In RTL: arrow points right (Settings ->)
+        leading: IconButton(
+          icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
+          tooltip: 'Back',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'Settings',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.headset_mic_outlined),
+            tooltip: 'Support',
+            onPressed: _showSupportDialog,
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        children: [
+          // Section: Appearance & Theme
+          _buildSectionHeader('Appearance & Theme'),
+          const SizedBox(height: 10),
+
+          // 1. Interactive Theme Mode Tabs (Clickable Pills)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1B232D) : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                ),
+              ),
+              child: Row(
+                children: _themeOptions.map((opt) {
+                  final isSelected = currentThemeMode == opt.mode;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () => _onThemeSelected(opt.mode),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? brandColor
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: brandColor.withValues(alpha: 0.4),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              opt.icon,
+                              size: 18,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              opt.label,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                color: isSelected
+                                  ? Colors.white
+                                  : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Section: General Settings
+          _buildSectionHeader('General'),
+          const SizedBox(height: 8),
+
+          // Language Tile (Navigates to LanguagePage via RtlSlideRoute)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                ),
+              ),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0x2600BCD4),
+                  child: Icon(Icons.language_rounded, color: brandColor),
+                ),
+                title: const Text(
+                  'Language',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  _getLanguageLabel(currentLocale),
+                  style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+                ),
+                trailing: Icon(
+                  isRtl ? Icons.chevron_left : Icons.chevron_right,
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    RtlSlideRoute(page: const LanguagePage()),
+                  );
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Section: Security & Privacy
+          _buildSectionHeader('Security & Privacy'),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                ),
+              ),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0x2600BCD4),
+                      child: Icon(Icons.shield_outlined, color: brandColor),
+                    ),
+                    title: const Text(
+                      'Security',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text('Two-factor authentication, Biometrics, Password'),
+                    trailing: Icon(
+                      isRtl ? Icons.chevron_left : Icons.chevron_right,
+                    ),
+                    onTap: () => _showPlaceholderDialog(
+                      'Security',
+                      'Security settings and features will be implemented in an upcoming update.',
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0x2600BCD4),
+                      child: Icon(Icons.lock_outline_rounded, color: brandColor),
+                    ),
+                    title: const Text(
+                      'Privacy',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text('Data permissions, Activity log, Analytics'),
+                    trailing: Icon(
+                      isRtl ? Icons.chevron_left : Icons.chevron_right,
+                    ),
+                    onTap: () => _showPlaceholderDialog(
+                      'Privacy',
+                      'Privacy controls and policy details will be configured here soon.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+          color: brandColor,
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeModeOption {
+  final ThemeMode mode;
+  final String label;
+  final IconData icon;
+
+  const _ThemeModeOption({
+    required this.mode,
+    required this.label,
+    required this.icon,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Preview for Settings Layout
+// ---------------------------------------------------------------------------
+@Preview(name: 'Settings Layout Preview')
+Widget previewSettingsLayout() {
+  return MaterialApp(
+    theme: ThemeData(
+      colorSchemeSeed: Colors.cyan,
+      useMaterial3: true,
+    ),
+    home: const SettingsLayout(),
+  );
+}

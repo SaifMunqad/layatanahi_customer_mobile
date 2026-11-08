@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
 
 void main() {
@@ -14,14 +16,45 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Layatanahi',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.cyan),
-        useMaterial3: true,
-      ),
-      home: const AppLayout(),
+    return ListenableBuilder(
+      listenable: AppController.instance,
+      builder: (context, _) {
+        final themeMode = AppController.instance.themeMode;
+        final locale = AppController.instance.locale;
+
+        return MaterialApp(
+          key: ValueKey('app_${locale.languageCode}_${locale.countryCode}'),
+          title: 'Layatanahi',
+          debugShowCheckedModeBanner: false,
+          themeMode: themeMode,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.cyan,
+              brightness: Brightness.light,
+            ),
+            useMaterial3: true,
+          ),
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: Colors.cyan,
+              brightness: Brightness.dark,
+            ),
+            useMaterial3: true,
+          ),
+          locale: locale,
+          supportedLocales: const [
+            Locale('en', ''),
+            Locale('ps', ''),
+            Locale('fa', 'AF'),
+          ],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const AppLayout(),
+        );
+      },
     );
   }
 }

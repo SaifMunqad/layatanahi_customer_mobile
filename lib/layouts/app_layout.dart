@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
 
 /// Main Application Layout with swipeable pages and bottom navigation buttons.
@@ -325,8 +327,16 @@ class _ProfileView extends StatelessWidget {
                   ListTile(
                     leading: Icon(Icons.settings_outlined, color: brandColor),
                     title: const Text('Account Settings'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
+                    trailing: Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.chevron_left
+                          : Icons.chevron_right,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        RtlSlideRoute(page: const SettingsLayout()),
+                      );
+                    },
                   ),
                   const Divider(height: 1),
                   ListTile(
