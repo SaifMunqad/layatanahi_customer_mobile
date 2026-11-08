@@ -93,11 +93,15 @@ class ProfileLayout extends StatelessWidget {
         final displaySubtitle = isGuest
             ? 'Tap photo to Sign In or Register'
             : '@${user.username} • ${user.email}';
+        final screenWidth = MediaQuery.of(context).size.width;
+        final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+        final hPadding = (isLandscape && screenWidth > 1200) ? (screenWidth - 1200) / 2 : 20.0;
 
         return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+              padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 16.0),
               children: [
                 // Interactive Avatar:
                 // - Guests: taps open Login/Register

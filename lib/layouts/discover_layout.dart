@@ -30,11 +30,15 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    final hPadding = (isLandscape && screenWidth > 1200) ? (screenWidth - 1200) / 2 : 20.0;
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20.0),
+          padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 20.0),
           children: [
             Text(
               'Discover',

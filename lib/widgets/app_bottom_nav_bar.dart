@@ -14,43 +14,50 @@ class NavItem {
   });
 }
 
-/// Custom Bottom Navigation Bar component with brand Cyan color.
+/// Default navigation items for Layatanahi app.
+const List<NavItem> defaultNavItems = [
+  NavItem(
+    label: 'Home',
+    icon: Icons.home_outlined,
+    activeIcon: Icons.home_rounded,
+  ),
+  NavItem(
+    label: 'Discover',
+    icon: Icons.explore_outlined,
+    activeIcon: Icons.explore_rounded,
+  ),
+  NavItem(
+    label: 'Notification',
+    icon: Icons.notifications_none_rounded,
+    activeIcon: Icons.notifications_rounded,
+  ),
+  NavItem(
+    label: 'Profile',
+    icon: Icons.person_outline_rounded,
+    activeIcon: Icons.person_rounded,
+  ),
+];
+
+/// Bottom navigation bar used in Portrait mode.
 ///
-/// In standard Flutter architecture, reusable UI building blocks are placed
-/// in the `widgets/` directory.
+/// Features:
+/// - Fixed-width slots: each button occupies an equal fraction ([Expanded]) so
+///   adjacent buttons never shift or drift horizontally when the active tab changes.
+/// - Selected state styling: cyan brand color is removed; uses filled active icon,
+///   filled theme-based color (white in dark mode, black/dark slate in light mode),
+///   subtle neutral background pill, and displays the label name.
+/// - Unselected state: muted outline icon without text.
 class AppBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onItemSelected;
   final List<NavItem> items;
-  final Color brandColor;
 
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onItemSelected,
-    this.brandColor = Colors.cyan,
-    this.items = const [
-      NavItem(
-        label: 'Home',
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home_rounded,
-      ),
-      NavItem(
-        label: 'Discover',
-        icon: Icons.explore_outlined,
-        activeIcon: Icons.explore_rounded,
-      ),
-      NavItem(
-        label: 'Notification',
-        icon: Icons.notifications_none_rounded,
-        activeIcon: Icons.notifications_rounded,
-      ),
-      NavItem(
-        label: 'Profile',
-        icon: Icons.person_outline_rounded,
-        activeIcon: Icons.person_rounded,
-      ),
-    ],
+    this.items = defaultNavItems,
+    Color? brandColor,
   });
 
   @override
@@ -60,10 +67,16 @@ class AppBottomNavBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF161C24) : Colors.white,
+        color: theme.scaffoldBackgroundColor,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+            width: 1.0,
+          ),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.06),
             blurRadius: 16,
             offset: const Offset(0, -4),
           ),
@@ -72,18 +85,21 @@ class AppBottomNavBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(items.length, (index) {
               final isSelected = index == currentIndex;
               final item = items[index];
 
-              return _NavButton(
-                item: item,
-                isSelected: isSelected,
-                brandColor: brandColor,
-                onTap: () => onItemSelected(index),
+              // Equal width allocated for each navigation button so they stay locked in fixed positions
+              return Expanded(
+                child: Center(
+                  child: _NavButton(
+                    item: item,
+                    isSelected: isSelected,
+                    onTap: () => onItemSelected(index),
+                  ),
+                ),
               );
             }),
           ),
@@ -93,44 +109,194 @@ class AppBottomNavBar extends StatelessWidget {
   }
 }
 
-/// Individual animated navigation button item.
+/// Start-aligned Navigation Rail used in Landscape mode.
+///
+/// Features:
+/// - Appears at the start of the screen (left in LTR, right in RTL).
+/// - Icon-only: does NOT show the label name in landscape mode, maximizing screen real estate.
+/// - Selected state uses filled active icon, solid theme-based color, and subtle pill background.
+class AppNavRail extends StatelessWidget {
+  final int currentIndex;
+  final ValueChanged<int> onItemSelected;
+  final List<NavItem> items;
+
+  const AppNavRail({
+    super.key,
+    required this.currentIndex,
+    required this.onItemSelected,
+    this.items = defaultNavItems,
+    Color? brandColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final selectedColor = isDark ? Colors.white : const Color(0xFF1B232D);
+    final unselectedColor = isDark ? Colors.grey.shade500 : Colors.grey.shade600;
+    final selectedBg = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.black.withValues(alpha: 0.08);
+
+    return Container(
+      width: 76,
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        border: BorderDirectional(
+          end: BorderSide(
+            color: isDark ? const Color(0xFF2B333F) : const Color(0xFFE5E8EC),
+            width: 1,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(2, 0),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: true,
+        bottom: true,
+        // Start side safe area ensures cutouts/camera notches in landscape don't overlap
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            // Centered Layatanahi brand mark at the top of the rail
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: isDark
+                  ? Colors.white.withValues(alpha: 0.1)
+                  : Colors.black.withValues(alpha: 0.06),
+              child: Icon(Icons.hub_rounded, color: selectedColor, size: 20),
+            ),
+            const Spacer(),
+            // Navigation buttons clustered in the center for comfortable thumb reach
+            ...List.generate(items.length, (index) {
+              final isSelected = index == currentIndex;
+              final item = items[index];
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
+                child: Tooltip(
+                  message: item.label,
+                  waitDuration: const Duration(milliseconds: 100),
+                  showDuration: const Duration(seconds: 2),
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF2C394A) : const Color(0xFF1B232D),
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  textStyle: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  // Positions the hover tooltip snugly and relatively on the END side of the button
+                  positionDelegate: (tooltipContext) {
+                    final isRtl = Directionality.of(context) == TextDirection.rtl;
+                    final target = tooltipContext.target;
+                    final targetSize = tooltipContext.targetSize;
+                    final tooltipSize = tooltipContext.tooltipSize;
+                    final overlaySize = tooltipContext.overlaySize;
+
+                    final double x;
+                    if (isRtl) {
+                      // In RTL, place immediately to the left of the button (8px gap from button's left edge)
+                      x = (target.dx - (targetSize.width / 2) - tooltipSize.width - 8.0)
+                          .clamp(4.0, overlaySize.width - tooltipSize.width - 4.0);
+                    } else {
+                      // In LTR, place immediately to the right of the button (8px gap from button's right edge)
+                      x = (target.dx + (targetSize.width / 2) + 8.0)
+                          .clamp(4.0, overlaySize.width - tooltipSize.width - 4.0);
+                    }
+
+                    // Vertically center directly relative to the navigation button
+                    final double y = (target.dy - (tooltipSize.height / 2))
+                        .clamp(4.0, overlaySize.height - tooltipSize.height - 4.0);
+
+                    return Offset(x, y);
+                  },
+                  child: InkWell(
+                    onTap: () => onItemSelected(index),
+                    borderRadius: BorderRadius.circular(16),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeInOut,
+                      width: 52,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: isSelected ? selectedBg : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        isSelected ? item.activeIcon : item.icon,
+                        color: isSelected ? selectedColor : unselectedColor,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+            const Spacer(),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Portrait animated navigation button item.
 class _NavButton extends StatelessWidget {
   final NavItem item;
   final bool isSelected;
-  final Color brandColor;
   final VoidCallback onTap;
 
   const _NavButton({
     required this.item,
     required this.isSelected,
-    required this.brandColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final inactiveColor = isDark ? Colors.grey.shade500 : Colors.grey.shade600;
+    final selectedColor = isDark ? Colors.white : const Color(0xFF1B232D);
+    final unselectedColor = isDark ? Colors.grey.shade500 : Colors.grey.shade600;
+    final selectedBg = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : Colors.black.withValues(alpha: 0.08);
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
+        duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? brandColor.withValues(alpha: 0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          color: isSelected ? selectedBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               isSelected ? item.activeIcon : item.icon,
-              color: isSelected ? brandColor : inactiveColor,
+              color: isSelected ? selectedColor : unselectedColor,
               size: 24,
             ),
             AnimatedCrossFade(
@@ -138,8 +304,10 @@ class _NavButton extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.only(start: 6.0),
                 child: Text(
                   item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: brandColor,
+                    color: selectedColor,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
                   ),
@@ -149,7 +317,7 @@ class _NavButton extends StatelessWidget {
               crossFadeState: isSelected
                   ? CrossFadeState.showFirst
                   : CrossFadeState.showSecond,
-              duration: const Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 180),
             ),
           ],
         ),
@@ -169,6 +337,23 @@ Widget previewBottomNavBar() {
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: 0,
         onItemSelected: (_) {},
+      ),
+    ),
+  );
+}
+
+@Preview(name: 'Nav Rail Preview')
+Widget previewNavRail() {
+  return MaterialApp(
+    home: Scaffold(
+      body: Row(
+        children: [
+          AppNavRail(
+            currentIndex: 0,
+            onItemSelected: (_) {},
+          ),
+          const Expanded(child: Center(child: Text('Content Area'))),
+        ],
       ),
     ),
   );

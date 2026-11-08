@@ -151,4 +151,17 @@ class AppController extends ChangeNotifier {
     _cartItemCount = 0;
     notifyListeners();
   }
+
+  // ---------------------------------------------------------------------------
+  // Bottom Navigation Visibility (collapses on scroll down in portrait mode)
+  // ---------------------------------------------------------------------------
+  bool _isBottomNavVisible = true;
+  bool get isBottomNavVisible => _isBottomNavVisible;
+
+  void setBottomNavVisible(bool visible) {
+    if (_isBottomNavVisible != visible) {
+      _isBottomNavVisible = visible;
+      notifyListeners();
+    }
+  }
 }

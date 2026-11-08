@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
+
+/// Helper to compute responsive horizontal padding in landscape mode
+/// so content stays centered up to 1200px while the scrollable area fills 100% width.
+EdgeInsets getHomeResponsivePadding(BuildContext context, {double vertical = 16.0}) {
+  final screenWidth = MediaQuery.of(context).size.width;
+  final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+  final hPadding = (isLandscape && screenWidth > 1200) ? (screenWidth - 1200) / 2 : 16.0;
+  return EdgeInsets.symmetric(horizontal: hPadding, vertical: vertical);
+}
 
 /// Independent Home Page Layout.
 ///
@@ -27,6 +37,7 @@ class HomeLayout extends StatefulWidget {
 
 class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  bool _isFabVisible = true;
 
   static const _tabDefs = [
     (title: 'Products', icon: Icons.inventory_2_outlined),
@@ -55,6 +66,7 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
     final unselectedColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
 
     return ListenableBuilder(
@@ -65,145 +77,196 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
         final cartFgColor = isDark ? Colors.black : Colors.white;
 
         return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-          // Fixed bottom-end Cart button only visible when cart has items
+          // Fixed bottom-end Cart button that hides when scrolling down and reveals when scrolling up
           floatingActionButton: cartCount > 0
-              ? FloatingActionButton(
-                  backgroundColor: cartBgColor,
-                  foregroundColor: cartFgColor,
-                  elevation: 4,
-                  shape: const CircleBorder(),
-                  tooltip: 'Cart ($cartCount)',
-                  onPressed: () => showCartBottomSheet(context, widget.brandColor),
-                  child: Badge(
-                    label: Text(
-                      '$cartCount',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+              ? AnimatedSlide(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeInOut,
+                  offset: _isFabVisible ? Offset.zero : const Offset(0, 2.0),
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: _isFabVisible ? 1.0 : 0.0,
+                    child: FloatingActionButton(
+                      backgroundColor: cartBgColor,
+                      foregroundColor: cartFgColor,
+                      elevation: 4,
+                      shape: const CircleBorder(),
+                      tooltip: 'Cart ($cartCount)',
+                      onPressed: () => showCartBottomSheet(context, widget.brandColor),
+                      child: Badge(
+                        label: Text(
+                          '$cartCount',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                        ),
+                        backgroundColor: widget.brandColor,
+                        textColor: Colors.white,
+                        child: Icon(Icons.shopping_cart_rounded, size: 24, color: cartFgColor),
+                      ),
                     ),
-                    backgroundColor: widget.brandColor,
-                    textColor: Colors.white,
-                    child: Icon(Icons.shopping_cart_rounded, size: 24, color: cartFgColor),
                   ),
                 )
               : null,
-          body: NestedScrollView(
-            floatHeaderSlivers: true,
-            headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
-              return [
-                SliverAppBar(
-                  floating: true,
-                  snap: true,
-                  pinned: false,
-                  centerTitle: true,
-                  automaticallyImplyLeading: false,
-                  elevation: innerBoxIsScrolled ? 1 : 0,
-                  // Centered Layatanahi brand icon (ready to be replaced by an SVG icon)
-                  title: CircleAvatar(
-                    radius: 18,
-                    backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-                    child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
-                  ),
-                  // Top tabs for: Products, Categories, Businesses, Brands
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(46.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                            width: 1.0,
+          body: NotificationListener<UserScrollNotification>(
+            onNotification: (notification) {
+              if (notification.metrics.axis == Axis.vertical) {
+                if (notification.direction == ScrollDirection.reverse) {
+                  // Scrolling down: hide cart button
+                  if (_isFabVisible) {
+                    setState(() => _isFabVisible = false);
+                  }
+                  // In portrait mode, also hide the bottom navigation bar
+                  if (!isLandscape) {
+                    AppController.instance.setBottomNavVisible(false);
+                  }
+                } else if (notification.direction == ScrollDirection.forward) {
+                  // Reverse scrolling up: reveal cart button
+                  if (!_isFabVisible) {
+                    setState(() => _isFabVisible = true);
+                  }
+                  // In portrait mode, also reveal bottom navigation bar
+                  if (!isLandscape) {
+                    AppController.instance.setBottomNavVisible(true);
+                  }
+                }
+              }
+              return false;
+            },
+            child: NestedScrollView(
+              floatHeaderSlivers: true,
+              headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+                return [
+                  SliverAppBar(
+                    floating: true,
+                    snap: true,
+                    pinned: false,
+                    centerTitle: true,
+                    automaticallyImplyLeading: false,
+                    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                    elevation: innerBoxIsScrolled ? 1 : 0,
+                    // In landscape mode, app logo is already on top of the navigation rail, so hide it here
+                    toolbarHeight: isLandscape ? 0 : kToolbarHeight,
+                    title: isLandscape
+                        ? null
+                        : CircleAvatar(
+                            radius: 18,
+                            backgroundColor: widget.brandColor.withValues(alpha: 0.15),
+                            child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
+                          ),
+                    // Top tabs for: Products, Categories, Businesses, Brands
+                    bottom: PreferredSize(
+                      preferredSize: const Size.fromHeight(50.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          border: Border(
+                            bottom: BorderSide(
+                              color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                              width: 1.0,
+                            ),
+                          ),
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1200),
+                            child: AnimatedBuilder(
+                              animation: _tabController.animation ?? _tabController,
+                              builder: (context, _) {
+                                final activeIndex = (_tabController.animation?.value.round() ?? _tabController.index)
+                                    .clamp(0, _tabDefs.length - 1);
+
+                                return TabBar(
+                                  controller: _tabController,
+                                  labelColor: widget.brandColor,
+                                  unselectedLabelColor: unselectedColor,
+                                  indicatorColor: widget.brandColor,
+                                  indicatorWeight: 3.0,
+                                  // Full-width bar under the selected tab for better UX
+                                  indicatorSize: TabBarIndicatorSize.tab,
+                                  dividerColor: Colors.transparent,
+                                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                                  labelStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  unselectedLabelStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  tabs: List.generate(_tabDefs.length, (index) {
+                                    final item = _tabDefs[index];
+                                    final isSelected = activeIndex == index;
+
+                                    return Tab(
+                                      height: 44.0,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          // Animated Clip Mask Icon Reveal
+                                          ClipRect(
+                                            child: AnimatedAlign(
+                                              duration: const Duration(milliseconds: 250),
+                                              curve: Curves.easeInOutCubic,
+                                              alignment: Alignment.centerLeft,
+                                              widthFactor: isSelected ? 1.0 : 0.0,
+                                              child: AnimatedOpacity(
+                                                duration: const Duration(milliseconds: 200),
+                                                opacity: isSelected ? 1.0 : 0.0,
+                                                curve: Curves.easeIn,
+                                                child: Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(item.icon, size: 14, color: widget.brandColor),
+                                                    const SizedBox(width: 4),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            item.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                );
+                              },
+                            ),
                           ),
                         ),
                       ),
-                      child: AnimatedBuilder(
-                        animation: _tabController.animation ?? _tabController,
-                        builder: (context, _) {
-                          final activeIndex = (_tabController.animation?.value.round() ?? _tabController.index)
-                              .clamp(0, _tabDefs.length - 1);
-
-                          return TabBar(
-                            controller: _tabController,
-                            labelColor: widget.brandColor,
-                            unselectedLabelColor: unselectedColor,
-                            indicatorColor: widget.brandColor,
-                            indicatorWeight: 3.0,
-                            // Full-width bar under the selected tab for better UX
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            dividerColor: Colors.transparent,
-                            labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-                            labelStyle: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            unselectedLabelStyle: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            tabs: List.generate(_tabDefs.length, (index) {
-                              final item = _tabDefs[index];
-                              final isSelected = activeIndex == index;
-
-                              return Tab(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    // Animated Clip Mask Icon Reveal
-                                    ClipRect(
-                                      child: AnimatedAlign(
-                                        duration: const Duration(milliseconds: 250),
-                                        curve: Curves.easeInOutCubic,
-                                        alignment: Alignment.centerLeft,
-                                        widthFactor: isSelected ? 1.0 : 0.0,
-                                        child: AnimatedOpacity(
-                                          duration: const Duration(milliseconds: 200),
-                                          opacity: isSelected ? 1.0 : 0.0,
-                                          curve: Curves.easeIn,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(item.icon, size: 14, color: widget.brandColor),
-                                              const SizedBox(width: 4),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    Text(item.title),
-                                  ],
-                                ),
-                              );
-                            }),
-                          );
-                        },
-                      ),
                     ),
                   ),
-                ),
-              ];
-            },
-            // Horizontal swipe switches between the 4 tabs smoothly
-            body: TabBarView(
-              controller: _tabController,
-              physics: const ClampingScrollPhysics(),
-              children: [
-                _ProductsTabView(
-                  key: const PageStorageKey('home_products_tab'),
-                  brandColor: widget.brandColor,
-                ),
-                _CategoriesTabView(
-                  key: const PageStorageKey('home_categories_tab'),
-                  brandColor: widget.brandColor,
-                ),
-                _BusinessesTabView(
-                  key: const PageStorageKey('home_businesses_tab'),
-                  brandColor: widget.brandColor,
-                ),
-                _BrandsTabView(
-                  key: const PageStorageKey('home_brands_tab'),
-                  brandColor: widget.brandColor,
-                ),
-              ],
+                ];
+              },
+              // Horizontal swipe switches between the 4 tabs smoothly
+              body: TabBarView(
+                controller: _tabController,
+                physics: const ClampingScrollPhysics(),
+                children: [
+                  _ProductsTabView(
+                    key: const PageStorageKey('home_products_tab'),
+                    brandColor: widget.brandColor,
+                  ),
+                  _CategoriesTabView(
+                    key: const PageStorageKey('home_categories_tab'),
+                    brandColor: widget.brandColor,
+                  ),
+                  _BusinessesTabView(
+                    key: const PageStorageKey('home_businesses_tab'),
+                    brandColor: widget.brandColor,
+                  ),
+                  _BrandsTabView(
+                    key: const PageStorageKey('home_brands_tab'),
+                    brandColor: widget.brandColor,
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -225,7 +288,7 @@ class _ProductsTabView extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListView(
-      padding: const EdgeInsets.all(16.0),
+      padding: getHomeResponsivePadding(context),
       children: [
         // Welcome banner
         Container(
@@ -445,7 +508,7 @@ class _CategoriesTabView extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return GridView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: getHomeResponsivePadding(context),
       itemCount: _categories.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
@@ -546,7 +609,7 @@ class _BusinessesTabView extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: getHomeResponsivePadding(context),
       itemCount: _businesses.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
@@ -660,7 +723,7 @@ class _BrandsTabView extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: getHomeResponsivePadding(context),
       itemCount: _brands.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {

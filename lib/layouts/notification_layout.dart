@@ -106,9 +106,15 @@ class _NotificationLayoutState extends State<NotificationLayout> {
         : _notifications.where((n) => n.category == _selectedFilter).toList();
 
     final unreadCount = _notifications.where((n) => !n.isRead).length;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
+    final hPadding = (isLandscape && screenWidth > 1200) ? (screenWidth - 1200) / 2 : 16.0;
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        elevation: 0,
         title: const Text(
           'Notifications',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -135,7 +141,7 @@ class _NotificationLayoutState extends State<NotificationLayout> {
           children: [
             // Filter Pills
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 8.0),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -194,7 +200,7 @@ class _NotificationLayoutState extends State<NotificationLayout> {
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                      padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 8.0),
                       itemCount: filtered.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
