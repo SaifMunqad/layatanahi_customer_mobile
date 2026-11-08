@@ -110,106 +110,115 @@ class _SettingsLayoutState extends State<SettingsLayout> {
 
   @override
   Widget build(BuildContext context) {
-    final currentThemeMode = AppController.instance.themeMode;
-    final currentLocale = AppController.instance.locale;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return ListenableBuilder(
+      listenable: AppController.instance,
+      builder: (context, _) {
+        final currentThemeMode = AppController.instance.themeMode;
+        final currentLocale = AppController.instance.locale;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final isRtl = Directionality.of(context) == TextDirection.rtl;
 
-    return Scaffold(
-      appBar: AppBar(
-        // In LTR: arrow points left (<- Settings)
-        // In RTL: arrow points right (Settings ->)
-        leading: IconButton(
-          icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text(
-          'Settings',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.headset_mic_outlined),
-            tooltip: 'Support',
-            onPressed: _showSupportDialog,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        children: [
-          // Section: Appearance & Theme
-          _buildSectionHeader('Appearance & Theme'),
-          const SizedBox(height: 10),
-
-          // 1. Interactive Theme Mode Tabs (Clickable Pills)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1B232D) : Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                ),
+        return Scaffold(
+          appBar: AppBar(
+            // In LTR: arrow points left (<- Settings)
+            // In RTL: arrow points right (Settings ->)
+            leading: IconButton(
+              icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
+              tooltip: 'Back',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            title: const Text(
+              'Settings',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            centerTitle: false,
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.headset_mic_outlined),
+                tooltip: 'Support',
+                onPressed: _showSupportDialog,
               ),
-              child: Row(
-                children: _themeOptions.map((opt) {
-                  final isSelected = currentThemeMode == opt.mode;
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () => _onThemeSelected(opt.mode),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? brandColor
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: brandColor.withValues(alpha: 0.4),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              opt.icon,
-                              size: 18,
-                              color: isSelected
-                                  ? Colors.white
-                                  : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              opt.label,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            children: [
+              // Section: Appearance & Theme
+              _buildSectionHeader('Appearance & Theme'),
+              const SizedBox(height: 10),
+
+              // Interactive Theme Mode Tabs (Clickable Pills)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1B232D) : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                    ),
+                  ),
+                  child: Row(
+                    children: _themeOptions.map((opt) {
+                      final isSelected = currentThemeMode == opt.mode;
+                      return Expanded(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              _onThemeSelected(opt.mode);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
                                 color: isSelected
-                                  ? Colors.white
-                                  : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
+                                    ? brandColor
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: isSelected
+                                    ? [
+                                        BoxShadow(
+                                          color: brandColor.withValues(alpha: 0.4),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    opt.icon,
+                                    size: 18,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    opt.label,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
-            ),
-          ),
           const SizedBox(height: 16),
 
           // Section: General Settings
@@ -313,6 +322,8 @@ class _SettingsLayoutState extends State<SettingsLayout> {
         ],
       ),
     );
+  },
+);
   }
 
   Widget _buildSectionHeader(String title) {
