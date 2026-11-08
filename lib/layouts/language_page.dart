@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Language option model.
 class LanguageOption {
@@ -84,16 +85,7 @@ class _LanguagePageState extends State<LanguagePage> {
     // Pop all pages to re-open/return to the freshly rebuilt app root
     Navigator.of(context).popUntil((route) => route.isFirst);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: brandColor,
-        content: Text(
-          'Language changed to ${_selectedLanguage.nativeName}',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
+    AppToast.info('Language changed to ${_selectedLanguage.nativeName}');
   }
 
   @override

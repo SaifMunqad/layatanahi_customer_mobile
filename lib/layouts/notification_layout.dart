@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Independent Notification Page Layout.
 ///
@@ -82,16 +83,7 @@ class _NotificationLayoutState extends State<NotificationLayout> {
       }
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: widget.brandColor,
-        content: const Text(
-          'All notifications marked as read',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
+    AppToast.success('All notifications marked as read');
   }
 
   void _toggleRead(String id) {

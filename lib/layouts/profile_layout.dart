@@ -5,6 +5,7 @@ import 'package:layatanahi_mobile/layouts/edit_profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
 /// Independent Profile Page Layout.
@@ -320,12 +321,7 @@ class ProfileLayout extends StatelessWidget {
                       );
                     } else {
                       AppController.instance.setGuest(true);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          content: Text('Switched to Guest Mode. Tap avatar to sign in!'),
-                        ),
-                      );
+                      AppToast.info('Switched to Guest Mode. Tap avatar to sign in!');
                     }
                   },
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
 /// Independent Home Page Layout.
@@ -404,14 +405,7 @@ class _ProductItemTile extends StatelessWidget {
                           tooltip: 'Add to Cart',
                           onPressed: () {
                             AppController.instance.addToCart(1);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                backgroundColor: brandColor,
-                                duration: const Duration(seconds: 1),
-                                content: Text('Added to cart! Total: ${AppController.instance.cartItemCount}'),
-                              ),
-                            );
+                            AppToast.success('Added to cart! Total: ${AppController.instance.cartItemCount}');
                           },
                         ),
                       ],

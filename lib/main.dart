@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 void main() {
   runApp(const MyApp());
@@ -23,6 +24,10 @@ class MyApp extends StatelessWidget {
         final locale = AppController.instance.locale;
 
         return MaterialApp(
+          navigatorKey: AppToast.navigatorKey,
+          builder: (context, child) {
+            return AppToastHost(child: child ?? const SizedBox.shrink());
+          },
           key: ValueKey('app_${locale.languageCode}_${locale.countryCode}'),
           title: 'Layatanahi',
           debugShowCheckedModeBanner: false,

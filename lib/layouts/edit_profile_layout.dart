@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/image_cropper_dialog.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Full Profile Edit Screen.
 ///
@@ -171,16 +172,7 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
       AppController.instance.updateUserProfile(updated);
       Navigator.of(context).pop();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: brandColor,
-          content: Text(
-            'Profile updated successfully!',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-        ),
-      );
+      AppToast.success('Profile updated successfully!');
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/brand_logos.dart';
 
 /// Authentication Screen (Login / Register) shown to guests.
@@ -101,15 +102,8 @@ class _AuthDialogState extends State<AuthDialog> {
 
       Navigator.of(context).pop(true);
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: brandColor,
-          content: Text(
-            _isRegister ? 'Account created successfully!' : 'Welcome back, $username!',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-        ),
+      AppToast.success(
+        _isRegister ? 'Account created successfully! Welcome to Layatanahi.' : 'Welcome back, $username!',
       );
     }
   }
@@ -127,16 +121,7 @@ class _AuthDialogState extends State<AuthDialog> {
 
     Navigator.of(context).pop(true);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: brandColor,
-        content: Text(
-          'Successfully authenticated with $provider!',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-      ),
-    );
+    AppToast.success('Successfully authenticated with $provider!');
   }
 
   void _handlePasskeyLogin() {

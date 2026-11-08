@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Interactive modal sheet to view and manage cart items.
 void showCartBottomSheet(BuildContext context, Color brandColor) {
@@ -166,13 +167,7 @@ void showCartBottomSheet(BuildContext context, Color brandColor) {
                         ),
                         onPressed: () {
                           Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              behavior: SnackBarBehavior.floating,
-                              backgroundColor: brandColor,
-                              content: Text('Proceeding to checkout with $count items!'),
-                            ),
-                          );
+                          AppToast.success('Proceeding to checkout with $count items!');
                         },
                         child: Text(
                           'Proceed to Checkout ($count)',
