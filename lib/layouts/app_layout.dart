@@ -3,6 +3,7 @@ import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
+import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
 
 /// Main Application Layout with swipeable pages and bottom navigation buttons.
 ///
@@ -318,7 +319,7 @@ class _ProfileView extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Account Settings
-            _ProfileOptionTile(
+            AppMenuTile(
               icon: Icons.settings_outlined,
               title: 'Account Settings',
               subtitle: 'Theme, language, and security',
@@ -332,7 +333,7 @@ class _ProfileView extends StatelessWidget {
             const SizedBox(height: 8),
 
             // Notifications
-            _ProfileOptionTile(
+            AppMenuTile(
               icon: Icons.notifications_outlined,
               title: 'Notifications',
               subtitle: 'Push notifications, alerts, and sounds',
@@ -342,7 +343,7 @@ class _ProfileView extends StatelessWidget {
             const SizedBox(height: 8),
 
             // Help & Support
-            _ProfileOptionTile(
+            AppMenuTile(
               icon: Icons.help_outline,
               title: 'Help & Support',
               subtitle: 'FAQs, contact us, and privacy policy',
@@ -442,84 +443,6 @@ class _CategoryChip extends StatelessWidget {
         style: TextStyle(
           color: isSelected ? Colors.white : brandColor,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileOptionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color brandColor;
-  final VoidCallback onTap;
-
-  const _ProfileOptionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.brandColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final borderRadius = BorderRadius.circular(16);
-
-    return Material(
-      color: isDark ? const Color(0xFF1B232D) : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: borderRadius,
-        side: BorderSide(
-          color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias, // Ensures hover, splash, and long-press ripples never bleed past the rounded corners
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: brandColor.withValues(alpha: 0.15),
-                child: Icon(icon, color: brandColor, size: 22),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                isRtl ? Icons.chevron_left : Icons.chevron_right,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
-                size: 20,
-              ),
-            ],
-          ),
         ),
       ),
     );
