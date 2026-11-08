@@ -298,6 +298,46 @@ class _ProfileView extends StatelessWidget {
     }
   }
 
+  void _showPlaceholderDialog(BuildContext context, String title, String description) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              Icon(Icons.info_outline, color: brandColor),
+              const SizedBox(width: 10),
+              Text(title),
+            ],
+          ),
+          content: Text(description),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('OK', style: TextStyle(color: brandColor)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+          color: brandColor,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -313,69 +353,67 @@ class _ProfileView extends StatelessWidget {
             : '@${user.username} • ${user.email}';
 
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Column(
-              children: [
-                const SizedBox(height: 16),
-
-                // Interactive Avatar:
-                // - Guests: taps open Login/Register
-                // - Logged in: taps open Edit Profile & Image Cropper
-                Center(
-                  child: Stack(
-                    alignment: Alignment.bottomRight,
-                    children: [
-                      GestureDetector(
-                        onTap: () => _onAvatarTapped(context),
-                        child: CircleAvatar(
-                          radius: 52,
-                          backgroundColor: brandColor.withValues(alpha: 0.15),
-                          backgroundImage: (!isGuest && avatarBytes != null)
-                              ? MemoryImage(avatarBytes)
-                              : null,
-                          child: (isGuest || avatarBytes == null)
-                              ? Icon(
-                                  isGuest ? Icons.person_outline : Icons.person,
-                                  size: 56,
-                                  color: brandColor,
-                                )
-                              : null,
-                        ),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+            children: [
+              // Interactive Avatar:
+              // - Guests: taps open Login/Register
+              // - Logged in: taps open Edit Profile & Image Cropper
+              Center(
+                child: Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    GestureDetector(
+                      onTap: () => _onAvatarTapped(context),
+                      child: CircleAvatar(
+                        radius: 52,
+                        backgroundColor: brandColor.withValues(alpha: 0.15),
+                        backgroundImage: (!isGuest && avatarBytes != null)
+                            ? MemoryImage(avatarBytes)
+                            : null,
+                        child: (isGuest || avatarBytes == null)
+                            ? Icon(
+                                isGuest ? Icons.person_outline : Icons.person,
+                                size: 56,
+                                color: brandColor,
+                              )
+                            : null,
                       ),
-                      Positioned(
-                        right: 2,
-                        bottom: 2,
-                        child: GestureDetector(
-                          onTap: () => _onAvatarTapped(context),
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: brandColor,
-                              shape: BoxShape.circle,
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black26,
-                                  blurRadius: 4,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              isGuest ? Icons.login_rounded : Icons.edit_rounded,
-                              size: 16,
-                              color: Colors.white,
-                            ),
+                    ),
+                    Positioned(
+                      right: 2,
+                      bottom: 2,
+                      child: GestureDetector(
+                        onTap: () => _onAvatarTapped(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: brandColor,
+                            shape: BoxShape.circle,
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            isGuest ? Icons.login_rounded : Icons.edit_rounded,
+                            size: 16,
+                            color: Colors.white,
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
+              ),
+              const SizedBox(height: 12),
 
-                // Name & Subtitle
-                InkWell(
+              // Name & Subtitle
+              Center(
+                child: InkWell(
                   borderRadius: BorderRadius.circular(12),
                   onTap: () => _onAvatarTapped(context),
                   child: Padding(
@@ -400,91 +438,138 @@ class _ProfileView extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+              ),
+              const SizedBox(height: 24),
 
-                // Account Settings
-                AppMenuTile(
-                  icon: Icons.settings_outlined,
-                  title: 'Account Settings',
-                  subtitle: 'Theme, language, and security',
-                  brandColor: brandColor,
-                  onTap: () {
+              // -------------------------------------------------------------
+              // Category 1: Profile Info
+              // -------------------------------------------------------------
+              _buildSectionHeader('Profile Info'),
+              AppMenuTile(
+                icon: Icons.person_outline_rounded,
+                title: 'Profile Info',
+                subtitle: isGuest
+                    ? 'Sign in or register to edit profile'
+                    : 'Name, username, phone, email & photo',
+                brandColor: brandColor,
+                onTap: () => _onAvatarTapped(context),
+              ),
+              const SizedBox(height: 20),
+
+              // -------------------------------------------------------------
+              // Category 2: Orders, Payments & Shipment
+              // -------------------------------------------------------------
+              _buildSectionHeader('Orders & Purchases'),
+              AppMenuTile(
+                icon: Icons.shopping_bag_outlined,
+                title: 'My Orders',
+                subtitle: 'Track active, completed & cancelled orders',
+                brandColor: brandColor,
+                onTap: () => _showPlaceholderDialog(
+                  context,
+                  'My Orders',
+                  'Your order history and tracking details will appear here.',
+                ),
+              ),
+              const SizedBox(height: 8),
+              AppMenuTile(
+                icon: Icons.credit_card_outlined,
+                title: 'My Payments',
+                subtitle: 'Saved cards, wallet & billing receipts',
+                brandColor: brandColor,
+                onTap: () => _showPlaceholderDialog(
+                  context,
+                  'My Payments',
+                  'Saved payment methods, transaction receipts, and cards will be managed here.',
+                ),
+              ),
+              const SizedBox(height: 8),
+              AppMenuTile(
+                icon: Icons.local_shipping_outlined,
+                title: 'Shipment Info',
+                subtitle: 'Delivery addresses & shipping preferences',
+                brandColor: brandColor,
+                onTap: () => _showPlaceholderDialog(
+                  context,
+                  'Shipment Info',
+                  'Delivery addresses and shipment tracking preferences will be configured here.',
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // -------------------------------------------------------------
+              // Category 3: General Settings
+              // -------------------------------------------------------------
+              _buildSectionHeader('General Settings'),
+              AppMenuTile(
+                icon: Icons.settings_outlined,
+                title: 'General Settings',
+                subtitle: 'Theme, language, security & privacy',
+                brandColor: brandColor,
+                onTap: () {
+                  Navigator.of(context).push(
+                    RtlSlideRoute(page: const SettingsLayout()),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              AppMenuTile(
+                icon: Icons.notifications_outlined,
+                title: 'Notifications',
+                subtitle: 'Push notifications, alerts, and sounds',
+                brandColor: brandColor,
+                onTap: () => _showPlaceholderDialog(
+                  context,
+                  'Notifications',
+                  'Notification preferences and alert sounds will be customized here.',
+                ),
+              ),
+              const SizedBox(height: 8),
+              AppMenuTile(
+                icon: Icons.help_outline,
+                title: 'Help & Support',
+                subtitle: 'FAQs, contact us, and privacy policy',
+                brandColor: brandColor,
+                onTap: () => _showPlaceholderDialog(
+                  context,
+                  'Help & Support',
+                  'Need assistance? Reach out to support@layatanahi.com for 24/7 help.',
+                ),
+              ),
+              const SizedBox(height: 8),
+              AppMenuTile(
+                icon: isGuest ? Icons.login_rounded : Icons.logout_rounded,
+                title: isGuest ? 'Sign In / Register' : 'Switch to Guest Mode',
+                subtitle: isGuest ? 'Sign in to sync your profile' : 'Simulate guest experience',
+                brandColor: isGuest ? Colors.green : Colors.grey,
+                onTap: () {
+                  if (isGuest) {
                     Navigator.of(context).push(
-                      RtlSlideRoute(page: const SettingsLayout()),
+                      RtlSlideRoute(page: const AuthDialog()),
                     );
-                  },
-                ),
-                const SizedBox(height: 8),
+                  } else {
+                    AppController.instance.setGuest(true);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        content: Text('Switched to Guest Mode. Tap avatar to sign in!'),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 24),
 
-                // Edit Profile Shortcut (for logged-in users)
-                if (!isGuest) ...[
-                  AppMenuTile(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Edit Profile Information',
-                    subtitle: 'Name, username, phone, email & photo',
-                    brandColor: brandColor,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        RtlSlideRoute(page: const EditProfileLayout()),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                ],
-
-                // Notifications
-                AppMenuTile(
-                  icon: Icons.notifications_outlined,
-                  title: 'Notifications',
-                  subtitle: 'Push notifications, alerts, and sounds',
-                  brandColor: brandColor,
-                  onTap: () {},
-                ),
-                const SizedBox(height: 8),
-
-                // Help & Support
-                AppMenuTile(
-                  icon: Icons.help_outline,
-                  title: 'Help & Support',
-                  subtitle: 'FAQs, contact us, and privacy policy',
-                  brandColor: brandColor,
-                  onTap: () {},
-                ),
-                const SizedBox(height: 8),
-
-                // Guest / Logout switcher for easy testing
-                AppMenuTile(
-                  icon: isGuest ? Icons.login_rounded : Icons.logout_rounded,
-                  title: isGuest ? 'Sign In / Register' : 'Switch to Guest Mode',
-                  subtitle: isGuest ? 'Sign in to sync your profile' : 'Simulate guest experience',
-                  brandColor: isGuest ? Colors.green : Colors.grey,
-                  onTap: () {
-                    if (isGuest) {
-                      Navigator.of(context).push(
-                        RtlSlideRoute(page: const AuthDialog()),
-                      );
-                    } else {
-                      AppController.instance.setGuest(true);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          content: Text('Switched to Guest Mode. Tap avatar to sign in!'),
-                        ),
-                      );
-                    }
-                  },
-                ),
-
-                const Spacer(),
-                Text(
+              Center(
+                child: Text(
                   Directionality.of(context) == TextDirection.rtl
                       ? 'Swipe left to return to Home →'
                       : '← Swipe right to return to Home',
                   style: TextStyle(color: Colors.grey.shade500),
                 ),
-                const SizedBox(height: 8),
-              ],
-            ),
+              ),
+              const SizedBox(height: 16),
+            ],
           ),
         );
       },
