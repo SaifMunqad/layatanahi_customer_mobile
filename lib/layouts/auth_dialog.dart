@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
 
 /// Authentication Screen (Login / Register) shown to guests.
 ///
@@ -137,65 +138,23 @@ class _AuthDialogState extends State<AuthDialog> {
                 ),
                 const SizedBox(height: 24),
 
-                // Toggle between Sign In & Register
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1B232D) : Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _isRegister = false),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: !_isRegister ? brandColor : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'Sign In',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: !_isRegister
-                                      ? Colors.white
-                                      : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => setState(() => _isRegister = true),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            decoration: BoxDecoration(
-                              color: _isRegister ? brandColor : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'Register',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: _isRegister
-                                      ? Colors.white
-                                      : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                // Toggle between Sign In & Register using AppSegmentedTabs
+                AppSegmentedTabs<bool>(
+                  items: const [
+                    SegmentItem(
+                      value: false,
+                      label: 'Sign In',
+                      icon: Icons.login_rounded,
+                    ),
+                    SegmentItem(
+                      value: true,
+                      label: 'Register',
+                      icon: Icons.person_add_rounded,
+                    ),
+                  ],
+                  selectedValue: _isRegister,
+                  brandColor: brandColor,
+                  onSelected: (isReg) => setState(() => _isRegister = isReg),
                 ),
                 const SizedBox(height: 24),
 

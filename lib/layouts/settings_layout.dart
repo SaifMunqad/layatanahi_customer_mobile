@@ -4,6 +4,7 @@ import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/language_page.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
+import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
 
 /// Full-screen Settings layout (without bottom navigation bar).
 ///
@@ -29,19 +30,19 @@ class SettingsLayout extends StatefulWidget {
 class _SettingsLayoutState extends State<SettingsLayout> {
   static const Color brandColor = Colors.cyan;
 
-  static const List<_ThemeModeOption> _themeOptions = [
-    _ThemeModeOption(
-      mode: ThemeMode.light,
+  static const List<SegmentItem<ThemeMode>> _themeOptions = [
+    SegmentItem(
+      value: ThemeMode.light,
       label: 'Light',
       icon: Icons.wb_sunny_rounded,
     ),
-    _ThemeModeOption(
-      mode: ThemeMode.system,
+    SegmentItem(
+      value: ThemeMode.system,
       label: 'System',
       icon: Icons.brightness_auto_rounded,
     ),
-    _ThemeModeOption(
-      mode: ThemeMode.dark,
+    SegmentItem(
+      value: ThemeMode.dark,
       label: 'Dark',
       icon: Icons.nightlight_round,
     ),
@@ -116,7 +117,6 @@ class _SettingsLayoutState extends State<SettingsLayout> {
       builder: (context, _) {
         final currentThemeMode = AppController.instance.themeMode;
         final currentLocale = AppController.instance.locale;
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         final isRtl = Directionality.of(context) == TextDirection.rtl;
 
         return Scaffold(
@@ -148,78 +148,17 @@ class _SettingsLayoutState extends State<SettingsLayout> {
               _buildSectionHeader('Appearance & Theme'),
               const SizedBox(height: 10),
 
-              // Interactive Theme Mode Tabs (Clickable Pills)
+              // Interactive Theme Mode Tabs (Clickable Pills using AppSegmentedTabs)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1B232D) : Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                    ),
-                  ),
-                  child: Row(
-                    children: _themeOptions.map((opt) {
-                      final isSelected = currentThemeMode == opt.mode;
-                      return Expanded(
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () {
-                              _onThemeSelected(opt.mode);
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? brandColor
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: isSelected
-                                    ? [
-                                        BoxShadow(
-                                          color: brandColor.withValues(alpha: 0.4),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    opt.icon,
-                                    size: 18,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    opt.label,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
+                child: AppSegmentedTabs<ThemeMode>(
+                  items: _themeOptions,
+                  selectedValue: currentThemeMode,
+                  brandColor: brandColor,
+                  onSelected: _onThemeSelected,
                 ),
               ),
+              const SizedBox(height: 16),
           const SizedBox(height: 16),
 
           // Section: General Settings
@@ -299,18 +238,6 @@ class _SettingsLayoutState extends State<SettingsLayout> {
       ),
     );
   }
-}
-
-class _ThemeModeOption {
-  final ThemeMode mode;
-  final String label;
-  final IconData icon;
-
-  const _ThemeModeOption({
-    required this.mode,
-    required this.label,
-    required this.icon,
-  });
 }
 
 // ---------------------------------------------------------------------------
