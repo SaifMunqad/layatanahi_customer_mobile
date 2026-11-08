@@ -3,16 +3,13 @@ import 'package:flutter/material.dart';
 /// Independent Home Page Layout.
 ///
 /// Features:
-/// - Centered Layatanahi icon in AppBar (ready for future SVG replacement).
-/// - Top TabBar for:
-///   1. Products
-///   2. Categories
-///   3. Businesses
-///   4. Brands
-/// - Dynamic selection: Only the active selected tab displays a small inline icon
-///   alongside its text, changing color to [brandColor]. Unselected tabs hide their icon
-///   and display clean text in neutral grey.
-/// - Horizontal swipe gesture smoothly changes between these 4 tabs via [TabBarView].
+/// - Floating and snapping [SliverAppBar] with centered Layatanahi brand icon.
+///   Scrolling down smoothly moves both the logo and tab buttons to hide them.
+///   Scrolling in reverse immediately floats and snaps them directly back into view.
+/// - Top TabBar with full-width underline indicator ([TabBarIndicatorSize.tab]).
+/// - Animated Clip Mask Icon: Selected tab's icon animates in and out with a smooth
+///   horizontal clip mask reveal alongside the tab name.
+/// - Horizontal swipe gesture smoothly switches between the 4 tabs via [TabBarView].
 class HomeLayout extends StatefulWidget {
   final Color brandColor;
 
@@ -58,84 +55,125 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
     final unselectedColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
 
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        automaticallyImplyLeading: false,
-        // Centered Layatanahi brand icon (ready to be replaced by an SVG icon)
-        title: CircleAvatar(
-          radius: 18,
-          backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-          child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
-        ),
-        // Top tabs for: Products, Categories, Businesses, Brands
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(46.0),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                  width: 1.0,
-                ),
+      body: NestedScrollView(
+        floatHeaderSlivers: true,
+        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+          return [
+            SliverAppBar(
+              floating: true,
+              snap: true,
+              pinned: false,
+              centerTitle: true,
+              automaticallyImplyLeading: false,
+              elevation: innerBoxIsScrolled ? 1 : 0,
+              // Centered Layatanahi brand icon (ready to be replaced by an SVG icon)
+              title: CircleAvatar(
+                radius: 18,
+                backgroundColor: widget.brandColor.withValues(alpha: 0.15),
+                child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
               ),
-            ),
-            child: AnimatedBuilder(
-              animation: _tabController.animation ?? _tabController,
-              builder: (context, _) {
-                final activeIndex = (_tabController.animation?.value.round() ?? _tabController.index)
-                    .clamp(0, _tabDefs.length - 1);
-
-                return TabBar(
-                  controller: _tabController,
-                  labelColor: widget.brandColor,
-                  unselectedLabelColor: unselectedColor,
-                  indicatorColor: widget.brandColor,
-                  indicatorWeight: 2.5,
-                  indicatorSize: TabBarIndicatorSize.label,
-                  dividerColor: Colors.transparent,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  labelStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+              // Top tabs for: Products, Categories, Businesses, Brands
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(46.0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                        width: 1.0,
+                      ),
+                    ),
                   ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  tabs: List.generate(_tabDefs.length, (index) {
-                    final item = _tabDefs[index];
-                    final isSelected = activeIndex == index;
+                  child: AnimatedBuilder(
+                    animation: _tabController.animation ?? _tabController,
+                    builder: (context, _) {
+                      final activeIndex = (_tabController.animation?.value.round() ?? _tabController.index)
+                          .clamp(0, _tabDefs.length - 1);
 
-                    return Tab(
-                      child: isSelected
-                          ? Row(
+                      return TabBar(
+                        controller: _tabController,
+                        labelColor: widget.brandColor,
+                        unselectedLabelColor: unselectedColor,
+                        indicatorColor: widget.brandColor,
+                        indicatorWeight: 3.0,
+                        // Full-width bar under the selected tab for better UX
+                        indicatorSize: TabBarIndicatorSize.tab,
+                        dividerColor: Colors.transparent,
+                        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                        labelStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        unselectedLabelStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        tabs: List.generate(_tabDefs.length, (index) {
+                          final item = _tabDefs[index];
+                          final isSelected = activeIndex == index;
+
+                          return Tab(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(item.icon, size: 14, color: widget.brandColor),
-                                const SizedBox(width: 4),
+                                // Animated Clip Mask Icon Reveal
+                                ClipRect(
+                                  child: AnimatedAlign(
+                                    duration: const Duration(milliseconds: 250),
+                                    curve: Curves.easeInOutCubic,
+                                    alignment: Alignment.centerLeft,
+                                    widthFactor: isSelected ? 1.0 : 0.0,
+                                    child: AnimatedOpacity(
+                                      duration: const Duration(milliseconds: 200),
+                                      opacity: isSelected ? 1.0 : 0.0,
+                                      curve: Curves.easeIn,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(item.icon, size: 14, color: widget.brandColor),
+                                          const SizedBox(width: 4),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
                                 Text(item.title),
                               ],
-                            )
-                          : Text(item.title),
-                    );
-                  }),
-                );
-              },
+                            ),
+                          );
+                        }),
+                      );
+                    },
+                  ),
+                ),
+              ),
             ),
-          ),
+          ];
+        },
+        // Horizontal swipe switches between the 4 tabs smoothly
+        body: TabBarView(
+          controller: _tabController,
+          physics: const ClampingScrollPhysics(),
+          children: [
+            _ProductsTabView(
+              key: const PageStorageKey('home_products_tab'),
+              brandColor: widget.brandColor,
+            ),
+            _CategoriesTabView(
+              key: const PageStorageKey('home_categories_tab'),
+              brandColor: widget.brandColor,
+            ),
+            _BusinessesTabView(
+              key: const PageStorageKey('home_businesses_tab'),
+              brandColor: widget.brandColor,
+            ),
+            _BrandsTabView(
+              key: const PageStorageKey('home_brands_tab'),
+              brandColor: widget.brandColor,
+            ),
+          ],
         ),
-      ),
-      // Horizontal swipe switches between the 4 tabs smoothly
-      body: TabBarView(
-        controller: _tabController,
-        physics: const ClampingScrollPhysics(),
-        children: [
-          _ProductsTabView(brandColor: widget.brandColor),
-          _CategoriesTabView(brandColor: widget.brandColor),
-          _BusinessesTabView(brandColor: widget.brandColor),
-          _BrandsTabView(brandColor: widget.brandColor),
-        ],
       ),
     );
   }
@@ -147,7 +185,7 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
 class _ProductsTabView extends StatelessWidget {
   final Color brandColor;
 
-  const _ProductsTabView({required this.brandColor});
+  const _ProductsTabView({super.key, required this.brandColor});
 
   @override
   Widget build(BuildContext context) {
@@ -345,7 +383,7 @@ class _ProductItemTile extends StatelessWidget {
 class _CategoriesTabView extends StatelessWidget {
   final Color brandColor;
 
-  const _CategoriesTabView({required this.brandColor});
+  const _CategoriesTabView({super.key, required this.brandColor});
 
   static const _categories = [
     (title: 'Electronics', count: '1,240 items', icon: Icons.devices_rounded),
@@ -426,7 +464,7 @@ class _CategoriesTabView extends StatelessWidget {
 class _BusinessesTabView extends StatelessWidget {
   final Color brandColor;
 
-  const _BusinessesTabView({required this.brandColor});
+  const _BusinessesTabView({super.key, required this.brandColor});
 
   static const _businesses = [
     (
@@ -562,7 +600,7 @@ class _BusinessesTabView extends StatelessWidget {
 class _BrandsTabView extends StatelessWidget {
   final Color brandColor;
 
-  const _BrandsTabView({required this.brandColor});
+  const _BrandsTabView({super.key, required this.brandColor});
 
   static const _brands = [
     (name: 'Apple', tag: 'Consumer Electronics', followers: '12.4M followers', icon: Icons.apple_rounded),

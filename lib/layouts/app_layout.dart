@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/layouts/discover_layout.dart';
 import 'package:layatanahi_mobile/layouts/home_layout.dart';
+import 'package:layatanahi_mobile/layouts/notification_layout.dart';
 import 'package:layatanahi_mobile/layouts/profile_layout.dart';
 import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
 
 /// Main Application Shell Layout.
 ///
-/// Hosts three independent top-level pages:
+/// Hosts four independent top-level pages:
 /// 1. [HomeLayout] (with top tabs for Products, Categories, Businesses, Brands and horizontal tab swiping)
 /// 2. [DiscoverLayout]
-/// 3. [ProfileLayout]
+/// 3. [NotificationLayout] (between Discover and Profile)
+/// 4. [ProfileLayout]
 ///
 /// Uses [IndexedStack] for fast, zero-lag navigation and state retention between tabs.
 class AppLayout extends StatefulWidget {
@@ -42,6 +44,7 @@ class _AppLayoutState extends State<AppLayout> {
         children: const [
           HomeLayout(brandColor: brandColor),
           DiscoverLayout(brandColor: brandColor),
+          NotificationLayout(brandColor: brandColor),
           ProfileLayout(brandColor: brandColor),
         ],
       ),

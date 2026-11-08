@@ -41,6 +41,11 @@ class AppBottomNavBar extends StatelessWidget {
         activeIcon: Icons.explore_rounded,
       ),
       NavItem(
+        label: 'Notification',
+        icon: Icons.notifications_none_rounded,
+        activeIcon: Icons.notifications_rounded,
+      ),
+      NavItem(
         label: 'Profile',
         icon: Icons.person_outline_rounded,
         activeIcon: Icons.person_rounded,
@@ -113,7 +118,7 @@ class _NavButton extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
               ? brandColor.withValues(alpha: 0.15)
@@ -126,17 +131,17 @@ class _NavButton extends StatelessWidget {
             Icon(
               isSelected ? item.activeIcon : item.icon,
               color: isSelected ? brandColor : inactiveColor,
-              size: 26,
+              size: 24,
             ),
             AnimatedCrossFade(
               firstChild: Padding(
-                padding: const EdgeInsets.only(left: 8.0),
+                padding: const EdgeInsetsDirectional.only(start: 6.0),
                 child: Text(
                   item.label,
                   style: TextStyle(
                     color: brandColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 13,
                   ),
                 ),
               ),
