@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
 /// Independent Home Page Layout.
 ///
@@ -54,127 +56,157 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final unselectedColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
 
-    return Scaffold(
-      body: NestedScrollView(
-        floatHeaderSlivers: true,
-        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
-          return [
-            SliverAppBar(
-              floating: true,
-              snap: true,
-              pinned: false,
-              centerTitle: true,
-              automaticallyImplyLeading: false,
-              elevation: innerBoxIsScrolled ? 1 : 0,
-              // Centered Layatanahi brand icon (ready to be replaced by an SVG icon)
-              title: CircleAvatar(
-                radius: 18,
-                backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-                child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
-              ),
-              // Top tabs for: Products, Categories, Businesses, Brands
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(46.0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                        width: 1.0,
+    return ListenableBuilder(
+      listenable: AppController.instance,
+      builder: (context, _) {
+        final cartCount = AppController.instance.cartItemCount;
+        final cartBgColor = isDark ? Colors.white : const Color(0xFF1B232D);
+        final cartFgColor = isDark ? Colors.black : Colors.white;
+
+        return Scaffold(
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+          // Fixed bottom-end Cart button only visible when cart has items
+          floatingActionButton: cartCount > 0
+              ? FloatingActionButton(
+                  backgroundColor: cartBgColor,
+                  foregroundColor: cartFgColor,
+                  elevation: 4,
+                  shape: const CircleBorder(),
+                  tooltip: 'Cart ($cartCount)',
+                  onPressed: () => showCartBottomSheet(context, widget.brandColor),
+                  child: Badge(
+                    label: Text(
+                      '$cartCount',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                    ),
+                    backgroundColor: widget.brandColor,
+                    textColor: Colors.white,
+                    child: Icon(Icons.shopping_cart_rounded, size: 24, color: cartFgColor),
+                  ),
+                )
+              : null,
+          body: NestedScrollView(
+            floatHeaderSlivers: true,
+            headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+              return [
+                SliverAppBar(
+                  floating: true,
+                  snap: true,
+                  pinned: false,
+                  centerTitle: true,
+                  automaticallyImplyLeading: false,
+                  elevation: innerBoxIsScrolled ? 1 : 0,
+                  // Centered Layatanahi brand icon (ready to be replaced by an SVG icon)
+                  title: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: widget.brandColor.withValues(alpha: 0.15),
+                    child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
+                  ),
+                  // Top tabs for: Products, Categories, Businesses, Brands
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(46.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+                            width: 1.0,
+                          ),
+                        ),
+                      ),
+                      child: AnimatedBuilder(
+                        animation: _tabController.animation ?? _tabController,
+                        builder: (context, _) {
+                          final activeIndex = (_tabController.animation?.value.round() ?? _tabController.index)
+                              .clamp(0, _tabDefs.length - 1);
+
+                          return TabBar(
+                            controller: _tabController,
+                            labelColor: widget.brandColor,
+                            unselectedLabelColor: unselectedColor,
+                            indicatorColor: widget.brandColor,
+                            indicatorWeight: 3.0,
+                            // Full-width bar under the selected tab for better UX
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            dividerColor: Colors.transparent,
+                            labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                            labelStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            unselectedLabelStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            tabs: List.generate(_tabDefs.length, (index) {
+                              final item = _tabDefs[index];
+                              final isSelected = activeIndex == index;
+
+                              return Tab(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    // Animated Clip Mask Icon Reveal
+                                    ClipRect(
+                                      child: AnimatedAlign(
+                                        duration: const Duration(milliseconds: 250),
+                                        curve: Curves.easeInOutCubic,
+                                        alignment: Alignment.centerLeft,
+                                        widthFactor: isSelected ? 1.0 : 0.0,
+                                        child: AnimatedOpacity(
+                                          duration: const Duration(milliseconds: 200),
+                                          opacity: isSelected ? 1.0 : 0.0,
+                                          curve: Curves.easeIn,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(item.icon, size: 14, color: widget.brandColor),
+                                              const SizedBox(width: 4),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Text(item.title),
+                                  ],
+                                ),
+                              );
+                            }),
+                          );
+                        },
                       ),
                     ),
                   ),
-                  child: AnimatedBuilder(
-                    animation: _tabController.animation ?? _tabController,
-                    builder: (context, _) {
-                      final activeIndex = (_tabController.animation?.value.round() ?? _tabController.index)
-                          .clamp(0, _tabDefs.length - 1);
-
-                      return TabBar(
-                        controller: _tabController,
-                        labelColor: widget.brandColor,
-                        unselectedLabelColor: unselectedColor,
-                        indicatorColor: widget.brandColor,
-                        indicatorWeight: 3.0,
-                        // Full-width bar under the selected tab for better UX
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        dividerColor: Colors.transparent,
-                        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-                        labelStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        unselectedLabelStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        tabs: List.generate(_tabDefs.length, (index) {
-                          final item = _tabDefs[index];
-                          final isSelected = activeIndex == index;
-
-                          return Tab(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                // Animated Clip Mask Icon Reveal
-                                ClipRect(
-                                  child: AnimatedAlign(
-                                    duration: const Duration(milliseconds: 250),
-                                    curve: Curves.easeInOutCubic,
-                                    alignment: Alignment.centerLeft,
-                                    widthFactor: isSelected ? 1.0 : 0.0,
-                                    child: AnimatedOpacity(
-                                      duration: const Duration(milliseconds: 200),
-                                      opacity: isSelected ? 1.0 : 0.0,
-                                      curve: Curves.easeIn,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(item.icon, size: 14, color: widget.brandColor),
-                                          const SizedBox(width: 4),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Text(item.title),
-                              ],
-                            ),
-                          );
-                        }),
-                      );
-                    },
-                  ),
                 ),
-              ),
+              ];
+            },
+            // Horizontal swipe switches between the 4 tabs smoothly
+            body: TabBarView(
+              controller: _tabController,
+              physics: const ClampingScrollPhysics(),
+              children: [
+                _ProductsTabView(
+                  key: const PageStorageKey('home_products_tab'),
+                  brandColor: widget.brandColor,
+                ),
+                _CategoriesTabView(
+                  key: const PageStorageKey('home_categories_tab'),
+                  brandColor: widget.brandColor,
+                ),
+                _BusinessesTabView(
+                  key: const PageStorageKey('home_businesses_tab'),
+                  brandColor: widget.brandColor,
+                ),
+                _BrandsTabView(
+                  key: const PageStorageKey('home_brands_tab'),
+                  brandColor: widget.brandColor,
+                ),
+              ],
             ),
-          ];
-        },
-        // Horizontal swipe switches between the 4 tabs smoothly
-        body: TabBarView(
-          controller: _tabController,
-          physics: const ClampingScrollPhysics(),
-          children: [
-            _ProductsTabView(
-              key: const PageStorageKey('home_products_tab'),
-              brandColor: widget.brandColor,
-            ),
-            _CategoriesTabView(
-              key: const PageStorageKey('home_categories_tab'),
-              brandColor: widget.brandColor,
-            ),
-            _BusinessesTabView(
-              key: const PageStorageKey('home_businesses_tab'),
-              brandColor: widget.brandColor,
-            ),
-            _BrandsTabView(
-              key: const PageStorageKey('home_brands_tab'),
-              brandColor: widget.brandColor,
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -363,6 +395,24 @@ class _ProductItemTile extends StatelessWidget {
                             fontSize: 11,
                             color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: Icon(Icons.add_shopping_cart_rounded, size: 18, color: brandColor),
+                          tooltip: 'Add to Cart',
+                          onPressed: () {
+                            AppController.instance.addToCart(1);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                backgroundColor: brandColor,
+                                duration: const Duration(seconds: 1),
+                                content: Text('Added to cart! Total: ${AppController.instance.cartItemCount}'),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),

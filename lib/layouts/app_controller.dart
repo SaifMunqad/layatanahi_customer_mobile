@@ -117,4 +117,38 @@ class AppController extends ChangeNotifier {
     _isGuest = true;
     notifyListeners();
   }
+
+  // ---------------------------------------------------------------------------
+  // Cart State Management
+  // ---------------------------------------------------------------------------
+  int _cartItemCount = 3;
+  int get cartItemCount => _cartItemCount;
+
+  /// Update the cart item count
+  void setCartItemCount(int count) {
+    if (_cartItemCount == count) return;
+    _cartItemCount = count.clamp(0, 999);
+    notifyListeners();
+  }
+
+  /// Add items to cart
+  void addToCart([int quantity = 1]) {
+    _cartItemCount += quantity;
+    notifyListeners();
+  }
+
+  /// Remove items from cart
+  void removeFromCart([int quantity = 1]) {
+    if (_cartItemCount > 0) {
+      _cartItemCount = (_cartItemCount - quantity).clamp(0, 999);
+      notifyListeners();
+    }
+  }
+
+  /// Clear all items from cart
+  void clearCart() {
+    if (_cartItemCount == 0) return;
+    _cartItemCount = 0;
+    notifyListeners();
+  }
 }

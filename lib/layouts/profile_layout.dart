@@ -5,6 +5,7 @@ import 'package:layatanahi_mobile/layouts/edit_profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
+import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
 /// Independent Profile Page Layout.
 ///
@@ -81,9 +82,11 @@ class ProfileLayout extends StatelessWidget {
     return ListenableBuilder(
       listenable: AppController.instance,
       builder: (context, _) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final isGuest = AppController.instance.isGuest;
         final user = AppController.instance.userProfile;
         final avatarBytes = user.avatarBytes;
+        final cartCount = AppController.instance.cartItemCount;
 
         final displayName = isGuest ? 'Guest User' : user.fullName;
         final displaySubtitle = isGuest
@@ -196,9 +199,38 @@ class ProfileLayout extends StatelessWidget {
                 const SizedBox(height: 20),
 
                 // -------------------------------------------------------------
-                // Category 2: Orders, Payments & Shipment
+                // Category 2: Orders, Purchases & Cart
                 // -------------------------------------------------------------
                 _buildSectionHeader('Orders & Purchases'),
+                AppMenuTile(
+                  icon: Icons.shopping_cart_outlined,
+                  title: 'My Cart',
+                  subtitle: cartCount == 0
+                      ? 'Your cart is empty'
+                      : '$cartCount ${cartCount == 1 ? "item" : "items"} in cart',
+                  brandColor: brandColor,
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: cartCount > 0
+                          ? brandColor
+                          : (isDark ? const Color(0xFF2C394A) : Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '$cartCount',
+                      style: TextStyle(
+                        color: cartCount > 0
+                            ? Colors.white
+                            : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  onTap: () => showCartBottomSheet(context, brandColor),
+                ),
+                const SizedBox(height: 8),
                 AppMenuTile(
                   icon: Icons.shopping_bag_outlined,
                   title: 'My Orders',

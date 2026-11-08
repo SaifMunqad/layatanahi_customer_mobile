@@ -5,6 +5,7 @@ import 'package:layatanahi_mobile/layouts/language_page.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
 import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
+import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
 /// Full-screen Settings layout (without bottom navigation bar).
 ///
@@ -115,6 +116,7 @@ class _SettingsLayoutState extends State<SettingsLayout> {
     return ListenableBuilder(
       listenable: AppController.instance,
       builder: (context, _) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final currentThemeMode = AppController.instance.themeMode;
         final currentLocale = AppController.instance.locale;
         final isRtl = Directionality.of(context) == TextDirection.rtl;
@@ -214,6 +216,44 @@ class _SettingsLayoutState extends State<SettingsLayout> {
                 'Privacy',
                 'Privacy controls and policy details will be configured here soon.',
               ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Section: Orders & Purchases
+          _buildSectionHeader('Orders & Purchases'),
+          const SizedBox(height: 8),
+
+          // Cart Tile with real-time product count
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: AppMenuTile(
+              icon: Icons.shopping_cart_outlined,
+              title: 'My Cart',
+              subtitle: AppController.instance.cartItemCount == 0
+                  ? 'Your cart is empty'
+                  : '${AppController.instance.cartItemCount} items waiting for checkout',
+              brandColor: brandColor,
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppController.instance.cartItemCount > 0
+                      ? brandColor
+                      : (isDark ? const Color(0xFF2C394A) : Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${AppController.instance.cartItemCount}',
+                  style: TextStyle(
+                    color: AppController.instance.cartItemCount > 0
+                        ? Colors.white
+                        : (isDark ? Colors.grey.shade400 : Colors.grey.shade700),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              onTap: () => showCartBottomSheet(context, brandColor),
             ),
           ),
           const SizedBox(height: 32),

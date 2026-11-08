@@ -15,6 +15,7 @@ class AppMenuTile extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Color brandColor;
+  final Widget? trailing;
   final VoidCallback onTap;
 
   const AppMenuTile({
@@ -23,6 +24,7 @@ class AppMenuTile extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.brandColor = Colors.cyan,
+    this.trailing,
     required this.onTap,
   });
 
@@ -78,6 +80,10 @@ class AppMenuTile extends StatelessWidget {
                   ],
                 ),
               ),
+              if (trailing != null) ...[
+                trailing!,
+                const SizedBox(width: 8),
+              ],
               Icon(
                 isRtl ? Icons.chevron_left : Icons.chevron_right,
                 color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
