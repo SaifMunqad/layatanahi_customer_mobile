@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
@@ -412,12 +411,16 @@ class _BranchThreadTile extends StatelessWidget {
                       children: [
                         Icon(Icons.location_on_outlined, size: 13, color: brandColor),
                         const SizedBox(width: 4),
-                        Text(
-                          thread.branchLocation,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: brandColor,
+                        Expanded(
+                          child: Text(
+                            thread.branchLocation,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: brandColor,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
