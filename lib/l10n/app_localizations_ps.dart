@@ -508,4 +508,311 @@ class AppLocalizationsPs extends AppLocalizations {
   @override
   String get discoverTabsSubtitle =>
       'د کټګوریو، سوداګریو او برانډونو موندلو لپاره، تبونه ښي یا کیڼ لور ته وڅرخوئ.';
+
+  @override
+  String get notificationSettings => 'د خبرتیاوو ترتیبات';
+
+  @override
+  String get notificationSettingsSubtitle => 'خبرداري، غږ، لړزه او بینرونه';
+
+  @override
+  String get allowNotifications => 'خبرتیاوو ته اجازه ورکول';
+
+  @override
+  String get allowNotificationsSubtitle =>
+      'د لایتناهي ټولې خبرتیاوې فعالول یا چوپ کول';
+
+  @override
+  String get systemCoordination => 'د سیسټم سره همغږي';
+
+  @override
+  String get systemNotificationSettings => 'د وسیلې سیسټم ترتیبات';
+
+  @override
+  String get systemSettingsDescription =>
+      'د خبرتیا چینلونه، د لاک سکرین محرمیت او د سیسټم اجازې په خپلو ترتیباتو کې سمبال کړئ.';
+
+  @override
+  String get openDeviceSettings => 'د وسیلې ترتیبات خلاصول';
+
+  @override
+  String get systemStatusAllowed => 'د سیسټم اجازې: اجازه شته';
+
+  @override
+  String get systemStatusBlocked => 'د سیسټم اجازې: په سیسټم کې محدودې شوې';
+
+  @override
+  String get sendTestNotification => 'ازمایښتي خبرداری لیږل';
+
+  @override
+  String get testNotificationSent => 'ازمایښتي خبرداری ښودل شو!';
+
+  @override
+  String get testNotificationTitle => 'د لایتناهي خبرداري مخکتنه';
+
+  @override
+  String get testNotificationBody =>
+      'ستاسو د خبرتیا ترتیبات فعال دي: غږ، لړزه او بینر عیار شول.';
+
+  @override
+  String get alertDeliveryAndBanners => 'د خبرداري ښودنه او بینرونه';
+
+  @override
+  String get inAppBanners => 'په پروګرام کې دننه بینرونه';
+
+  @override
+  String get inAppBannersSubtitle =>
+      'د خبرداري رسیدو پر مهال د سکرین په سر کې بینر ښودل';
+
+  @override
+  String get bannerStyle => 'د بینر ډول';
+
+  @override
+  String get bannerStyleFloating => 'خوځنده';
+
+  @override
+  String get bannerStyleCompact => 'کوچنی';
+
+  @override
+  String get bannerStyleModal => 'منځنی (مودال)';
+
+  @override
+  String get lockScreenVisibility => 'په بند سکرین ښودل';
+
+  @override
+  String get lockScreenFull => 'بشپړ ښودل';
+
+  @override
+  String get lockScreenSensitive => 'حساس پټول';
+
+  @override
+  String get lockScreenNone => 'نه ښودل';
+
+  @override
+  String get badgesAndDots => 'نښانونه او نا لوستل شوي ټکي';
+
+  @override
+  String get badgesAndDotsSubtitle =>
+      'د پروګرام په نښه او نښلونکي بار کې د نښان ښودل';
+
+  @override
+  String get soundAndAudio => 'غږ او نغمه';
+
+  @override
+  String get notificationSound => 'د خبرتیا غږ';
+
+  @override
+  String get notificationSoundSubtitle =>
+      'د خبرداري د تر لاسه کولو پر مهال د زنګ یا غږ غږول';
+
+  @override
+  String get soundTone => 'د غږ ډول';
+
+  @override
+  String get soundToneDefault => 'د سیسټم اصلي';
+
+  @override
+  String get soundToneCrystal => 'کریستال';
+
+  @override
+  String get soundToneBell => 'نرم زنګ';
+
+  @override
+  String get soundToneChime => 'خوږه نغمه';
+
+  @override
+  String get soundToneSubdued => 'ارام او لنډ';
+
+  @override
+  String get vibrationAndHaptics => 'لړزه او لمسي غبرګون';
+
+  @override
+  String get vibrateOnAlert => 'د خبرداري پر مهال لړزه';
+
+  @override
+  String get vibrateOnAlertSubtitle => 'د خبرداري راتلو سره سم لړزه احساس کړئ';
+
+  @override
+  String get vibrationPattern => 'د لړزې بڼه';
+
+  @override
+  String get patternStandard => 'معیاري';
+
+  @override
+  String get patternShortPulse => 'لنډ ټکان';
+
+  @override
+  String get patternDoublePulse => 'دوه ټکانه';
+
+  @override
+  String get patternHeartbeat => 'د زړه ضربان';
+
+  @override
+  String get notificationCategories => 'د خبرتیاوو کټګورۍ';
+
+  @override
+  String get categoryOrders => 'د فرمایشونو او تحویلۍ خبرتیاوې';
+
+  @override
+  String get categoryOrdersSubtitle => 'د لېږد بهیر، تحویلي او د قاصد معلومات';
+
+  @override
+  String get categoryPromos => 'تخفیفونه او ځانګړي وړاندیزونه';
+
+  @override
+  String get categoryPromosSubtitle =>
+      'فوري پلور، تخفیفي کوپونونه او موسمي وړاندیزونه';
+
+  @override
+  String get categorySecurity => 'امنیتي او د حساب خبرداري';
+
+  @override
+  String get categorySecuritySubtitle =>
+      'د ننوتلو هڅې، د پټنوم بدلول او پاس‌کلي';
+
+  @override
+  String get categoryNews => 'د پلاتفارم خبرتیاوې او خبرونه';
+
+  @override
+  String get categoryNewsSubtitle =>
+      'نوې اسانتیاوې، د قوانینو بدلون او نوي پلورنځي';
+
+  @override
+  String get categoryChat => 'پیغامونه او ملاتړ';
+
+  @override
+  String get categoryChatSubtitle =>
+      'د پیرودونکو د ملاتړ او د پلورونکو مستقیم ځوابونه';
+
+  @override
+  String get quietHours => 'د چوپتیا ساعتونه (مه ځوروئ)';
+
+  @override
+  String get quietHoursSubtitle =>
+      'د خوب په ټاکلو ساعتونو کې د خبرداري او بینرونو چوپ کول';
+
+  @override
+  String quietHoursActiveNotice(String start, String end) {
+    return 'د $start او $end ترمنځ خبرتیاوې به په چوپه خوله ورسیږي';
+  }
+
+  @override
+  String get startTime => 'د پیل وخت';
+
+  @override
+  String get endTime => 'د پای وخت';
+
+  @override
+  String get resetToDefault => 'اصلي حالت ته اړول';
+
+  @override
+  String get resetDefaultsSuccess =>
+      'د خبرتیاوو ترتیبات اصلي حالت ته واړول شول';
+
+  @override
+  String get view => 'کتل';
+
+  @override
+  String get branches => 'څانګې';
+
+  @override
+  String get branchLocations => 'څانګې او ادرسونه';
+
+  @override
+  String get contactInformation => 'د اړیکې معلومات';
+
+  @override
+  String get website => 'ویب‌پاڼه';
+
+  @override
+  String get whatsapp => 'واټس‌اپ';
+
+  @override
+  String get activeStockProducts => 'په سټاک کې فعال محصولات';
+
+  @override
+  String get country => 'هیواد';
+
+  @override
+  String originCountry(String country) {
+    return 'اصلي هیواد: $country';
+  }
+
+  @override
+  String officialWebsite(String website) {
+    return 'رسمي ویب‌پاڼه: $website';
+  }
+
+  @override
+  String get visitWebsite => 'د ویب‌پاڼې کتل';
+
+  @override
+  String get noProductsForBusiness =>
+      'اوس مهال د دې سوداګرۍ لپاره هیڅ محصول نشته';
+
+  @override
+  String get noProductsForBrand => 'اوس مهال د دې برانډ لپاره هیڅ محصول نشته';
+
+  @override
+  String get branchDetails => 'د څانګې تفصیلات';
+
+  @override
+  String get viewBranch => 'څانګه کتل';
+
+  @override
+  String get callPhone => 'تلیفون اړیکه';
+
+  @override
+  String get chatWhatsApp => 'واټساپ چیټ';
+
+  @override
+  String get openInBrowser => 'په براوزر کې خلاصول';
+
+  @override
+  String get browserPreview => 'د ویب مخکتنه';
+
+  @override
+  String get copyLink => 'لینک کاپي کول';
+
+  @override
+  String get linkCopied => 'لینک په حافظه کې کاپي شو';
+
+  @override
+  String get phoneCopied => 'د تلیفون شمیره په حافظه کې کاپي شوه';
+
+  @override
+  String get whatsAppCopied => 'د واټساپ شمیره په حافظه کې کاپي شوه';
+
+  @override
+  String get addressCopied => 'پته په حافظه کې کاپي شوه';
+
+  @override
+  String get copyAddress => 'پته کاپي کول';
+
+  @override
+  String get workingHours => 'کاري ساعتونه';
+
+  @override
+  String get branchProducts => 'په دې څانګه کې شته توکي';
+
+  @override
+  String get noProductsForBranch => 'دا مهال په دې څانګه کې کوم توکي نشته';
+
+  @override
+  String get openNow => 'اوس خلاص دی';
+
+  @override
+  String get closed => 'بند';
+
+  @override
+  String get servicesAndAmenities => 'خدمات او اسانتیاوې';
+
+  @override
+  String get secureConnection => '۲۵۶-بټ خوندي انکریپټ شوی پیوستون';
+
+  @override
+  String get verifiedDomain => 'تایید شوې رسمي ډومین';
+
+  @override
+  String get openInSystemBrowser => 'د سیسټم براوزر کې خلاصول';
 }

@@ -1018,6 +1018,582 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Swipe left or right across tabs to discover Categories, Businesses, and Brands.'**
   String get discoverTabsSubtitle;
+
+  /// Notification settings page title
+  ///
+  /// In en, this message translates to:
+  /// **'Notification Settings'**
+  String get notificationSettings;
+
+  /// Notification settings subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts, sound, vibration & banners'**
+  String get notificationSettingsSubtitle;
+
+  /// Master switch to enable/disable notifications
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Notifications'**
+  String get allowNotifications;
+
+  /// Master switch subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Enable or mute all notifications from Layatanahi'**
+  String get allowNotificationsSubtitle;
+
+  /// System coordination section header
+  ///
+  /// In en, this message translates to:
+  /// **'System Coordination'**
+  String get systemCoordination;
+
+  /// Device system settings button title
+  ///
+  /// In en, this message translates to:
+  /// **'Device System Settings'**
+  String get systemNotificationSettings;
+
+  /// Description of device system settings
+  ///
+  /// In en, this message translates to:
+  /// **'Manage system channels, lock screen privacy, and OS permissions in your device settings.'**
+  String get systemSettingsDescription;
+
+  /// Button to open Android/iOS notification settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open Device Settings'**
+  String get openDeviceSettings;
+
+  /// Badge showing system notification permission allowed
+  ///
+  /// In en, this message translates to:
+  /// **'System Permissions: Allowed'**
+  String get systemStatusAllowed;
+
+  /// Badge showing system notification permission restricted
+  ///
+  /// In en, this message translates to:
+  /// **'System Permissions: Restricted in OS'**
+  String get systemStatusBlocked;
+
+  /// Button to trigger a test notification
+  ///
+  /// In en, this message translates to:
+  /// **'Send Test Alert'**
+  String get sendTestNotification;
+
+  /// Toast message when test alert is triggered
+  ///
+  /// In en, this message translates to:
+  /// **'Test alert preview triggered!'**
+  String get testNotificationSent;
+
+  /// Title of test alert
+  ///
+  /// In en, this message translates to:
+  /// **'Layatanahi Alert Preview'**
+  String get testNotificationTitle;
+
+  /// Body of test alert
+  ///
+  /// In en, this message translates to:
+  /// **'Your notification settings are active: sound, vibration, and banner configured.'**
+  String get testNotificationBody;
+
+  /// Section header for delivery and banners
+  ///
+  /// In en, this message translates to:
+  /// **'Alert Delivery & Banners'**
+  String get alertDeliveryAndBanners;
+
+  /// In-app banners switch
+  ///
+  /// In en, this message translates to:
+  /// **'In-App Floating Banners'**
+  String get inAppBanners;
+
+  /// In-app banners subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Show banner at the top of the screen when an alert arrives'**
+  String get inAppBannersSubtitle;
+
+  /// Banner style label
+  ///
+  /// In en, this message translates to:
+  /// **'Banner Style'**
+  String get bannerStyle;
+
+  /// Floating banner style
+  ///
+  /// In en, this message translates to:
+  /// **'Floating'**
+  String get bannerStyleFloating;
+
+  /// Compact banner style
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get bannerStyleCompact;
+
+  /// Modal banner style
+  ///
+  /// In en, this message translates to:
+  /// **'Modal'**
+  String get bannerStyleModal;
+
+  /// Lock screen visibility setting
+  ///
+  /// In en, this message translates to:
+  /// **'Lock Screen Visibility'**
+  String get lockScreenVisibility;
+
+  /// Show all content on lock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Show All'**
+  String get lockScreenFull;
+
+  /// Hide sensitive details on lock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Sensitive'**
+  String get lockScreenSensitive;
+
+  /// Don't show on lock screen
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t Show'**
+  String get lockScreenNone;
+
+  /// Badges and unread dots switch
+  ///
+  /// In en, this message translates to:
+  /// **'Badges & Unread Dots'**
+  String get badgesAndDots;
+
+  /// Badges and unread dots subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Display unread indicator on app icon and navigation bar'**
+  String get badgesAndDotsSubtitle;
+
+  /// Sound and audio section header
+  ///
+  /// In en, this message translates to:
+  /// **'Sound & Audio'**
+  String get soundAndAudio;
+
+  /// Notification sound switch
+  ///
+  /// In en, this message translates to:
+  /// **'Notification Sound'**
+  String get notificationSound;
+
+  /// Notification sound subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Play chime or tone when receiving alerts'**
+  String get notificationSoundSubtitle;
+
+  /// Sound tone label
+  ///
+  /// In en, this message translates to:
+  /// **'Sound Tone'**
+  String get soundTone;
+
+  /// Default system tone
+  ///
+  /// In en, this message translates to:
+  /// **'System Default'**
+  String get soundToneDefault;
+
+  /// Crystal sound tone
+  ///
+  /// In en, this message translates to:
+  /// **'Crystal'**
+  String get soundToneCrystal;
+
+  /// Soft bell sound tone
+  ///
+  /// In en, this message translates to:
+  /// **'Soft Bell'**
+  String get soundToneBell;
+
+  /// Chime sound tone
+  ///
+  /// In en, this message translates to:
+  /// **'Chime'**
+  String get soundToneChime;
+
+  /// Subdued sound tone
+  ///
+  /// In en, this message translates to:
+  /// **'Subdued'**
+  String get soundToneSubdued;
+
+  /// Vibration and haptics section header
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration & Haptics'**
+  String get vibrationAndHaptics;
+
+  /// Vibrate on alert switch
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrate on Alert'**
+  String get vibrateOnAlert;
+
+  /// Vibrate on alert subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Feel vibration when alerts arrive'**
+  String get vibrateOnAlertSubtitle;
+
+  /// Vibration pattern label
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration Pattern'**
+  String get vibrationPattern;
+
+  /// Standard vibration pattern
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get patternStandard;
+
+  /// Short pulse vibration pattern
+  ///
+  /// In en, this message translates to:
+  /// **'Short Pulse'**
+  String get patternShortPulse;
+
+  /// Double pulse vibration pattern
+  ///
+  /// In en, this message translates to:
+  /// **'Double Pulse'**
+  String get patternDoublePulse;
+
+  /// Heartbeat vibration pattern
+  ///
+  /// In en, this message translates to:
+  /// **'Heartbeat'**
+  String get patternHeartbeat;
+
+  /// Notification categories section header
+  ///
+  /// In en, this message translates to:
+  /// **'Notification Categories'**
+  String get notificationCategories;
+
+  /// Orders and delivery category
+  ///
+  /// In en, this message translates to:
+  /// **'Orders & Delivery Updates'**
+  String get categoryOrders;
+
+  /// Orders and delivery category subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Shipping progress, delivery tracking & courier updates'**
+  String get categoryOrdersSubtitle;
+
+  /// Promotions and discounts category
+  ///
+  /// In en, this message translates to:
+  /// **'Promotions & Discounts'**
+  String get categoryPromos;
+
+  /// Promotions and discounts category subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Flash sales, coupon vouchers & seasonal deals'**
+  String get categoryPromosSubtitle;
+
+  /// Security and account category
+  ///
+  /// In en, this message translates to:
+  /// **'Security & Account Alerts'**
+  String get categorySecurity;
+
+  /// Security and account category subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Login attempts, password changes & passkey updates'**
+  String get categorySecuritySubtitle;
+
+  /// Platform announcements category
+  ///
+  /// In en, this message translates to:
+  /// **'Platform Announcements'**
+  String get categoryNews;
+
+  /// Platform announcements category subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'New features, policy updates & merchant additions'**
+  String get categoryNewsSubtitle;
+
+  /// Messages and support category
+  ///
+  /// In en, this message translates to:
+  /// **'Messages & Support'**
+  String get categoryChat;
+
+  /// Messages and support category subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Customer service replies & merchant direct messages'**
+  String get categoryChatSubtitle;
+
+  /// Quiet hours section header
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet Hours (Do Not Disturb)'**
+  String get quietHours;
+
+  /// Quiet hours subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Silence alerts and banners during scheduled sleeping hours'**
+  String get quietHoursSubtitle;
+
+  /// Notice when quiet hours are active
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts between {start} and {end} will be delivered silently'**
+  String quietHoursActiveNotice(String start, String end);
+
+  /// Start time label
+  ///
+  /// In en, this message translates to:
+  /// **'Start Time'**
+  String get startTime;
+
+  /// End time label
+  ///
+  /// In en, this message translates to:
+  /// **'End Time'**
+  String get endTime;
+
+  /// Reset to defaults button
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Defaults'**
+  String get resetToDefault;
+
+  /// Success message after resetting notification settings
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings reset to defaults'**
+  String get resetDefaultsSuccess;
+
+  /// View button label
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get view;
+
+  /// Branches label
+  ///
+  /// In en, this message translates to:
+  /// **'Branches'**
+  String get branches;
+
+  /// Branches and locations section title
+  ///
+  /// In en, this message translates to:
+  /// **'Branches & Locations'**
+  String get branchLocations;
+
+  /// Contact and information section title
+  ///
+  /// In en, this message translates to:
+  /// **'Contact & Information'**
+  String get contactInformation;
+
+  /// Website label
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get website;
+
+  /// WhatsApp label
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get whatsapp;
+
+  /// Active stock products section title
+  ///
+  /// In en, this message translates to:
+  /// **'Active Stock Products'**
+  String get activeStockProducts;
+
+  /// Country label
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get country;
+
+  /// Origin country label with placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Origin: {country}'**
+  String originCountry(String country);
+
+  /// Official website label with placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Official Website: {website}'**
+  String officialWebsite(String website);
+
+  /// Visit website button label
+  ///
+  /// In en, this message translates to:
+  /// **'Visit Website'**
+  String get visitWebsite;
+
+  /// Empty state text for business with no products
+  ///
+  /// In en, this message translates to:
+  /// **'No products currently available for this business'**
+  String get noProductsForBusiness;
+
+  /// Empty state text for brand with no products
+  ///
+  /// In en, this message translates to:
+  /// **'No products currently available for this brand'**
+  String get noProductsForBrand;
+
+  /// Branch details page title
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Details'**
+  String get branchDetails;
+
+  /// View branch button
+  ///
+  /// In en, this message translates to:
+  /// **'View Branch'**
+  String get viewBranch;
+
+  /// Call phone action button
+  ///
+  /// In en, this message translates to:
+  /// **'Call Phone'**
+  String get callPhone;
+
+  /// WhatsApp chat action button
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp Chat'**
+  String get chatWhatsApp;
+
+  /// Open in browser action
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Browser'**
+  String get openInBrowser;
+
+  /// Overlay browser title
+  ///
+  /// In en, this message translates to:
+  /// **'Web Preview'**
+  String get browserPreview;
+
+  /// Copy link button
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Link'**
+  String get copyLink;
+
+  /// Toast when link copied
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied to clipboard'**
+  String get linkCopied;
+
+  /// Toast when phone copied
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number copied to clipboard'**
+  String get phoneCopied;
+
+  /// Toast when WhatsApp number copied
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp number copied to clipboard'**
+  String get whatsAppCopied;
+
+  /// Toast when address copied
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied to clipboard'**
+  String get addressCopied;
+
+  /// Copy address button
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Address'**
+  String get copyAddress;
+
+  /// Working hours section header
+  ///
+  /// In en, this message translates to:
+  /// **'Working Hours'**
+  String get workingHours;
+
+  /// Branch products section header
+  ///
+  /// In en, this message translates to:
+  /// **'Branch Products'**
+  String get branchProducts;
+
+  /// Empty state for branch products
+  ///
+  /// In en, this message translates to:
+  /// **'No products currently available at this branch'**
+  String get noProductsForBranch;
+
+  /// Branch open now status badge
+  ///
+  /// In en, this message translates to:
+  /// **'Open Now'**
+  String get openNow;
+
+  /// Branch closed status badge
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get closed;
+
+  /// Services and amenities section header
+  ///
+  /// In en, this message translates to:
+  /// **'Services & Amenities'**
+  String get servicesAndAmenities;
+
+  /// Browser overlay security message
+  ///
+  /// In en, this message translates to:
+  /// **'Secure 256-bit Encrypted Connection'**
+  String get secureConnection;
+
+  /// Browser overlay verified domain badge
+  ///
+  /// In en, this message translates to:
+  /// **'Verified Official Domain'**
+  String get verifiedDomain;
+
+  /// Open in system external browser button
+  ///
+  /// In en, this message translates to:
+  /// **'Open in System Browser'**
+  String get openInSystemBrowser;
 }
 
 class _AppLocalizationsDelegate

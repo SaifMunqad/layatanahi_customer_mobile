@@ -510,6 +510,315 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get discoverTabsSubtitle =>
       'برای مشاهده دسته‌بندی‌ها، مشاغل و برندها، تب‌ها را به چپ یا راست بکشید.';
+
+  @override
+  String get notificationSettings => 'تنظیمات اعلان‌ها';
+
+  @override
+  String get notificationSettingsSubtitle => 'هشدارها، صدا، لرزش و بنرها';
+
+  @override
+  String get allowNotifications => 'اجازه دادن به اعلان‌ها';
+
+  @override
+  String get allowNotificationsSubtitle =>
+      'فعال‌سازی یا بی‌صدا کردن تمام اعلان‌های لایتناهی';
+
+  @override
+  String get systemCoordination => 'هماهنگی با سیستم';
+
+  @override
+  String get systemNotificationSettings => 'تنظیمات سیستم دستگاه';
+
+  @override
+  String get systemSettingsDescription =>
+      'کانال‌های اعلان، حریم خصوصی صفحه قفل و مجوزهای سیستم‌عامل را در تنظیمات دستگاه مدیریت نمایید.';
+
+  @override
+  String get openDeviceSettings => 'باز کردن تنظیمات دستگاه';
+
+  @override
+  String get systemStatusAllowed => 'مجوز سیستم: مجاز';
+
+  @override
+  String get systemStatusBlocked => 'مجوز سیستم: محدود شده در سیستم‌عامل';
+
+  @override
+  String get sendTestNotification => 'ارسال هشدار آزمایشی';
+
+  @override
+  String get testNotificationSent => 'پیش‌نمایش هشدار آزمایشی فعال شد!';
+
+  @override
+  String get testNotificationTitle => 'پیش‌نمایش هشدار لایتناهی';
+
+  @override
+  String get testNotificationBody =>
+      'تنظیمات اعلان شما فعال است: صدا، لرزش و بنر تنظیم شدند.';
+
+  @override
+  String get alertDeliveryAndBanners => 'نحوه نمایش هشدار و بنرها';
+
+  @override
+  String get inAppBanners => 'بنرهای شناور درون‌برنامه‌ای';
+
+  @override
+  String get inAppBannersSubtitle =>
+      'نمایش بنر در بالای صفحه هنگام رسیدن هشدار';
+
+  @override
+  String get bannerStyle => 'سبک بنر';
+
+  @override
+  String get bannerStyleFloating => 'شناور';
+
+  @override
+  String get bannerStyleCompact => 'فشرده';
+
+  @override
+  String get bannerStyleModal => 'مرکزی (مودال)';
+
+  @override
+  String get lockScreenVisibility => 'نمایش در صفحه قفل';
+
+  @override
+  String get lockScreenFull => 'نمایش کامل';
+
+  @override
+  String get lockScreenSensitive => 'پنهان کردن حساس';
+
+  @override
+  String get lockScreenNone => 'عدم نمایش';
+
+  @override
+  String get badgesAndDots => 'نشان‌ها و نقاط خوانده‌نشده';
+
+  @override
+  String get badgesAndDotsSubtitle =>
+      'نمایش نشان شمارنده بر روی آیکون برنامه و نوار پیمایش';
+
+  @override
+  String get soundAndAudio => 'صدا و آوا';
+
+  @override
+  String get notificationSound => 'صدای اعلان';
+
+  @override
+  String get notificationSoundSubtitle =>
+      'پخش زنگ یا تن صدا هنگام دریافت هشدارها';
+
+  @override
+  String get soundTone => 'آهنگ زنگ';
+
+  @override
+  String get soundToneDefault => 'پیش‌فرض سیستم';
+
+  @override
+  String get soundToneCrystal => 'کریستال';
+
+  @override
+  String get soundToneBell => 'زنگ ملایم';
+
+  @override
+  String get soundToneChime => 'آوای زنگ';
+
+  @override
+  String get soundToneSubdued => 'آرام و کوتاه';
+
+  @override
+  String get vibrationAndHaptics => 'لرزش و بازخورد لمسی';
+
+  @override
+  String get vibrateOnAlert => 'لرزش هنگام هشدار';
+
+  @override
+  String get vibrateOnAlertSubtitle => 'احساس لرزش هنگام رسیدن هشدارها';
+
+  @override
+  String get vibrationPattern => 'الگوی لرزش';
+
+  @override
+  String get patternStandard => 'استاندارد';
+
+  @override
+  String get patternShortPulse => 'پالس کوتاه';
+
+  @override
+  String get patternDoublePulse => 'دو پالس';
+
+  @override
+  String get patternHeartbeat => 'ضربان قلب';
+
+  @override
+  String get notificationCategories => 'دسته‌بندی‌های اعلان';
+
+  @override
+  String get categoryOrders => 'به‌روزرسانی سفارش‌ها و تحویل';
+
+  @override
+  String get categoryOrdersSubtitle => 'پیشرفت ارسال، پیگیری تحویل و پیک';
+
+  @override
+  String get categoryPromos => 'تخفیف‌ها و پیشنهادات ویژه';
+
+  @override
+  String get categoryPromosSubtitle =>
+      'فروش‌های ویژه، کوپن‌های تخفیف و پیشنهادهای فصلی';
+
+  @override
+  String get categorySecurity => 'هشدارهای امنیتی و حساب کاربری';
+
+  @override
+  String get categorySecuritySubtitle =>
+      'تلاش‌های ورود، تغییر رمز عبور و به‌روزرسانی کلید عبور';
+
+  @override
+  String get categoryNews => 'اعلانات و اخبار پلتفرم';
+
+  @override
+  String get categoryNewsSubtitle =>
+      'قابلیت‌های جدید، تغییرات قوانین و فروشگاه‌های جدید';
+
+  @override
+  String get categoryChat => 'پیام‌ها و پشتیبانی';
+
+  @override
+  String get categoryChatSubtitle =>
+      'پاسخ‌های پشتیبانی مشتریان و پیام‌های مستقیم فروشندگان';
+
+  @override
+  String get quietHours => 'ساعات سکوت (مزاحم نشوید)';
+
+  @override
+  String get quietHoursSubtitle =>
+      'بی‌صدا کردن هشدارها و بنرها در ساعات تعیین‌شده خواب';
+
+  @override
+  String quietHoursActiveNotice(String start, String end) {
+    return 'هشدارها در فاصله بین $start و $end به صورت بی‌صدا تحویل داده می‌شوند';
+  }
+
+  @override
+  String get startTime => 'زمان شروع';
+
+  @override
+  String get endTime => 'زمان پایان';
+
+  @override
+  String get resetToDefault => 'بازنشانی به حالت پیش‌فرض';
+
+  @override
+  String get resetDefaultsSuccess =>
+      'تنظیمات اعلان‌ها به حالت پیش‌فرض بازگردانده شد';
+
+  @override
+  String get view => 'مشاهده';
+
+  @override
+  String get branches => 'شعبه‌ها';
+
+  @override
+  String get branchLocations => 'شعبه‌ها و آدرس‌ها';
+
+  @override
+  String get contactInformation => 'اطلاعات تماس و ارتباطات';
+
+  @override
+  String get website => 'وب‌سایت';
+
+  @override
+  String get whatsapp => 'واتس‌اپ';
+
+  @override
+  String get activeStockProducts => 'محصولات موجود در انبار';
+
+  @override
+  String get country => 'کشور';
+
+  @override
+  String originCountry(String country) {
+    return 'کشور مبدا: $country';
+  }
+
+  @override
+  String officialWebsite(String website) {
+    return 'وب‌سایت رسمی: $website';
+  }
+
+  @override
+  String get visitWebsite => 'مشاهده وب‌سایت';
+
+  @override
+  String get noProductsForBusiness =>
+      'در حال حاضر محصولی برای این کسب‌وکار ثبت نشده است';
+
+  @override
+  String get noProductsForBrand =>
+      'در حال حاضر محصولی برای این برند موجود نیست';
+
+  @override
+  String get branchDetails => 'مشخصات نمایندگی';
+
+  @override
+  String get viewBranch => 'مشاهده نمایندگی';
+
+  @override
+  String get callPhone => 'تماس تلفنی';
+
+  @override
+  String get chatWhatsApp => 'چت در واتس‌اپ';
+
+  @override
+  String get openInBrowser => 'باز کردن در مرورگر';
+
+  @override
+  String get browserPreview => 'پیش‌نمایش وب';
+
+  @override
+  String get copyLink => 'کاپی پیوند';
+
+  @override
+  String get linkCopied => 'پیوند در حافظه کاپی شد';
+
+  @override
+  String get phoneCopied => 'شماره تماس در حافظه کاپی شد';
+
+  @override
+  String get whatsAppCopied => 'شماره واتس‌اپ در حافظه کاپی شد';
+
+  @override
+  String get addressCopied => 'آدرس در حافظه کاپی شد';
+
+  @override
+  String get copyAddress => 'کاپی آدرس';
+
+  @override
+  String get workingHours => 'ساعات کاری';
+
+  @override
+  String get branchProducts => 'محصولات موجود در این نمایندگی';
+
+  @override
+  String get noProductsForBranch =>
+      'در حال حاضر محصولی در این نمایندگی موجود نیست';
+
+  @override
+  String get openNow => 'اکنون باز است';
+
+  @override
+  String get closed => 'بسته';
+
+  @override
+  String get servicesAndAmenities => 'خدمات و امکانات';
+
+  @override
+  String get secureConnection => 'اتصال امن رمزگذاری شده ۲۵۶ بیتی';
+
+  @override
+  String get verifiedDomain => 'دامنه تایید شده رسمی';
+
+  @override
+  String get openInSystemBrowser => 'باز کردن در مرورگر سیستم';
 }
 
 /// The translations for Persian, as used in Afghanistan (`fa_AF`).
@@ -1018,4 +1327,313 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
   @override
   String get discoverTabsSubtitle =>
       'برای مشاهده دسته‌بندی‌ها، مشاغل و برندها، تب‌ها را به چپ یا راست بکشید.';
+
+  @override
+  String get notificationSettings => 'تنظیمات اعلان‌ها';
+
+  @override
+  String get notificationSettingsSubtitle => 'هشدارها، صدا، لرزش و بنرها';
+
+  @override
+  String get allowNotifications => 'اجازه دادن به اعلان‌ها';
+
+  @override
+  String get allowNotificationsSubtitle =>
+      'فعال‌سازی یا بی‌صدا کردن تمام اعلان‌های لایتناهی';
+
+  @override
+  String get systemCoordination => 'هماهنگی با سیستم';
+
+  @override
+  String get systemNotificationSettings => 'تنظیمات سیستم دستگاه';
+
+  @override
+  String get systemSettingsDescription =>
+      'کانال‌های اعلان، حریم خصوصی صفحه قفل و مجوزهای سیستم‌عامل را در تنظیمات دستگاه مدیریت نمایید.';
+
+  @override
+  String get openDeviceSettings => 'باز کردن تنظیمات دستگاه';
+
+  @override
+  String get systemStatusAllowed => 'مجوز سیستم: مجاز';
+
+  @override
+  String get systemStatusBlocked => 'مجوز سیستم: محدود شده در سیستم‌عامل';
+
+  @override
+  String get sendTestNotification => 'ارسال هشدار آزمایشی';
+
+  @override
+  String get testNotificationSent => 'پیش‌نمایش هشدار آزمایشی فعال شد!';
+
+  @override
+  String get testNotificationTitle => 'پیش‌نمایش هشدار لایتناهی';
+
+  @override
+  String get testNotificationBody =>
+      'تنظیمات اعلان شما فعال است: صدا، لرزش و بنر تنظیم شدند.';
+
+  @override
+  String get alertDeliveryAndBanners => 'نحوه نمایش هشدار و بنرها';
+
+  @override
+  String get inAppBanners => 'بنرهای شناور درون‌برنامه‌ای';
+
+  @override
+  String get inAppBannersSubtitle =>
+      'نمایش بنر در بالای صفحه هنگام رسیدن هشدار';
+
+  @override
+  String get bannerStyle => 'سبک بنر';
+
+  @override
+  String get bannerStyleFloating => 'شناور';
+
+  @override
+  String get bannerStyleCompact => 'فشرده';
+
+  @override
+  String get bannerStyleModal => 'مرکزی (مودال)';
+
+  @override
+  String get lockScreenVisibility => 'نمایش در صفحه قفل';
+
+  @override
+  String get lockScreenFull => 'نمایش کامل';
+
+  @override
+  String get lockScreenSensitive => 'پنهان کردن حساس';
+
+  @override
+  String get lockScreenNone => 'عدم نمایش';
+
+  @override
+  String get badgesAndDots => 'نشان‌ها و نقاط خوانده‌نشده';
+
+  @override
+  String get badgesAndDotsSubtitle =>
+      'نمایش نشان شمارنده بر روی آیکون برنامه و نوار پیمایش';
+
+  @override
+  String get soundAndAudio => 'صدا و آوا';
+
+  @override
+  String get notificationSound => 'صدای اعلان';
+
+  @override
+  String get notificationSoundSubtitle =>
+      'پخش زنگ یا تن صدا هنگام دریافت هشدارها';
+
+  @override
+  String get soundTone => 'آهنگ زنگ';
+
+  @override
+  String get soundToneDefault => 'پیش‌فرض سیستم';
+
+  @override
+  String get soundToneCrystal => 'کریستال';
+
+  @override
+  String get soundToneBell => 'زنگ ملایم';
+
+  @override
+  String get soundToneChime => 'آوای زنگ';
+
+  @override
+  String get soundToneSubdued => 'آرام و کوتاه';
+
+  @override
+  String get vibrationAndHaptics => 'لرزش و بازخورد لمسی';
+
+  @override
+  String get vibrateOnAlert => 'لرزش هنگام هشدار';
+
+  @override
+  String get vibrateOnAlertSubtitle => 'احساس لرزش هنگام رسیدن هشدارها';
+
+  @override
+  String get vibrationPattern => 'الگوی لرزش';
+
+  @override
+  String get patternStandard => 'استاندارد';
+
+  @override
+  String get patternShortPulse => 'پالس کوتاه';
+
+  @override
+  String get patternDoublePulse => 'دو پالس';
+
+  @override
+  String get patternHeartbeat => 'ضربان قلب';
+
+  @override
+  String get notificationCategories => 'دسته‌بندی‌های اعلان';
+
+  @override
+  String get categoryOrders => 'به‌روزرسانی سفارش‌ها و تحویل';
+
+  @override
+  String get categoryOrdersSubtitle => 'پیشرفت ارسال، پیگیری تحویل و پیک';
+
+  @override
+  String get categoryPromos => 'تخفیف‌ها و پیشنهادات ویژه';
+
+  @override
+  String get categoryPromosSubtitle =>
+      'فروش‌های ویژه، کوپن‌های تخفیف و پیشنهادهای فصلی';
+
+  @override
+  String get categorySecurity => 'هشدارهای امنیتی و حساب کاربری';
+
+  @override
+  String get categorySecuritySubtitle =>
+      'تلاش‌های ورود، تغییر رمز عبور و به‌روزرسانی کلید عبور';
+
+  @override
+  String get categoryNews => 'اعلانات و اخبار پلتفرم';
+
+  @override
+  String get categoryNewsSubtitle =>
+      'قابلیت‌های جدید، تغییرات قوانین و فروشگاه‌های جدید';
+
+  @override
+  String get categoryChat => 'پیام‌ها و پشتیبانی';
+
+  @override
+  String get categoryChatSubtitle =>
+      'پاسخ‌های پشتیبانی مشتریان و پیام‌های مستقیم فروشندگان';
+
+  @override
+  String get quietHours => 'ساعات سکوت (مزاحم نشوید)';
+
+  @override
+  String get quietHoursSubtitle =>
+      'بی‌صدا کردن هشدارها و بنرها در ساعات تعیین‌شده خواب';
+
+  @override
+  String quietHoursActiveNotice(String start, String end) {
+    return 'هشدارها در فاصله بین $start و $end به صورت بی‌صدا تحویل داده می‌شوند';
+  }
+
+  @override
+  String get startTime => 'زمان شروع';
+
+  @override
+  String get endTime => 'زمان پایان';
+
+  @override
+  String get resetToDefault => 'بازنشانی به حالت پیش‌فرض';
+
+  @override
+  String get resetDefaultsSuccess =>
+      'تنظیمات اعلان‌ها به حالت پیش‌فرض بازگردانده شد';
+
+  @override
+  String get view => 'مشاهده';
+
+  @override
+  String get branches => 'شعبه‌ها';
+
+  @override
+  String get branchLocations => 'شعبه‌ها و آدرس‌ها';
+
+  @override
+  String get contactInformation => 'اطلاعات تماس و ارتباطات';
+
+  @override
+  String get website => 'وب‌سایت';
+
+  @override
+  String get whatsapp => 'واتس‌اپ';
+
+  @override
+  String get activeStockProducts => 'محصولات موجود در انبار';
+
+  @override
+  String get country => 'کشور';
+
+  @override
+  String originCountry(String country) {
+    return 'کشور مبدا: $country';
+  }
+
+  @override
+  String officialWebsite(String website) {
+    return 'وب‌سایت رسمی: $website';
+  }
+
+  @override
+  String get visitWebsite => 'مشاهده وب‌سایت';
+
+  @override
+  String get noProductsForBusiness =>
+      'در حال حاضر محصولی برای این کسب‌وکار ثبت نشده است';
+
+  @override
+  String get noProductsForBrand =>
+      'در حال حاضر محصولی برای این برند موجود نیست';
+
+  @override
+  String get branchDetails => 'مشخصات نمایندگی';
+
+  @override
+  String get viewBranch => 'مشاهده نمایندگی';
+
+  @override
+  String get callPhone => 'تماس تلفنی';
+
+  @override
+  String get chatWhatsApp => 'چت در واتس‌اپ';
+
+  @override
+  String get openInBrowser => 'باز کردن در مرورگر';
+
+  @override
+  String get browserPreview => 'پیش‌نمایش وب';
+
+  @override
+  String get copyLink => 'کاپی پیوند';
+
+  @override
+  String get linkCopied => 'پیوند در حافظه کاپی شد';
+
+  @override
+  String get phoneCopied => 'شماره تماس در حافظه کاپی شد';
+
+  @override
+  String get whatsAppCopied => 'شماره واتس‌اپ در حافظه کاپی شد';
+
+  @override
+  String get addressCopied => 'آدرس در حافظه کاپی شد';
+
+  @override
+  String get copyAddress => 'کاپی آدرس';
+
+  @override
+  String get workingHours => 'ساعات کاری';
+
+  @override
+  String get branchProducts => 'محصولات موجود در این نمایندگی';
+
+  @override
+  String get noProductsForBranch =>
+      'در حال حاضر محصولی در این نمایندگی موجود نیست';
+
+  @override
+  String get openNow => 'اکنون باز است';
+
+  @override
+  String get closed => 'بسته';
+
+  @override
+  String get servicesAndAmenities => 'خدمات و امکانات';
+
+  @override
+  String get secureConnection => 'اتصال امن رمزگذاری شده ۲۵۶ بیتی';
+
+  @override
+  String get verifiedDomain => 'دامنه تایید شده رسمی';
+
+  @override
+  String get openInSystemBrowser => 'باز کردن در مرورگر سیستم';
 }

@@ -510,4 +510,314 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get discoverTabsSubtitle =>
       'Swipe left or right across tabs to discover Categories, Businesses, and Brands.';
+
+  @override
+  String get notificationSettings => 'Notification Settings';
+
+  @override
+  String get notificationSettingsSubtitle =>
+      'Alerts, sound, vibration & banners';
+
+  @override
+  String get allowNotifications => 'Allow Notifications';
+
+  @override
+  String get allowNotificationsSubtitle =>
+      'Enable or mute all notifications from Layatanahi';
+
+  @override
+  String get systemCoordination => 'System Coordination';
+
+  @override
+  String get systemNotificationSettings => 'Device System Settings';
+
+  @override
+  String get systemSettingsDescription =>
+      'Manage system channels, lock screen privacy, and OS permissions in your device settings.';
+
+  @override
+  String get openDeviceSettings => 'Open Device Settings';
+
+  @override
+  String get systemStatusAllowed => 'System Permissions: Allowed';
+
+  @override
+  String get systemStatusBlocked => 'System Permissions: Restricted in OS';
+
+  @override
+  String get sendTestNotification => 'Send Test Alert';
+
+  @override
+  String get testNotificationSent => 'Test alert preview triggered!';
+
+  @override
+  String get testNotificationTitle => 'Layatanahi Alert Preview';
+
+  @override
+  String get testNotificationBody =>
+      'Your notification settings are active: sound, vibration, and banner configured.';
+
+  @override
+  String get alertDeliveryAndBanners => 'Alert Delivery & Banners';
+
+  @override
+  String get inAppBanners => 'In-App Floating Banners';
+
+  @override
+  String get inAppBannersSubtitle =>
+      'Show banner at the top of the screen when an alert arrives';
+
+  @override
+  String get bannerStyle => 'Banner Style';
+
+  @override
+  String get bannerStyleFloating => 'Floating';
+
+  @override
+  String get bannerStyleCompact => 'Compact';
+
+  @override
+  String get bannerStyleModal => 'Modal';
+
+  @override
+  String get lockScreenVisibility => 'Lock Screen Visibility';
+
+  @override
+  String get lockScreenFull => 'Show All';
+
+  @override
+  String get lockScreenSensitive => 'Hide Sensitive';
+
+  @override
+  String get lockScreenNone => 'Don\'t Show';
+
+  @override
+  String get badgesAndDots => 'Badges & Unread Dots';
+
+  @override
+  String get badgesAndDotsSubtitle =>
+      'Display unread indicator on app icon and navigation bar';
+
+  @override
+  String get soundAndAudio => 'Sound & Audio';
+
+  @override
+  String get notificationSound => 'Notification Sound';
+
+  @override
+  String get notificationSoundSubtitle =>
+      'Play chime or tone when receiving alerts';
+
+  @override
+  String get soundTone => 'Sound Tone';
+
+  @override
+  String get soundToneDefault => 'System Default';
+
+  @override
+  String get soundToneCrystal => 'Crystal';
+
+  @override
+  String get soundToneBell => 'Soft Bell';
+
+  @override
+  String get soundToneChime => 'Chime';
+
+  @override
+  String get soundToneSubdued => 'Subdued';
+
+  @override
+  String get vibrationAndHaptics => 'Vibration & Haptics';
+
+  @override
+  String get vibrateOnAlert => 'Vibrate on Alert';
+
+  @override
+  String get vibrateOnAlertSubtitle => 'Feel vibration when alerts arrive';
+
+  @override
+  String get vibrationPattern => 'Vibration Pattern';
+
+  @override
+  String get patternStandard => 'Standard';
+
+  @override
+  String get patternShortPulse => 'Short Pulse';
+
+  @override
+  String get patternDoublePulse => 'Double Pulse';
+
+  @override
+  String get patternHeartbeat => 'Heartbeat';
+
+  @override
+  String get notificationCategories => 'Notification Categories';
+
+  @override
+  String get categoryOrders => 'Orders & Delivery Updates';
+
+  @override
+  String get categoryOrdersSubtitle =>
+      'Shipping progress, delivery tracking & courier updates';
+
+  @override
+  String get categoryPromos => 'Promotions & Discounts';
+
+  @override
+  String get categoryPromosSubtitle =>
+      'Flash sales, coupon vouchers & seasonal deals';
+
+  @override
+  String get categorySecurity => 'Security & Account Alerts';
+
+  @override
+  String get categorySecuritySubtitle =>
+      'Login attempts, password changes & passkey updates';
+
+  @override
+  String get categoryNews => 'Platform Announcements';
+
+  @override
+  String get categoryNewsSubtitle =>
+      'New features, policy updates & merchant additions';
+
+  @override
+  String get categoryChat => 'Messages & Support';
+
+  @override
+  String get categoryChatSubtitle =>
+      'Customer service replies & merchant direct messages';
+
+  @override
+  String get quietHours => 'Quiet Hours (Do Not Disturb)';
+
+  @override
+  String get quietHoursSubtitle =>
+      'Silence alerts and banners during scheduled sleeping hours';
+
+  @override
+  String quietHoursActiveNotice(String start, String end) {
+    return 'Alerts between $start and $end will be delivered silently';
+  }
+
+  @override
+  String get startTime => 'Start Time';
+
+  @override
+  String get endTime => 'End Time';
+
+  @override
+  String get resetToDefault => 'Reset to Defaults';
+
+  @override
+  String get resetDefaultsSuccess => 'Notification settings reset to defaults';
+
+  @override
+  String get view => 'View';
+
+  @override
+  String get branches => 'Branches';
+
+  @override
+  String get branchLocations => 'Branches & Locations';
+
+  @override
+  String get contactInformation => 'Contact & Information';
+
+  @override
+  String get website => 'Website';
+
+  @override
+  String get whatsapp => 'WhatsApp';
+
+  @override
+  String get activeStockProducts => 'Active Stock Products';
+
+  @override
+  String get country => 'Country';
+
+  @override
+  String originCountry(String country) {
+    return 'Origin: $country';
+  }
+
+  @override
+  String officialWebsite(String website) {
+    return 'Official Website: $website';
+  }
+
+  @override
+  String get visitWebsite => 'Visit Website';
+
+  @override
+  String get noProductsForBusiness =>
+      'No products currently available for this business';
+
+  @override
+  String get noProductsForBrand =>
+      'No products currently available for this brand';
+
+  @override
+  String get branchDetails => 'Branch Details';
+
+  @override
+  String get viewBranch => 'View Branch';
+
+  @override
+  String get callPhone => 'Call Phone';
+
+  @override
+  String get chatWhatsApp => 'WhatsApp Chat';
+
+  @override
+  String get openInBrowser => 'Open in Browser';
+
+  @override
+  String get browserPreview => 'Web Preview';
+
+  @override
+  String get copyLink => 'Copy Link';
+
+  @override
+  String get linkCopied => 'Link copied to clipboard';
+
+  @override
+  String get phoneCopied => 'Phone number copied to clipboard';
+
+  @override
+  String get whatsAppCopied => 'WhatsApp number copied to clipboard';
+
+  @override
+  String get addressCopied => 'Address copied to clipboard';
+
+  @override
+  String get copyAddress => 'Copy Address';
+
+  @override
+  String get workingHours => 'Working Hours';
+
+  @override
+  String get branchProducts => 'Branch Products';
+
+  @override
+  String get noProductsForBranch =>
+      'No products currently available at this branch';
+
+  @override
+  String get openNow => 'Open Now';
+
+  @override
+  String get closed => 'Closed';
+
+  @override
+  String get servicesAndAmenities => 'Services & Amenities';
+
+  @override
+  String get secureConnection => 'Secure 256-bit Encrypted Connection';
+
+  @override
+  String get verifiedDomain => 'Verified Official Domain';
+
+  @override
+  String get openInSystemBrowser => 'Open in System Browser';
 }

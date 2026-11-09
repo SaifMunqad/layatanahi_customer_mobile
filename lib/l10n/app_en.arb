@@ -653,5 +653,407 @@
   "discoverTabsSubtitle": "Swipe left or right across tabs to discover Categories, Businesses, and Brands.",
   "@discoverTabsSubtitle": {
     "description": "Banner subtitle describing tabs"
+  },
+  "notificationSettings": "Notification Settings",
+  "@notificationSettings": {
+    "description": "Notification settings page title"
+  },
+  "notificationSettingsSubtitle": "Alerts, sound, vibration & banners",
+  "@notificationSettingsSubtitle": {
+    "description": "Notification settings subtitle"
+  },
+  "allowNotifications": "Allow Notifications",
+  "@allowNotifications": {
+    "description": "Master switch to enable/disable notifications"
+  },
+  "allowNotificationsSubtitle": "Enable or mute all notifications from Layatanahi",
+  "@allowNotificationsSubtitle": {
+    "description": "Master switch subtitle"
+  },
+  "systemCoordination": "System Coordination",
+  "@systemCoordination": {
+    "description": "System coordination section header"
+  },
+  "systemNotificationSettings": "Device System Settings",
+  "@systemNotificationSettings": {
+    "description": "Device system settings button title"
+  },
+  "systemSettingsDescription": "Manage system channels, lock screen privacy, and OS permissions in your device settings.",
+  "@systemSettingsDescription": {
+    "description": "Description of device system settings"
+  },
+  "openDeviceSettings": "Open Device Settings",
+  "@openDeviceSettings": {
+    "description": "Button to open Android/iOS notification settings"
+  },
+  "systemStatusAllowed": "System Permissions: Allowed",
+  "@systemStatusAllowed": {
+    "description": "Badge showing system notification permission allowed"
+  },
+  "systemStatusBlocked": "System Permissions: Restricted in OS",
+  "@systemStatusBlocked": {
+    "description": "Badge showing system notification permission restricted"
+  },
+  "sendTestNotification": "Send Test Alert",
+  "@sendTestNotification": {
+    "description": "Button to trigger a test notification"
+  },
+  "testNotificationSent": "Test alert preview triggered!",
+  "@testNotificationSent": {
+    "description": "Toast message when test alert is triggered"
+  },
+  "testNotificationTitle": "Layatanahi Alert Preview",
+  "@testNotificationTitle": {
+    "description": "Title of test alert"
+  },
+  "testNotificationBody": "Your notification settings are active: sound, vibration, and banner configured.",
+  "@testNotificationBody": {
+    "description": "Body of test alert"
+  },
+  "alertDeliveryAndBanners": "Alert Delivery & Banners",
+  "@alertDeliveryAndBanners": {
+    "description": "Section header for delivery and banners"
+  },
+  "inAppBanners": "In-App Floating Banners",
+  "@inAppBanners": {
+    "description": "In-app banners switch"
+  },
+  "inAppBannersSubtitle": "Show banner at the top of the screen when an alert arrives",
+  "@inAppBannersSubtitle": {
+    "description": "In-app banners subtitle"
+  },
+  "bannerStyle": "Banner Style",
+  "@bannerStyle": {
+    "description": "Banner style label"
+  },
+  "bannerStyleFloating": "Floating",
+  "@bannerStyleFloating": {
+    "description": "Floating banner style"
+  },
+  "bannerStyleCompact": "Compact",
+  "@bannerStyleCompact": {
+    "description": "Compact banner style"
+  },
+  "bannerStyleModal": "Modal",
+  "@bannerStyleModal": {
+    "description": "Modal banner style"
+  },
+  "lockScreenVisibility": "Lock Screen Visibility",
+  "@lockScreenVisibility": {
+    "description": "Lock screen visibility setting"
+  },
+  "lockScreenFull": "Show All",
+  "@lockScreenFull": {
+    "description": "Show all content on lock screen"
+  },
+  "lockScreenSensitive": "Hide Sensitive",
+  "@lockScreenSensitive": {
+    "description": "Hide sensitive details on lock screen"
+  },
+  "lockScreenNone": "Don't Show",
+  "@lockScreenNone": {
+    "description": "Don't show on lock screen"
+  },
+  "badgesAndDots": "Badges & Unread Dots",
+  "@badgesAndDots": {
+    "description": "Badges and unread dots switch"
+  },
+  "badgesAndDotsSubtitle": "Display unread indicator on app icon and navigation bar",
+  "@badgesAndDotsSubtitle": {
+    "description": "Badges and unread dots subtitle"
+  },
+  "soundAndAudio": "Sound & Audio",
+  "@soundAndAudio": {
+    "description": "Sound and audio section header"
+  },
+  "notificationSound": "Notification Sound",
+  "@notificationSound": {
+    "description": "Notification sound switch"
+  },
+  "notificationSoundSubtitle": "Play chime or tone when receiving alerts",
+  "@notificationSoundSubtitle": {
+    "description": "Notification sound subtitle"
+  },
+  "soundTone": "Sound Tone",
+  "@soundTone": {
+    "description": "Sound tone label"
+  },
+  "soundToneDefault": "System Default",
+  "@soundToneDefault": {
+    "description": "Default system tone"
+  },
+  "soundToneCrystal": "Crystal",
+  "@soundToneCrystal": {
+    "description": "Crystal sound tone"
+  },
+  "soundToneBell": "Soft Bell",
+  "@soundToneBell": {
+    "description": "Soft bell sound tone"
+  },
+  "soundToneChime": "Chime",
+  "@soundToneChime": {
+    "description": "Chime sound tone"
+  },
+  "soundToneSubdued": "Subdued",
+  "@soundToneSubdued": {
+    "description": "Subdued sound tone"
+  },
+  "vibrationAndHaptics": "Vibration & Haptics",
+  "@vibrationAndHaptics": {
+    "description": "Vibration and haptics section header"
+  },
+  "vibrateOnAlert": "Vibrate on Alert",
+  "@vibrateOnAlert": {
+    "description": "Vibrate on alert switch"
+  },
+  "vibrateOnAlertSubtitle": "Feel vibration when alerts arrive",
+  "@vibrateOnAlertSubtitle": {
+    "description": "Vibrate on alert subtitle"
+  },
+  "vibrationPattern": "Vibration Pattern",
+  "@vibrationPattern": {
+    "description": "Vibration pattern label"
+  },
+  "patternStandard": "Standard",
+  "@patternStandard": {
+    "description": "Standard vibration pattern"
+  },
+  "patternShortPulse": "Short Pulse",
+  "@patternShortPulse": {
+    "description": "Short pulse vibration pattern"
+  },
+  "patternDoublePulse": "Double Pulse",
+  "@patternDoublePulse": {
+    "description": "Double pulse vibration pattern"
+  },
+  "patternHeartbeat": "Heartbeat",
+  "@patternHeartbeat": {
+    "description": "Heartbeat vibration pattern"
+  },
+  "notificationCategories": "Notification Categories",
+  "@notificationCategories": {
+    "description": "Notification categories section header"
+  },
+  "categoryOrders": "Orders & Delivery Updates",
+  "@categoryOrders": {
+    "description": "Orders and delivery category"
+  },
+  "categoryOrdersSubtitle": "Shipping progress, delivery tracking & courier updates",
+  "@categoryOrdersSubtitle": {
+    "description": "Orders and delivery category subtitle"
+  },
+  "categoryPromos": "Promotions & Discounts",
+  "@categoryPromos": {
+    "description": "Promotions and discounts category"
+  },
+  "categoryPromosSubtitle": "Flash sales, coupon vouchers & seasonal deals",
+  "@categoryPromosSubtitle": {
+    "description": "Promotions and discounts category subtitle"
+  },
+  "categorySecurity": "Security & Account Alerts",
+  "@categorySecurity": {
+    "description": "Security and account category"
+  },
+  "categorySecuritySubtitle": "Login attempts, password changes & passkey updates",
+  "@categorySecuritySubtitle": {
+    "description": "Security and account category subtitle"
+  },
+  "categoryNews": "Platform Announcements",
+  "@categoryNews": {
+    "description": "Platform announcements category"
+  },
+  "categoryNewsSubtitle": "New features, policy updates & merchant additions",
+  "@categoryNewsSubtitle": {
+    "description": "Platform announcements category subtitle"
+  },
+  "categoryChat": "Messages & Support",
+  "@categoryChat": {
+    "description": "Messages and support category"
+  },
+  "categoryChatSubtitle": "Customer service replies & merchant direct messages",
+  "@categoryChatSubtitle": {
+    "description": "Messages and support category subtitle"
+  },
+  "quietHours": "Quiet Hours (Do Not Disturb)",
+  "@quietHours": {
+    "description": "Quiet hours section header"
+  },
+  "quietHoursSubtitle": "Silence alerts and banners during scheduled sleeping hours",
+  "@quietHoursSubtitle": {
+    "description": "Quiet hours subtitle"
+  },
+  "quietHoursActiveNotice": "Alerts between {start} and {end} will be delivered silently",
+  "@quietHoursActiveNotice": {
+    "description": "Notice when quiet hours are active",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "startTime": "Start Time",
+  "@startTime": {
+    "description": "Start time label"
+  },
+  "endTime": "End Time",
+  "@endTime": {
+    "description": "End time label"
+  },
+  "resetToDefault": "Reset to Defaults",
+  "@resetToDefault": {
+    "description": "Reset to defaults button"
+  },
+  "resetDefaultsSuccess": "Notification settings reset to defaults",
+  "@resetDefaultsSuccess": {
+    "description": "Success message after resetting notification settings"
+  },
+  "view": "View",
+  "@view": {
+    "description": "View button label"
+  },
+  "branches": "Branches",
+  "@branches": {
+    "description": "Branches label"
+  },
+  "branchLocations": "Branches & Locations",
+  "@branchLocations": {
+    "description": "Branches and locations section title"
+  },
+  "contactInformation": "Contact & Information",
+  "@contactInformation": {
+    "description": "Contact and information section title"
+  },
+  "website": "Website",
+  "@website": {
+    "description": "Website label"
+  },
+  "whatsapp": "WhatsApp",
+  "@whatsapp": {
+    "description": "WhatsApp label"
+  },
+  "activeStockProducts": "Active Stock Products",
+  "@activeStockProducts": {
+    "description": "Active stock products section title"
+  },
+  "country": "Country",
+  "@country": {
+    "description": "Country label"
+  },
+  "originCountry": "Origin: {country}",
+  "@originCountry": {
+    "description": "Origin country label with placeholder",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "officialWebsite": "Official Website: {website}",
+  "@officialWebsite": {
+    "description": "Official website label with placeholder",
+    "placeholders": {
+      "website": {
+        "type": "String"
+      }
+    }
+  },
+  "visitWebsite": "Visit Website",
+  "@visitWebsite": {
+    "description": "Visit website button label"
+  },
+  "noProductsForBusiness": "No products currently available for this business",
+  "@noProductsForBusiness": {
+    "description": "Empty state text for business with no products"
+  },
+  "noProductsForBrand": "No products currently available for this brand",
+  "@noProductsForBrand": {
+    "description": "Empty state text for brand with no products"
+  },
+  "branchDetails": "Branch Details",
+  "@branchDetails": {
+    "description": "Branch details page title"
+  },
+  "viewBranch": "View Branch",
+  "@viewBranch": {
+    "description": "View branch button"
+  },
+  "callPhone": "Call Phone",
+  "@callPhone": {
+    "description": "Call phone action button"
+  },
+  "chatWhatsApp": "WhatsApp Chat",
+  "@chatWhatsApp": {
+    "description": "WhatsApp chat action button"
+  },
+  "openInBrowser": "Open in Browser",
+  "@openInBrowser": {
+    "description": "Open in browser action"
+  },
+  "browserPreview": "Web Preview",
+  "@browserPreview": {
+    "description": "Overlay browser title"
+  },
+  "copyLink": "Copy Link",
+  "@copyLink": {
+    "description": "Copy link button"
+  },
+  "linkCopied": "Link copied to clipboard",
+  "@linkCopied": {
+    "description": "Toast when link copied"
+  },
+  "phoneCopied": "Phone number copied to clipboard",
+  "@phoneCopied": {
+    "description": "Toast when phone copied"
+  },
+  "whatsAppCopied": "WhatsApp number copied to clipboard",
+  "@whatsAppCopied": {
+    "description": "Toast when WhatsApp number copied"
+  },
+  "addressCopied": "Address copied to clipboard",
+  "@addressCopied": {
+    "description": "Toast when address copied"
+  },
+  "copyAddress": "Copy Address",
+  "@copyAddress": {
+    "description": "Copy address button"
+  },
+  "workingHours": "Working Hours",
+  "@workingHours": {
+    "description": "Working hours section header"
+  },
+  "branchProducts": "Branch Products",
+  "@branchProducts": {
+    "description": "Branch products section header"
+  },
+  "noProductsForBranch": "No products currently available at this branch",
+  "@noProductsForBranch": {
+    "description": "Empty state for branch products"
+  },
+  "openNow": "Open Now",
+  "@openNow": {
+    "description": "Branch open now status badge"
+  },
+  "closed": "Closed",
+  "@closed": {
+    "description": "Branch closed status badge"
+  },
+  "servicesAndAmenities": "Services & Amenities",
+  "@servicesAndAmenities": {
+    "description": "Services and amenities section header"
+  },
+  "secureConnection": "Secure 256-bit Encrypted Connection",
+  "@secureConnection": {
+    "description": "Browser overlay security message"
+  },
+  "verifiedDomain": "Verified Official Domain",
+  "@verifiedDomain": {
+    "description": "Browser overlay verified domain badge"
+  },
+  "openInSystemBrowser": "Open in System Browser",
+  "@openInSystemBrowser": {
+    "description": "Open in system external browser button"
   }
 }
