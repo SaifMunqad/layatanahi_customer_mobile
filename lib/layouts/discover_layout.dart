@@ -12,9 +12,12 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 class DiscoverLayout extends StatefulWidget {
   final Color brandColor;
 
+  final FocusNode? searchFocusNode;
+
   const DiscoverLayout({
     super.key,
     this.brandColor = Colors.cyan,
+    this.searchFocusNode,
   });
 
   @override
@@ -85,6 +88,7 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
 
               // Search Bar
               SearchBar(
+                focusNode: widget.searchFocusNode,
                 hintText: l10n?.searchDiscoverHint ??
                     'Search products, businesses or brands...',
                 leading: Icon(Icons.search, color: widget.brandColor),
