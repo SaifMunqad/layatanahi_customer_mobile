@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
@@ -69,7 +70,20 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         return MaterialApp(
           navigatorKey: AppToast.navigatorKey,
           builder: (context, child) {
-            return AppToastHost(child: child ?? const SizedBox.shrink());
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                systemNavigationBarColor: scaffoldBg,
+                systemNavigationBarDividerColor: Colors.transparent,
+                systemNavigationBarIconBrightness:
+                    isDark ? Brightness.light : Brightness.dark,
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness:
+                    isDark ? Brightness.light : Brightness.dark,
+              ),
+              child: AppToastHost(child: child ?? const SizedBox.shrink()),
+            );
           },
           key: ValueKey('app_${locale.languageCode}_${locale.countryCode}'),
           title: 'Layatanahi',
