@@ -63,6 +63,30 @@ class ProfileLayout extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: Navigator.canPop(context)
+              ? AppBar(
+                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                  elevation: 0,
+                  leading: IconButton(
+                    icon: Icon(
+                      Directionality.of(context) == TextDirection.rtl
+                          ? Icons.arrow_forward_rounded
+                          : Icons.arrow_back_rounded,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  title: Text(
+                    l10n?.navProfile ?? 'Profile',
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  centerTitle: true,
+                )
+              : null,
           body: SafeArea(
             child: ListView(
               padding: AppResponsive.padding(context, vertical: 16.0, defaultHorizontal: 20.0),

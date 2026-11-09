@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
@@ -8,6 +9,8 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
+import 'package:layatanahi_mobile/layouts/profile_layout.dart';
+import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
@@ -31,10 +34,14 @@ EdgeInsets getHomeResponsivePadding(BuildContext context, {double vertical = 16.
 /// - Integrated [FloatingCartButton] that hides when scrolling down and reveals when scrolling up.
 class HomeLayout extends StatefulWidget {
   final Color brandColor;
+  final VoidCallback? onProfileTap;
+  final VoidCallback? onSearchTap;
 
   const HomeLayout({
     super.key,
     this.brandColor = Colors.cyan,
+    this.onProfileTap,
+    this.onSearchTap,
   });
 
   @override
@@ -106,15 +113,60 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
                 automaticallyImplyLeading: false,
                 backgroundColor: Theme.of(context).scaffoldBackgroundColor,
                 elevation: innerBoxIsScrolled ? 1 : 0,
-                // In landscape mode, app logo is already on top of navigation rail
+                // In landscape mode, app logo and profile are on navigation rail, search is hidden
                 toolbarHeight: isLandscape ? 0 : kToolbarHeight,
+                leading: isLandscape
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 12.0),
+                        child: Center(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: widget.onProfileTap ??
+                                () {
+                                  Navigator.of(context).push(
+                                    RtlSlideRoute(
+                                      page: ProfileLayout(brandColor: widget.brandColor),
+                                    ),
+                                  );
+                                },
+                            child: ListenableBuilder(
+                              listenable: AppController.instance,
+                              builder: (context, _) {
+                                final isGuest = AppController.instance.isGuest;
+                                final user = AppController.instance.userProfile;
+                                return UserAvatar(
+                                  imageBytes: !isGuest ? user.avatarBytes : null,
+                                  name: !isGuest ? user.fullName : null,
+                                  radius: 17,
+                                  brandColor: widget.brandColor,
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
                 title: isLandscape
                     ? null
                     : CircleAvatar(
                         radius: 18,
                         backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-                        child: Icon(Icons.hub_rounded, color: widget.brandColor, size: 22),
+                        child: Icon(Icons.all_inclusive_rounded, color: widget.brandColor, size: 22),
                       ),
+                actions: isLandscape
+                    ? null
+                    : [
+                        IconButton(
+                          tooltip: l10n?.navDiscover ?? 'Search',
+                          icon: Icon(
+                            Icons.search_rounded,
+                            color: isDark ? Colors.white : const Color(0xFF1B232D),
+                            size: 24,
+                          ),
+                          onPressed: widget.onSearchTap,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                 // Top tabs for: Products, Categories, Businesses, Brands
                 bottom: PreferredSize(
                   preferredSize: const Size.fromHeight(50.0),
