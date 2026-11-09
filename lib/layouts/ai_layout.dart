@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_chat_input.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 
@@ -55,6 +56,14 @@ class _AiLayoutState extends State<AiLayout> {
     '🌿 Organic Goods in Mazar',
     '🧣 Silk Textiles in Herat',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void dispose() {
@@ -179,6 +188,7 @@ class _AiLayoutState extends State<AiLayout> {
         ),
       ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // Suggested Prompts Chips
@@ -233,66 +243,14 @@ class _AiLayoutState extends State<AiLayout> {
               ),
             ),
 
-            // Bottom Input Field
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.scaffoldBackgroundColor,
-                border: Border(
-                  top: BorderSide(
-                    color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                  ),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E2630) : Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade300,
-                          ),
-                        ),
-                        child: TextField(
-                          controller: _controller,
-                          focusNode: _focusNode,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: _sendMessage,
-                          style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 14,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Ask Layatanahi AI anything...',
-                            hintStyle: TextStyle(
-                              color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
-                              fontSize: 14,
-                            ),
-                            border: InputBorder.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: widget.brandColor,
-                      child: IconButton(
-                        icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
-                        onPressed: () => _sendMessage(_controller.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            // Unified Bottom Chat Input sitting flush at bottom zero
+            AppChatInput(
+              controller: _controller,
+              focusNode: _focusNode,
+              hintText: 'Ask Layatanahi AI anything...',
+              brandColor: widget.brandColor,
+              onSend: _sendMessage,
             ),
-            // Extra spacing when bottom nav is present
-            const SizedBox(height: 70),
           ],
         ),
       ),
@@ -315,53 +273,66 @@ class _ChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUser = message.isUser;
 
+    if (!isUser) {
+      // AI Response: rendered directly on the page canvas without avatars or bubble boxes to save space
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.auto_awesome, size: 14, color: brandColor),
+                const SizedBox(width: 6),
+                Text(
+                  'Layatanahi AI',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: brandColor,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            // Text rendered directly on the page, using full width and clean typography
+            Text(
+              message.text,
+              style: TextStyle(
+                color: isDark ? Colors.grey.shade100 : const Color(0xFF1B232D),
+                fontSize: 15,
+                height: 1.55,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // User prompt: compact, right-aligned, and without avatar to save space
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
-      child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (!isUser) ...[
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: brandColor.withValues(alpha: 0.15),
-              child: Icon(Icons.all_inclusive_rounded, color: brandColor, size: 18),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: isUser
-                    ? brandColor
-                    : (isDark ? const Color(0xFF1E2630) : Colors.grey.shade100),
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
-                  bottomLeft: Radius.circular(isUser ? 16 : 4),
-                  bottomRight: Radius.circular(isUser ? 4 : 16),
-                ),
-                border: isUser
-                    ? null
-                    : Border.all(
-                        color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade300,
-                      ),
-              ),
-              child: Text(
-                message.text,
-                style: TextStyle(
-                  color: isUser
-                      ? Colors.white
-                      : (isDark ? Colors.grey.shade200 : const Color(0xFF1B232D)),
-                  fontSize: 14,
-                  height: 1.4,
-                ),
-              ),
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: brandColor.withValues(alpha: isDark ? 0.22 : 0.12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: brandColor.withValues(alpha: 0.3),
             ),
           ),
-          if (isUser) const SizedBox(width: 8),
-        ],
+          child: Text(
+            message.text,
+            style: TextStyle(
+              color: isDark ? Colors.white : const Color(0xFF007A8A),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ),
     );
   }

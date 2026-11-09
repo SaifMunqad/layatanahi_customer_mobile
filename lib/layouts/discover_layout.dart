@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_card.dart';
+import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/floating_cart_button.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
@@ -66,25 +67,20 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
       body: ScrollToHideListener(
         onVisibilityChanged: (_) {},
         child: SafeArea(
-          child: ListView(
-            padding: AppResponsive.padding(context, vertical: 20.0, defaultHorizontal: 20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                l10n?.discoverTitle ?? 'Discover',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: widget.brandColor,
-                    ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n?.discoverSubtitle ??
+              AppPageHeader(
+                title: l10n?.discoverTitle ?? 'Discover',
+                subtitle: l10n?.discoverSubtitle ??
                     'Explore trending products, topics, and verified stores',
-                style: TextStyle(
-                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                ),
+                brandColor: widget.brandColor,
+                padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 10.0),
               ),
-              const SizedBox(height: 16),
+              Expanded(
+                child: ListView(
+                  padding: AppResponsive.padding(context, vertical: 8.0, defaultHorizontal: 20.0),
+                  children: [
 
               // Search Bar
               SearchBar(
@@ -192,7 +188,10 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
             ],
           ),
         ),
-      ),
+      ],
+    ),
+  ),
+),
     );
   }
 }

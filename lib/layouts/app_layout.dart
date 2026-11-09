@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/floating_cart_button.dart';
@@ -53,7 +54,7 @@ class _AppLayoutState extends State<AppLayout> {
 
   void _openProfile(BuildContext context) {
     Navigator.of(context).push(
-      RtlSlideRoute(
+      StartSlideRoute(
         page: const ProfileLayout(brandColor: brandColor),
       ),
     );
@@ -75,6 +76,13 @@ class _AppLayoutState extends State<AppLayout> {
     final l10n = AppLocalizations.of(context);
     final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     final isTablet = AppResponsive.isTablet(context);
+    // Detected above Scaffold before Scaffold consumes viewInsets
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    if (AppController.instance.isKeyboardVisible != isKeyboardOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        AppController.instance.setKeyboardVisible(isKeyboardOpen);
+      });
+    }
 
     // 5 primary navigations: Home, Discover, AI, Notification, Message (business branches)
     final navItems = [
@@ -126,67 +134,83 @@ class _AppLayoutState extends State<AppLayout> {
 
     final showCart = (_currentIndex == 0 || _currentIndex == 1);
 
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final scaffoldBg = theme.scaffoldBackgroundColor;
+
     // Unified Scaffold structure preserves the IndexedStack and all pages
     // without remounting or re-rendering state across orientation changes.
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: showCart
-          ? const FloatingCartButton(brandColor: brandColor)
-          : null,
-      body: Row(
-        children: [
-          if (isLandscape)
-            AppNavRail(
-              currentIndex: _currentIndex,
-              onItemSelected: _onBottomNavTapped,
-              items: navItems,
-              onProfileTap: () => _openProfile(context),
-            ),
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: pages,
-                ),
-                if (!isLandscape)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: ListenableBuilder(
-                      listenable: AppController.instance,
-                      builder: (context, _) {
-                        final isBottomNavVisible = AppController.instance.isBottomNavVisible;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        systemNavigationBarColor: scaffoldBg,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarIconBrightness:
+            isDark ? Brightness.light : Brightness.dark,
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: scaffoldBg,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        floatingActionButton: showCart
+            ? const FloatingCartButton(brandColor: brandColor)
+            : null,
+        body: Row(
+          children: [
+            if (isLandscape)
+              AppNavRail(
+                currentIndex: _currentIndex,
+                onItemSelected: _onBottomNavTapped,
+                items: navItems,
+                onProfileTap: () => _openProfile(context),
+              ),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: pages,
+                  ),
+                  if (!isLandscape)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: ListenableBuilder(
+                        listenable: AppController.instance,
+                        builder: (innerContext, _) {
+                          final isBottomNavVisible = AppController.instance.isBottomNavVisible;
+                          // On any page, hide navigation when keyboard is open for clean UX
+                          final shouldShowNav = isBottomNavVisible && !isKeyboardOpen;
 
-                        return AnimatedSlide(
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeInOut,
-                          offset: isBottomNavVisible ? Offset.zero : const Offset(0, 1.2),
-                          child: AnimatedOpacity(
-                            duration: const Duration(milliseconds: 200),
-                            opacity: isBottomNavVisible ? 1.0 : 0.0,
-                            child: IgnorePointer(
-                              ignoring: !isBottomNavVisible,
-                              child: AppBottomNavBar(
-                                currentIndex: _currentIndex,
-                                items: navItems,
-                                showActiveLabel: isTablet,
-                                onItemSelected: (index) {
-                                  _onBottomNavTapped(index);
-                                  AppController.instance.setBottomNavVisible(true);
-                                },
+                          return AnimatedSlide(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeInOut,
+                            offset: shouldShowNav ? Offset.zero : const Offset(0, 1.2),
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 200),
+                              opacity: shouldShowNav ? 1.0 : 0.0,
+                              child: IgnorePointer(
+                                ignoring: !shouldShowNav,
+                                child: AppBottomNavBar(
+                                  currentIndex: _currentIndex,
+                                  items: navItems,
+                                  showActiveLabel: isTablet,
+                                  onItemSelected: (index) {
+                                    _onBottomNavTapped(index);
+                                    AppController.instance.setBottomNavVisible(true);
+                                  },
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -5,12 +5,16 @@ import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// Runs a smooth parabolic "fly-to-cart" animation where a product badge
-/// lifts off from the tapped position and arcs down into the bottom-end floating cart button.
+/// lifts off from the tapped position and arcs either:
+/// 1. Into an explicit [targetKey] (such as the top-end AppBar cart icon on Category / Product Detail pages).
+/// 2. Towards the top-end AppBar cart icon if on a pushed sub-page route.
+/// 3. Down into the bottom-end floating cart button if on a root tab page.
 void flyProductToCart({
   required BuildContext context,
   required Product product,
   required Color brandColor,
   Offset? startOffset,
+  GlobalKey? targetKey,
   VoidCallback? onComplete,
 }) {
   final overlay = Overlay.maybeOf(context);
@@ -44,24 +48,57 @@ void flyProductToCart({
     }
 
     Offset targetOffset;
-    final cartRenderBox = FloatingCartButton.cartKey.currentContext?.findRenderObject() as RenderBox?;
-    if (cartRenderBox != null && cartRenderBox.hasSize && cartRenderBox.attached) {
-      final cartPos = cartRenderBox.localToGlobal(Offset.zero);
+
+    // 1. Check explicit targetKey first (e.g. top-end cart button in AppBar)
+    RenderBox? explicitTargetBox;
+    if (targetKey != null) {
+      final box = targetKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize && box.attached) {
+        explicitTargetBox = box;
+      }
+    }
+
+    if (explicitTargetBox != null) {
+      final pos = explicitTargetBox.localToGlobal(Offset.zero);
       targetOffset = Offset(
-        cartPos.dx + cartRenderBox.size.width / 2,
-        cartPos.dy + cartRenderBox.size.height / 2,
+        pos.dx + explicitTargetBox.size.width / 2,
+        pos.dy + explicitTargetBox.size.height / 2,
       );
     } else {
-      // Dynamic fallback based on orientation and bottom navigation bar presence
-      final isPortrait = media.orientation == Orientation.portrait;
-      final isBottomNavVisible = AppController.instance.isBottomNavVisible;
-      final bottomOffset = (isPortrait && isBottomNavVisible)
-          ? (media.padding.bottom + 60.0 + 16.0 + 28.0) // Nav bar + margin + FAB radius
-          : (media.padding.bottom + 16.0 + 28.0);
-      targetOffset = Offset(
-        isRtl ? 44.0 : (media.size.width - 44.0),
-        media.size.height - bottomOffset,
-      );
+      // 2. Check if the current route is a sub-page pushed on top of AppLayout.
+      // On sub-pages (like CategoryProductsPage or ProductDetailPage), the cart
+      // icon is located at the top-end of the screen in the AppBar actions.
+      final route = ModalRoute.of(context);
+      final isSubPage = route != null && !route.isFirst;
+
+      if (isSubPage) {
+        final topY = media.padding.top + (kToolbarHeight / 2);
+        final topX = isRtl
+            ? (media.padding.left + 36.0)
+            : (media.size.width - media.padding.right - 36.0);
+        targetOffset = Offset(topX, topY);
+      } else {
+        // 3. On root pages (Home/Discover), target the bottom-end floating cart button
+        final cartRenderBox = FloatingCartButton.cartKey.currentContext?.findRenderObject() as RenderBox?;
+        if (cartRenderBox != null && cartRenderBox.hasSize && cartRenderBox.attached) {
+          final cartPos = cartRenderBox.localToGlobal(Offset.zero);
+          targetOffset = Offset(
+            cartPos.dx + cartRenderBox.size.width / 2,
+            cartPos.dy + cartRenderBox.size.height / 2,
+          );
+        } else {
+          // Dynamic fallback based on orientation and bottom navigation bar presence
+          final isPortrait = media.orientation == Orientation.portrait;
+          final isBottomNavVisible = AppController.instance.isBottomNavVisible;
+          final bottomOffset = (isPortrait && isBottomNavVisible)
+              ? (media.padding.bottom + 60.0 + 16.0 + 28.0) // Nav bar + margin + FAB radius
+              : (media.padding.bottom + 16.0 + 28.0);
+          targetOffset = Offset(
+            isRtl ? 44.0 : (media.size.width - 44.0),
+            media.size.height - bottomOffset,
+          );
+        }
+      }
     }
 
     late OverlayEntry entry;
@@ -139,10 +176,16 @@ class _FlyToCartOverlayWidgetState extends State<_FlyToCartOverlayWidget>
         final t = _animation.value;
         // Interpolate horizontal position
         final currentX = ui.lerpDouble(widget.startOffset.dx, widget.targetOffset.dx, t)!;
-        // Interpolate vertical position with upward parabolic arc
+        // Interpolate vertical position with arc
         final linearY = ui.lerpDouble(widget.startOffset.dy, widget.targetOffset.dy, t)!;
-        final arcY = -90.0 * 4.0 * t * (1.0 - t);
-        final currentY = linearY + arcY;
+        final totalDy = widget.targetOffset.dy - widget.startOffset.dy;
+        final isFlyingUp = totalDy < 0;
+        final baseArc = isFlyingUp
+            ? (-((widget.startOffset.dy - widget.targetOffset.dy).abs() * 0.20).clamp(20.0, 60.0))
+            : -90.0;
+        final arcY = baseArc * 4.0 * t * (1.0 - t);
+        final safeTop = (MediaQuery.maybePaddingOf(context)?.top ?? 24.0) + 4.0;
+        final currentY = (linearY + arcY).clamp(safeTop, double.infinity);
 
         // Shrink towards cart
         final scale = ui.lerpDouble(1.0, 0.28, t)!;

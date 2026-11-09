@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
-import 'package:layatanahi_mobile/components/floating_cart_button.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
@@ -9,7 +8,7 @@ import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// Dedicated page displaying products belonging exclusively to a chosen [CategoryItem].
-class CategoryProductsPage extends StatelessWidget {
+class CategoryProductsPage extends StatefulWidget {
   final CategoryItem category;
   final Color brandColor;
 
@@ -20,6 +19,13 @@ class CategoryProductsPage extends StatelessWidget {
   });
 
   @override
+  State<CategoryProductsPage> createState() => _CategoryProductsPageState();
+}
+
+class _CategoryProductsPageState extends State<CategoryProductsPage> {
+  final GlobalKey _cartKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scaffoldBg = isDark ? const Color(0xFF10151C) : const Color(0xFFF7F9FB);
@@ -27,7 +33,7 @@ class CategoryProductsPage extends StatelessWidget {
     // Filter products matching this category
     final matchingProducts = Product.sampleProducts.where((p) {
       final pCat = p.category.toLowerCase().trim();
-      final catTitle = category.title.toLowerCase().trim();
+      final catTitle = widget.category.title.toLowerCase().trim();
       return pCat == catTitle ||
           pCat.contains(catTitle) ||
           catTitle.contains(pCat);
@@ -40,11 +46,11 @@ class CategoryProductsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              category.title,
+              widget.category.title,
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             Text(
-              category.count,
+              widget.category.count,
               style: TextStyle(
                 fontSize: 11,
                 color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
@@ -59,13 +65,14 @@ class CategoryProductsPage extends StatelessWidget {
             builder: (context, _) {
               final totalCount = AppController.instance.cartItemCount;
               return IconButton(
+                key: _cartKey,
                 tooltip: 'Cart',
                 icon: Badge(
                   isLabelVisible: totalCount > 0,
                   label: Text('$totalCount'),
                   child: const Icon(Icons.shopping_cart_outlined),
                 ),
-                onPressed: () => showCartBottomSheet(context, brandColor),
+                onPressed: () => showCartBottomSheet(context, widget.brandColor),
               );
             },
           ),
@@ -88,7 +95,7 @@ class CategoryProductsPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'No products in ${category.title} yet',
+                      'No products in ${widget.category.title} yet',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
@@ -136,7 +143,7 @@ class CategoryProductsPage extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: brandColor,
+                          color: widget.brandColor,
                         ),
                       ),
                     ],
@@ -184,14 +191,14 @@ class CategoryProductsPage extends StatelessWidget {
 
                             return ProductCard(
                               product: product,
-                              brandColor: brandColor,
+                              brandColor: widget.brandColor,
                               isInCart: isInCart,
                               onViewProduct: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder: (_) => ProductDetailPage(
                                       product: product,
-                                      brandColor: brandColor,
+                                      brandColor: widget.brandColor,
                                     ),
                                   ),
                                 );
@@ -200,12 +207,12 @@ class CategoryProductsPage extends StatelessWidget {
                                 final inCart =
                                     AppController.instance.isInCart(product.id);
                                 if (!inCart) {
-                                  AppController.instance.forceShowCart();
                                   AppController.instance.addProductToCart(product);
                                   flyProductToCart(
                                     context: btnCtx,
                                     product: product,
-                                    brandColor: brandColor,
+                                    brandColor: widget.brandColor,
+                                    targetKey: _cartKey,
                                   );
                                 } else {
                                   AppController.instance
@@ -221,15 +228,6 @@ class CategoryProductsPage extends StatelessWidget {
                 ),
               ],
             ),
-
-          // Floating Cart Button
-          Positioned(
-            right: 20,
-            bottom: 24,
-            child: FloatingCartButton(
-              brandColor: brandColor,
-            ),
-          ),
         ],
       ),
     );

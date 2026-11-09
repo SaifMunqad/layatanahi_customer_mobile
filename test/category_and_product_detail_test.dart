@@ -224,5 +224,41 @@ void main() {
       await tester.tap(find.text('Sony WH-1000XM5 Wireless Headphones'));
       expect(opened, isTrue);
     });
+
+    testWidgets('ProductDetailPage large image is forced to square with BoxFit.cover, no image numbers, and white thumbnail ring on dark theme', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: ProductDetailPage(product: testProduct),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Verify image counter like "1 / 2" or "2 / 2" is not present
+      expect(
+        find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d+\s*/\s*\d+$').hasMatch(w.data ?? '')),
+        findsNothing,
+      );
+
+      // 2. Verify large image uses BoxFit.cover to force square and clip
+      final images = tester.widgetList<Image>(find.byType(Image));
+      expect(images.first.fit, equals(BoxFit.cover));
+
+      // 3. Verify on dark theme, the selected thumbnail container has a white border
+      final animatedContainers = tester.widgetList<AnimatedContainer>(find.byType(AnimatedContainer));
+      final selectedThumbnail = animatedContainers.firstWhere((c) {
+        final box = c.decoration as BoxDecoration?;
+        final border = box?.border as Border?;
+        return border?.top.color == Colors.white;
+      });
+      expect(selectedThumbnail, isNotNull);
+    });
   });
 }

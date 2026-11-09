@@ -43,8 +43,10 @@ class FloatingCartButton extends StatelessWidget {
         final effectiveVisible = isVisible ?? AppController.instance.isCartButtonVisible;
         final isPortrait = MediaQuery.of(context).orientation == Orientation.portrait;
         final isBottomNavVisible = AppController.instance.isBottomNavVisible;
-        // In portrait mode, float neatly above the 60dp bottom navigation bar
-        final bottomPadding = (isPortrait && isBottomNavVisible) ? 68.0 : 0.0;
+        final isKeyboardOpen = AppController.instance.isKeyboardVisible ||
+            MediaQuery.viewInsetsOf(context).bottom > 0;
+        // In portrait mode, float neatly above the 60dp bottom navigation bar; collapse when keyboard is open
+        final bottomPadding = (isPortrait && isBottomNavVisible && !isKeyboardOpen) ? 68.0 : 0.0;
 
         final l10n = AppLocalizations.of(context);
         final isDark = Theme.of(context).brightness == Brightness.dark;

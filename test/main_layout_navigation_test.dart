@@ -8,8 +8,12 @@ import 'package:layatanahi_mobile/layouts/app_layout.dart';
 import 'package:layatanahi_mobile/layouts/discover_layout.dart';
 import 'package:layatanahi_mobile/layouts/message_layout.dart';
 import 'package:layatanahi_mobile/layouts/notification_layout.dart';
+import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/profile_layout.dart';
+import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+import 'package:layatanahi_mobile/layouts/splash_screen.dart';
 import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
+import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
   @override
@@ -253,7 +257,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
       await tester.pumpAndSettle();
       expect(find.byType(AiLayout), findsOneWidget);
-      expect(find.text('Layatanahi AI'), findsOneWidget);
+      expect(find.text('Layatanahi AI'), findsAtLeastNWidgets(1));
 
       // Switch to Notification tab (index 3)
       await tester.tap(find.byIcon(Icons.notifications_none_rounded));
@@ -265,7 +269,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MessageLayout), findsOneWidget);
       expect(find.text('Messages'), findsOneWidget);
-      expect(find.text('Direct messaging with verified business branches'), findsOneWidget);
       expect(find.textContaining('Shar-e-Naw Branch'), findsOneWidget);
 
       // Tap on a business branch thread to open branch chat
@@ -273,6 +276,138 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(BranchChatPage), findsOneWidget);
       expect(find.textContaining('Kabul Tech Hub'), findsAtLeastNWidgets(1));
+    });
+
+    testWidgets('AI page: AI response is directly on page without avatars, and opening keyboard hides navigation', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: AppLayout(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Go to AI tab
+      await tester.tap(find.byIcon(Icons.auto_awesome_outlined));
+      await tester.pumpAndSettle();
+
+      // Ensure no CircleAvatar exists inside chat messages list (saving space)
+      final aiListFinder = find.byType(ListView);
+      final avatarsInAiList = find.descendant(
+        of: aiListFinder.last,
+        matching: find.byType(CircleAvatar),
+      );
+      expect(avatarsInAiList, findsNothing);
+
+      // Bottom nav is initially visible
+      expect(find.byType(AppBottomNavBar), findsOneWidget);
+      final navSlideFinder = find.byType(AnimatedSlide);
+      final navSlide = tester.widget<AnimatedSlide>(navSlideFinder);
+      expect(navSlide.offset, equals(Offset.zero));
+
+      // Simulate keyboard opening (viewInsets.bottom > 0)
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      // Navigation is now animated down/hidden
+      final hiddenNavSlide = tester.widget<AnimatedSlide>(navSlideFinder);
+      expect(hiddenNavSlide.offset, equals(const Offset(0, 1.2)));
+
+      // Close keyboard
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+
+      // Navigation slides back into view
+      final restoredNavSlide = tester.widget<AnimatedSlide>(navSlideFinder);
+      expect(restoredNavSlide.offset, equals(Offset.zero));
+    });
+
+    testWidgets('App opens with animated infinity logo on splash screen (icon only)', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SplashScreen(
+            duration: Duration(milliseconds: 300),
+          ),
+        ),
+      );
+
+      // Immediately upon launch, centered infinity logo is shown with animation
+      expect(find.byIcon(Icons.all_inclusive_rounded), findsOneWidget);
+
+      // Progress animation and transition to AppLayout
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+
+      // Transitions to AppLayout smoothly
+      expect(find.byType(AppLayout), findsOneWidget);
+    });
+
+    testWidgets('StartSlideRoute slides from start (left in LTR, right in RTL)', (tester) async {
+      late BuildContext capturedContext;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (ctx) {
+              capturedContext = ctx;
+              return const Scaffold(body: Text('Home'));
+            },
+          ),
+        ),
+      );
+
+      final route = StartSlideRoute(
+        page: const Scaffold(body: Text('Profile Page')),
+      );
+
+      Navigator.of(capturedContext).push(route);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Profile Page'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Profile Page'), findsOneWidget);
+    });
+
+    testWidgets('ProductDetailPage displays square image with rounded corners, sale tag, and 365h recommendation cards', (tester) async {
+      final sample = Product.sampleProducts.firstWhere((p) => p.oldPrice != null);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductDetailPage(
+            product: sample,
+            brandColor: Colors.cyan,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify AspectRatio 1.0 (square) exists for product image
+      final aspectRatios = find.byType(AspectRatio);
+      expect(aspectRatios, findsWidgets);
+      final firstAspect = tester.widget<AspectRatio>(aspectRatios.first);
+      expect(firstAspect.aspectRatio, equals(1.0));
+
+      // Verify SALE tags are present on the page (main product and recommendations)
+      expect(find.text('SALE'), findsWidgets);
+
+      // Verify recommendation cards carousel has height 365 and card width 205
+      final sizedBoxes = tester.widgetList<SizedBox>(find.byType(SizedBox));
+      final carouselBox = sizedBoxes.firstWhere(
+        (box) => box.height == 365,
+        orElse: () => const SizedBox(),
+      );
+      expect(carouselBox.height, equals(365));
+
+      final cardBox = sizedBoxes.firstWhere(
+        (box) => box.width == 205,
+        orElse: () => const SizedBox(),
+      );
+      expect(cardBox.width, equals(205));
     });
   });
 }

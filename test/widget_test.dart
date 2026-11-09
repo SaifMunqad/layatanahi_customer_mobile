@@ -138,5 +138,158 @@ void main() {
       await tester.pumpAndSettle();
       expect(selected, equals('two'));
     });
+
+    testWidgets('AppPageHeader renders title, subtitle and 1 or 2 action buttons', (tester) async {
+      bool button1Tapped = false;
+      bool button2Tapped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppPageHeader(
+              title: 'Notifications',
+              subtitle: 'Your activity alerts',
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.tune_rounded),
+                  onPressed: () => button1Tapped = true,
+                ),
+                TextButton(
+                  onPressed: () => button2Tapped = true,
+                  child: const Text('Mark read'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('Your activity alerts'), findsOneWidget);
+      expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+      expect(find.text('Mark read'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      expect(button1Tapped, isTrue);
+
+      await tester.tap(find.text('Mark read'));
+      expect(button2Tapped, isTrue);
+    });
+
+    testWidgets('AppPageHeader unconstrained vs custom maxWidth', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppPageHeader(
+              title: 'Discover',
+            ),
+          ),
+        ),
+      );
+
+      // By default maxWidth is null (unconstrained full width)
+      expect(
+        find.descendant(
+          of: find.byType(AppPageHeader),
+          matching: find.byType(ConstrainedBox),
+        ),
+        findsNothing,
+      );
+
+      // When maxWidth is specified, ConstrainedBox is applied
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppPageHeader(
+              title: 'Discover',
+              maxWidth: 800,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(AppPageHeader),
+          matching: find.byType(ConstrainedBox),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('AppChatInput renders hint and triggers onSend on button tap', (tester) async {
+      String sentMessage = '';
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppChatInput(
+              controller: controller,
+              hintText: 'Type something...',
+              onSend: (val) => sentMessage = val,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Type something...'), findsOneWidget);
+      expect(find.byIcon(Icons.send_rounded), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Hello Layatanahi');
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      expect(sentMessage, equals('Hello Layatanahi'));
+    });
+
+    testWidgets('flyProductToCart runs without error when targetKey is provided', (tester) async {
+      final cartKey = GlobalKey();
+      bool completed = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                IconButton(
+                  key: cartKey,
+                  icon: const Icon(Icons.shopping_cart),
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            body: Builder(
+              builder: (ctx) {
+                return ElevatedButton(
+                  onPressed: () {
+                    flyProductToCart(
+                      context: ctx,
+                      product: const Product(
+                        id: 'test-p',
+                        name: 'Test Product',
+                        model: 'Model X',
+                        sellerBusiness: 'Test Seller',
+                        price: '500',
+                        category: 'Test',
+                        fallbackIcon: Icons.shopping_bag_outlined,
+                      ),
+                      brandColor: Colors.cyan,
+                      targetKey: cartKey,
+                      onComplete: () => completed = true,
+                    );
+                  },
+                  child: const Text('Add'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Add'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(completed, isTrue);
+    });
   });
 }

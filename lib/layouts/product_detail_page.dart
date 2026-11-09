@@ -35,6 +35,7 @@ class ProductDetailPage extends StatefulWidget {
 }
 
 class _ProductDetailPageState extends State<ProductDetailPage> {
+  final GlobalKey _cartKey = GlobalKey();
   int _selectedImageIndex = 0;
   bool _isFavorite = false;
   bool _isDescriptionExpanded = false;
@@ -108,6 +109,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             builder: (context, _) {
               final count = AppController.instance.cartItemCount;
               return IconButton(
+                key: _cartKey,
                 tooltip: 'Cart',
                 icon: Badge(
                   isLabelVisible: count > 0,
@@ -285,8 +287,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  /// Unified card containing the square product image (1:1) and the thumbnail
-  /// selector inside the same card without division.
+  /// Dedicated card containing the square product image (1:1 ratio) with rounded corners,
+  /// SALE tag placed on it, and clean thumbnail selector below it.
   Widget _buildUnifiedImageCard(
     BuildContext context,
     bool isDark,
@@ -295,53 +297,50 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     Color subtextColor,
     AppLocalizations? l10n,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Square Product Image (1:1 aspect ratio for all images)
-          AspectRatio(
-            aspectRatio: 1.0,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Square Product Image (1:1 aspect ratio always with rounded corners)
+        AspectRatio(
+          aspectRatio: 1.0,
+          child: Container(
+            decoration: BoxDecoration(
+              color: cardBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: borderColor),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: _galleryImages.isNotEmpty
-                      ? Image.network(
-                          _galleryImages[
-                              _selectedImageIndex.clamp(0, _galleryImages.length - 1)],
-                          fit: BoxFit.contain, // pristine square display for all types of images
-                          errorBuilder: (context, error, stackTrace) =>
-                              ProductImageThumbnail(
-                            imageUrl: null,
-                            fallbackIcon: widget.product.fallbackIcon,
-                            brandColor: widget.brandColor,
-                            iconSize: 64,
-                          ),
-                        )
-                      : ProductImageThumbnail(
-                          imageUrl: widget.product.imageUrl,
+                _galleryImages.isNotEmpty
+                    ? Image.network(
+                        _galleryImages[
+                            _selectedImageIndex.clamp(0, _galleryImages.length - 1)],
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            ProductImageThumbnail(
+                          imageUrl: null,
                           fallbackIcon: widget.product.fallbackIcon,
                           brandColor: widget.brandColor,
                           iconSize: 64,
                         ),
-                ),
-                // Sale tag if old price exists
+                      )
+                    : ProductImageThumbnail(
+                        imageUrl: widget.product.imageUrl,
+                        fallbackIcon: widget.product.fallbackIcon,
+                        brandColor: widget.brandColor,
+                        iconSize: 64,
+                      ),
+                // Sale tag if old price exists (placed directly on the square product image)
                 if (widget.product.oldPrice != null &&
                     widget.product.oldPrice!.isNotEmpty)
                   PositionedDirectional(
@@ -374,94 +373,69 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                     ),
                   ),
-                // Image counter tag if gallery has multiple photos
-                if (_galleryImages.length > 1)
-                  PositionedDirectional(
-                    bottom: 12,
-                    end: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+              ],
+            ),
+          ),
+        ),
+
+        // Thumbnail selector below the square image card
+        if (_galleryImages.length > 1) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 58,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _galleryImages.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final isSelected = index == _selectedImageIndex;
+                final selectedRingColor = isDark ? Colors.white : widget.brandColor;
+
+                return GestureDetector(
+                  onTap: () {
+                    setState(() => _selectedImageIndex = index);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 58,
+                    height: 58,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF161D26) : Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected ? selectedRingColor : borderColor,
+                        width: isSelected ? 2.5 : 1.0,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${_selectedImageIndex + 1} / ${_galleryImages.length}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: selectedRingColor.withValues(alpha: isDark ? 0.35 : 0.25),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(9),
+                      child: Image.network(
+                        _galleryImages[index],
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Icon(
+                          widget.product.fallbackIcon,
+                          size: 20,
+                          color: subtextColor,
                         ),
                       ),
                     ),
                   ),
-              ],
+                );
+              },
             ),
           ),
-
-          // Under that: Thumbnail selector for changing images inside the same card (not divided)
-          if (_galleryImages.length > 1) ...[
-            Divider(height: 1, thickness: 1, color: borderColor),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
-              child: SizedBox(
-                height: 56,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _galleryImages.length,
-                  separatorBuilder: (context, index) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final isSelected = index == _selectedImageIndex;
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() => _selectedImageIndex = index);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 56,
-                        height: 56,
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF161D26) : Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected ? widget.brandColor : borderColor,
-                            width: isSelected ? 2.5 : 1.0,
-                          ),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: widget.brandColor.withValues(alpha: 0.25),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(7),
-                          child: Image.network(
-                            _galleryImages[index],
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Icon(
-                              widget.product.fallbackIcon,
-                              size: 20,
-                              color: subtextColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 
@@ -492,6 +466,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 sellerBusiness: widget.product.sellerBusiness,
                 radius: 16,
                 brandColor: widget.brandColor,
+                isSquare: true,
+                borderRadius: BorderRadius.circular(8),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -587,18 +563,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
           // Price Row (Price on Left, AFN on Right)
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              PriceTag(
-                price: widget.product.price,
-                oldPrice: widget.product.oldPrice,
-                fontSize: 24,
-                brandColor: widget.brandColor,
-                priceColor: widget.brandColor,
-                isDark: isDark,
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: PriceTag(
+                    price: widget.product.price,
+                    oldPrice: widget.product.oldPrice,
+                    fontSize: 24,
+                    brandColor: widget.brandColor,
+                    priceColor: widget.brandColor,
+                    isDark: isDark,
+                  ),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               // In Stock Badge
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -989,7 +970,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 270,
+          height: 365,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
@@ -997,7 +978,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             itemBuilder: (context, index) {
               final prod = products[index];
               return SizedBox(
-                width: 180,
+                width: 205,
                 child: ProductCard(
                   product: prod,
                   brandColor: widget.brandColor,
@@ -1015,12 +996,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   onAddToCart: (btnCtx) {
                     final inCart = AppController.instance.isInCart(prod.id);
                     if (!inCart) {
-                      AppController.instance.forceShowCart();
                       AppController.instance.addProductToCart(prod);
                       flyProductToCart(
                         context: btnCtx,
                         product: prod,
                         brandColor: widget.brandColor,
+                        targetKey: _cartKey,
                       );
                     } else {
                       AppController.instance.removeProductFromCart(prod.id);
@@ -1104,12 +1085,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         return FilledButton.icon(
                           onPressed: () {
                             if (!isInCart) {
-                              AppController.instance.forceShowCart();
                               AppController.instance.addProductToCart(widget.product);
                               flyProductToCart(
                                 context: btnCtx,
                                 product: widget.product,
                                 brandColor: widget.brandColor,
+                                targetKey: _cartKey,
                               );
                             } else {
                               AppController.instance.removeProductFromCart(widget.product.id);

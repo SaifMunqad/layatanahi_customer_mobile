@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_chat_input.dart';
+import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Model representing a verified business branch conversation thread.
 class BusinessBranchThread {
@@ -28,6 +31,30 @@ class BusinessBranchThread {
   });
 
   String get fullBranchTitle => '$businessName • $branchLocation';
+
+  BusinessBranchThread copyWith({
+    String? branchId,
+    String? businessName,
+    String? branchLocation,
+    String? category,
+    String? lastMessage,
+    String? time,
+    int? unreadCount,
+    bool? isOnline,
+    IconData? icon,
+  }) {
+    return BusinessBranchThread(
+      branchId: branchId ?? this.branchId,
+      businessName: businessName ?? this.businessName,
+      branchLocation: branchLocation ?? this.branchLocation,
+      category: category ?? this.category,
+      lastMessage: lastMessage ?? this.lastMessage,
+      time: time ?? this.time,
+      unreadCount: unreadCount ?? this.unreadCount,
+      isOnline: isOnline ?? this.isOnline,
+      icon: icon ?? this.icon,
+    );
+  }
 }
 
 /// Independent Message Page Layout.
@@ -51,7 +78,6 @@ class MessageLayout extends StatefulWidget {
 
 class _MessageLayoutState extends State<MessageLayout> {
   String _selectedCategory = 'All';
-  String _searchQuery = '';
 
   final List<String> _categories = const [
     'All',
@@ -61,87 +87,103 @@ class _MessageLayoutState extends State<MessageLayout> {
     'Home Decor',
   ];
 
-  static const List<BusinessBranchThread> _branchThreads = [
-    BusinessBranchThread(
-      branchId: 'b_1',
-      businessName: 'Kabul Tech Hub',
-      branchLocation: 'Shar-e-Naw Branch',
-      category: 'Electronics',
-      lastMessage: 'Yes, the Keychron Q1 Pro is available for direct pickup at our Shar-e-Naw showroom.',
-      time: '12:35 PM',
-      unreadCount: 2,
-      isOnline: true,
-      icon: Icons.computer_rounded,
-    ),
-    BusinessBranchThread(
-      branchId: 'b_2',
-      businessName: 'Sony Official Store',
-      branchLocation: 'City Center Branch',
-      category: 'Electronics',
-      lastMessage: 'Your invoice and official 1-year Sony warranty card have been issued.',
-      time: '10:15 AM',
-      unreadCount: 0,
-      isOnline: true,
-      icon: Icons.headphones_rounded,
-    ),
-    BusinessBranchThread(
-      branchId: 'b_3',
-      businessName: 'Pamir Silk & Textiles',
-      branchLocation: 'Herat Main Branch',
-      category: 'Apparel',
-      lastMessage: 'We received new handmade silk shawls in traditional turquoise and gold patterns.',
-      time: 'Yesterday',
-      unreadCount: 1,
-      isOnline: false,
-      icon: Icons.texture_rounded,
-    ),
-    BusinessBranchThread(
-      branchId: 'b_4',
-      businessName: 'Hindukush Organic Goods',
-      branchLocation: 'Mazar-i-Sharif Branch',
-      category: 'Groceries',
-      lastMessage: 'Fresh harvest Afghan pine nuts and Herat saffron packs are ready for shipment.',
-      time: 'Yesterday',
-      unreadCount: 0,
-      isOnline: true,
-      icon: Icons.eco_rounded,
-    ),
-    BusinessBranchThread(
-      branchId: 'b_5',
-      businessName: 'iStore Authorized Reseller',
-      branchLocation: 'Wazir Akbar Khan Branch',
-      category: 'Electronics',
-      lastMessage: 'AppleCare replacement parts arrived at our authorized service desk today.',
-      time: 'Nov 6',
-      unreadCount: 0,
-      isOnline: false,
-      icon: Icons.phone_iphone_rounded,
-    ),
-    BusinessBranchThread(
-      branchId: 'b_6',
-      businessName: 'Ariana Home Furnishings',
-      branchLocation: 'Karte Seh Branch',
-      category: 'Home Decor',
-      lastMessage: 'Our interior showroom is open daily from 9:00 AM to 7:00 PM for custom carpet viewings.',
-      time: 'Nov 3',
-      unreadCount: 0,
-      isOnline: false,
-      icon: Icons.home_rounded,
-    ),
-  ];
+  late List<BusinessBranchThread> _branchThreads;
+
+  @override
+  void initState() {
+    super.initState();
+    _branchThreads = [
+      const BusinessBranchThread(
+        branchId: 'b_1',
+        businessName: 'Kabul Tech Hub',
+        branchLocation: 'Shar-e-Naw Branch',
+        category: 'Electronics',
+        lastMessage: 'Yes, the Keychron Q1 Pro is available for direct pickup at our Shar-e-Naw showroom.',
+        time: '12:35 PM',
+        unreadCount: 2,
+        isOnline: true,
+        icon: Icons.computer_rounded,
+      ),
+      const BusinessBranchThread(
+        branchId: 'b_2',
+        businessName: 'Sony Official Store',
+        branchLocation: 'City Center Branch',
+        category: 'Electronics',
+        lastMessage: 'Your invoice and official 1-year Sony warranty card have been issued.',
+        time: '10:15 AM',
+        unreadCount: 0,
+        isOnline: true,
+        icon: Icons.headphones_rounded,
+      ),
+      const BusinessBranchThread(
+        branchId: 'b_3',
+        businessName: 'Pamir Silk & Textiles',
+        branchLocation: 'Herat Main Branch',
+        category: 'Apparel',
+        lastMessage: 'We received new handmade silk shawls in traditional turquoise and gold patterns.',
+        time: 'Yesterday',
+        unreadCount: 1,
+        isOnline: false,
+        icon: Icons.texture_rounded,
+      ),
+      const BusinessBranchThread(
+        branchId: 'b_4',
+        businessName: 'Hindukush Organic Goods',
+        branchLocation: 'Mazar-i-Sharif Branch',
+        category: 'Groceries',
+        lastMessage: 'Fresh harvest Afghan pine nuts and Herat saffron packs are ready for shipment.',
+        time: 'Yesterday',
+        unreadCount: 0,
+        isOnline: true,
+        icon: Icons.eco_rounded,
+      ),
+      const BusinessBranchThread(
+        branchId: 'b_5',
+        businessName: 'iStore Authorized Reseller',
+        branchLocation: 'Wazir Akbar Khan Branch',
+        category: 'Electronics',
+        lastMessage: 'AppleCare replacement parts arrived at our authorized service desk today.',
+        time: 'Nov 6',
+        unreadCount: 0,
+        isOnline: false,
+        icon: Icons.phone_iphone_rounded,
+      ),
+      const BusinessBranchThread(
+        branchId: 'b_6',
+        businessName: 'Ariana Home Furnishings',
+        branchLocation: 'Karte Seh Branch',
+        category: 'Home Decor',
+        lastMessage: 'Our interior showroom is open daily from 9:00 AM to 7:00 PM for custom carpet viewings.',
+        time: 'Nov 3',
+        unreadCount: 0,
+        isOnline: false,
+        icon: Icons.home_rounded,
+      ),
+    ];
+  }
+
+  void _markAllAsRead() {
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      for (var i = 0; i < _branchThreads.length; i++) {
+        _branchThreads[i] = _branchThreads[i].copyWith(unreadCount: 0);
+      }
+    });
+    AppToast.success(l10n?.allNotificationsMarkedRead ?? 'All messages marked as read');
+  }
 
   List<BusinessBranchThread> get _filteredThreads {
-    return _branchThreads.where((thread) {
-      final matchesCategory = _selectedCategory == 'All' || thread.category == _selectedCategory;
-      final matchesSearch = _searchQuery.isEmpty ||
-          thread.businessName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          thread.branchLocation.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          thread.lastMessage.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
-    }).toList();
+    if (_selectedCategory == 'All') return _branchThreads;
+    return _branchThreads.where((thread) => thread.category == _selectedCategory).toList();
   }
 
   void _openBranchChat(BusinessBranchThread thread) {
+    setState(() {
+      final index = _branchThreads.indexWhere((t) => t.branchId == thread.branchId);
+      if (index != -1 && _branchThreads[index].unreadCount > 0) {
+        _branchThreads[index] = _branchThreads[index].copyWith(unreadCount: 0);
+      }
+    });
     Navigator.of(context).push(
       RtlSlideRoute(
         page: BranchChatPage(
@@ -158,87 +200,41 @@ class _MessageLayoutState extends State<MessageLayout> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final filtered = _filteredThreads;
+    final totalUnread = _branchThreads.fold<int>(0, (sum, t) => sum + t.unreadCount);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
-        child: ListView(
-          padding: AppResponsive.padding(context, vertical: 20.0, defaultHorizontal: 20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Page Header
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n?.navMessage ?? 'Messages',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: widget.brandColor,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Direct messaging with verified business branches',
-                        style: TextStyle(
-                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // Business Branches Exclusive Notice Callout
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: widget.brandColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: widget.brandColor.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.storefront_rounded, color: widget.brandColor, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Messages are strictly with verified store branches for stock inquiries, pricing, and branch pickups.',
+            // Page Header with Title and 'Mark all as read'
+            AppPageHeader(
+              title: l10n?.navMessage ?? 'Messages',
+              brandColor: widget.brandColor,
+              padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 10.0),
+              actions: [
+                if (totalUnread > 0)
+                  TextButton.icon(
+                    onPressed: _markAllAsRead,
+                    icon: Icon(Icons.done_all_rounded, size: 18, color: widget.brandColor),
+                    label: Text(
+                      l10n?.markRead ?? 'Mark read',
                       style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.grey.shade300 : const Color(0xFF2C394A),
-                        height: 1.3,
+                        color: widget.brandColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
                       ),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(height: 16),
-
-            // Search Bar for Business Branches
-            SearchBar(
-              hintText: 'Search business branches...',
-              leading: Icon(Icons.search, color: widget.brandColor),
-              elevation: const WidgetStatePropertyAll(1),
-              backgroundColor: WidgetStatePropertyAll(
-                isDark ? const Color(0xFF1E2630) : Colors.grey.shade100,
-              ),
-              onChanged: (val) {
-                setState(() => _searchQuery = val);
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // Category Chips
-            SingleChildScrollView(
+            Expanded(
+              child: ListView(
+                padding: AppResponsive.padding(context, vertical: 8.0, defaultHorizontal: 20.0),
+                children: [
+                  // Category Chips (No checkmark, stadium full rounded)
+                  SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: _categories.map((category) {
@@ -248,12 +244,15 @@ class _MessageLayoutState extends State<MessageLayout> {
                     child: ChoiceChip(
                       label: Text(category),
                       selected: isSelected,
+                      showCheckmark: false,
+                      shape: const StadiumBorder(),
                       selectedColor: widget.brandColor.withValues(alpha: 0.18),
                       labelStyle: TextStyle(
                         color: isSelected
                             ? widget.brandColor
                             : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontSize: 13,
                       ),
                       side: BorderSide(
                         color: isSelected
@@ -270,7 +269,7 @@ class _MessageLayoutState extends State<MessageLayout> {
                 }).toList(),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
             // Branch Threads List
             if (filtered.isEmpty)
@@ -295,7 +294,7 @@ class _MessageLayoutState extends State<MessageLayout> {
             else
               ...filtered.map((thread) {
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 10.0),
+                  padding: const EdgeInsets.only(bottom: 8.0),
                   child: _BranchThreadTile(
                     thread: thread,
                     brandColor: widget.brandColor,
@@ -308,6 +307,9 @@ class _MessageLayoutState extends State<MessageLayout> {
           ],
         ),
       ),
+    ],
+  ),
+),
     );
   }
 }
@@ -327,58 +329,71 @@ class _BranchThreadTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isUnread = thread.unreadCount > 0;
+
+    final cardBg = isUnread
+        ? (isDark
+            ? brandColor.withValues(alpha: 0.10)
+            : brandColor.withValues(alpha: 0.05))
+        : (isDark ? const Color(0xFF1E2630) : Colors.white);
+
+    final cardBorder = isUnread
+        ? brandColor.withValues(alpha: 0.35)
+        : (isDark ? const Color(0xFF2C394A) : Colors.grey.shade200);
 
     return Material(
-      color: isDark ? const Color(0xFF1E2630) : Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      elevation: isDark ? 0 : 1,
+      color: cardBg,
+      borderRadius: BorderRadius.circular(14),
+      elevation: isDark ? 0 : 0.5,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
+              color: cardBorder,
+              width: isUnread ? 1.5 : 1.0,
             ),
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Avatar with Online dot and Store initial
               Stack(
                 children: [
                   CircleAvatar(
-                    radius: 24,
+                    radius: 20,
                     backgroundColor: brandColor.withValues(alpha: 0.15),
-                    child: Icon(thread.icon, color: brandColor, size: 24),
+                    child: Icon(thread.icon, color: brandColor, size: 20),
                   ),
                   if (thread.isOnline)
                     Positioned(
                       right: 0,
                       bottom: 0,
                       child: Container(
-                        width: 12,
-                        height: 12,
+                        width: 10,
+                        height: 10,
                         decoration: BoxDecoration(
                           color: Colors.green,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: isDark ? const Color(0xFF1E2630) : Colors.white,
-                            width: 2,
+                            width: 1.5,
                           ),
                         ),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
 
               // Title, subtitle, and message preview
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
                       children: [
@@ -386,8 +401,8 @@ class _BranchThreadTile extends StatelessWidget {
                           child: Text(
                             thread.businessName,
                             style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              fontWeight: isUnread ? FontWeight.bold : FontWeight.w600,
                               color: isDark ? Colors.white : const Color(0xFF1B232D),
                             ),
                             maxLines: 1,
@@ -395,12 +410,12 @@ class _BranchThreadTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(Icons.verified_rounded, size: 16, color: brandColor),
+                        Icon(Icons.verified_rounded, size: 14, color: brandColor),
                         const SizedBox(width: 8),
                         Text(
                           thread.time,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11,
                             color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                           ),
                         ),
@@ -409,13 +424,13 @@ class _BranchThreadTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Icon(Icons.location_on_outlined, size: 13, color: brandColor),
-                        const SizedBox(width: 4),
+                        Icon(Icons.location_on_outlined, size: 12, color: brandColor),
+                        const SizedBox(width: 3),
                         Expanded(
                           child: Text(
                             thread.branchLocation,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: brandColor,
                             ),
@@ -425,17 +440,18 @@ class _BranchThreadTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       thread.lastMessage,
                       style: TextStyle(
-                        fontSize: 13,
-                        color: thread.unreadCount > 0
+                        fontSize: 12,
+                        color: isUnread
                             ? (isDark ? Colors.white : Colors.black87)
                             : (isDark ? Colors.grey.shade400 : Colors.grey.shade600),
-                        fontWeight: thread.unreadCount > 0 ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight: isUnread ? FontWeight.w600 : FontWeight.normal,
+                        height: 1.25,
                       ),
-                      maxLines: 2,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -446,16 +462,16 @@ class _BranchThreadTile extends StatelessWidget {
               if (thread.unreadCount > 0) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: brandColor,
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '${thread.unreadCount}',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -620,6 +636,7 @@ class _BranchChatPageState extends State<BranchChatPage> {
         ),
       ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // Quick Inquiry Chips
@@ -719,58 +736,12 @@ class _BranchChatPageState extends State<BranchChatPage> {
               ),
             ),
 
-            // Bottom input bar
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.scaffoldBackgroundColor,
-                border: Border(
-                  top: BorderSide(
-                    color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E2630) : Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade300,
-                        ),
-                      ),
-                      child: TextField(
-                        controller: _textController,
-                        onSubmitted: _sendMessage,
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                          fontSize: 14,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: 'Message ${widget.thread.businessName}...',
-                          hintStyle: TextStyle(
-                            color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
-                            fontSize: 14,
-                          ),
-                          border: InputBorder.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: widget.brandColor,
-                    child: IconButton(
-                      icon: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
-                      onPressed: () => _sendMessage(_textController.text),
-                    ),
-                  ),
-                ],
-              ),
+            // Unified Bottom Chat Input sitting flush at bottom zero
+            AppChatInput(
+              controller: _textController,
+              hintText: 'Message ${widget.thread.businessName}...',
+              brandColor: widget.brandColor,
+              onSend: _sendMessage,
             ),
           ],
         ),

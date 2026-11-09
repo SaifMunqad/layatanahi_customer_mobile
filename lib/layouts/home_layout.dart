@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_avatar.dart';
-import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
+import 'package:layatanahi_mobile/components/brand_card.dart';
+import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/components/floating_cart_button.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/brand_products_page.dart';
+import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/profile_layout.dart';
@@ -125,7 +128,7 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
                             onTap: widget.onProfileTap ??
                                 () {
                                   Navigator.of(context).push(
-                                    RtlSlideRoute(
+                                    StartSlideRoute(
                                       page: ProfileLayout(brandColor: widget.brandColor),
                                     ),
                                   );
@@ -374,47 +377,6 @@ class _ProductsTabView extends StatelessWidget {
     return ListView(
       padding: AppResponsive.padding(context, defaultHorizontal: 10.0),
       children: [
-        // Welcome banner
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [brandColor, brandColor.withValues(alpha: 0.75)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: brandColor.withValues(alpha: 0.3),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n?.featuredProducts ?? 'Featured Products',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n?.discoverTabsSubtitle ??
-                    'Swipe left or right across tabs to discover Categories, Businesses, and Brands.',
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-
         SectionHeader(
           title: l10n?.trendingItems ?? 'Trending Items',
           actionText: l10n?.viewAll ?? 'View All',
@@ -571,73 +533,52 @@ class _BusinessesTabView extends StatelessWidget {
 
   const _BusinessesTabView({super.key, required this.brandColor});
 
-  static const _businesses = [
-    (
-      name: 'Kabul Tech Hub',
-      category: 'Electronics & Computing',
-      rating: '4.9 ★ (1.2k)',
-      location: 'Kabul, Shar-e-Naw',
-      icon: Icons.computer_rounded,
-    ),
-    (
-      name: 'Pamir Silk & Textiles',
-      category: 'Traditional & Modern Apparel',
-      rating: '4.8 ★ (850)',
-      location: 'Herat, City Center',
-      icon: Icons.texture_rounded,
-    ),
-    (
-      name: 'Hindukush Organic Goods',
-      category: 'Fresh Groceries & Dry Fruits',
-      rating: '5.0 ★ (2.4k)',
-      location: 'Mazar-i-Sharif',
-      icon: Icons.eco_rounded,
-    ),
-    (
-      name: 'Ariana Home Furnishings',
-      category: 'Handcrafted Carpets & Decor',
-      rating: '4.7 ★ (620)',
-      location: 'Kabul, Wazir Akbar Khan',
-      icon: Icons.home_rounded,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape = AppResponsive.isLandscape(context);
+        final isTablet = AppResponsive.isTablet(context);
 
-    return ListView.separated(
-      padding: AppResponsive.padding(context).copyWith(bottom: 100),
-      itemCount: _businesses.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final b = _businesses[index];
-        return AppEntityTile(
-          onTap: () {},
-          brandColor: brandColor,
-          leading: CircleAvatar(
-            radius: 24,
-            backgroundColor: brandColor.withValues(alpha: 0.15),
-            child: Icon(b.icon, color: brandColor, size: 26),
+        // 2 cards for phone portrait, 3 for landscape, 3 for tablet portrait, 4 for tablet landscape
+        final int crossAxisCount = switch ((isTablet, isLandscape)) {
+          (true, true) => 4, // tablet landscape
+          (true, false) => 3, // tablet portrait
+          (false, true) => 3, // phone landscape
+          (false, false) => 2, // phone portrait
+        };
+
+        final padding = AppResponsive.padding(context);
+        final totalSpacing = (crossAxisCount - 1) * 12.0;
+        final itemWidth = (constraints.maxWidth - padding.horizontal - totalSpacing) / crossAxisCount;
+        final childAspectRatio = (itemWidth / 222.0).clamp(0.60, 1.15);
+
+        return GridView.builder(
+          padding: padding.copyWith(bottom: 100),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: childAspectRatio,
           ),
-          title: b.name,
-          isVerified: true,
-          subtitle: b.category,
-          meta: '${b.rating}  •  ${b.location}',
-          trailing: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: brandColor.withValues(alpha: 0.15),
-              foregroundColor: brandColor,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            ),
-            onPressed: () {},
-            child: Text(
-              l10n?.visit ?? 'Visit',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            ),
-          ),
+          itemCount: BusinessItem.sampleBusinesses.length,
+          itemBuilder: (context, index) {
+            final business = BusinessItem.sampleBusinesses[index];
+            return BusinessCard(
+              business: business,
+              brandColor: brandColor,
+              onView: () {
+                Navigator.of(context).push(
+                  RtlSlideRoute(
+                    page: BusinessDetailPage(
+                      business: business,
+                      brandColor: brandColor,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         );
       },
     );
@@ -652,50 +593,52 @@ class _BrandsTabView extends StatelessWidget {
 
   const _BrandsTabView({super.key, required this.brandColor});
 
-  static const _brands = [
-    (name: 'Apple', tag: 'Consumer Electronics', followers: '12.4M followers', icon: Icons.apple_rounded),
-    (name: 'Samsung', tag: 'Smart Devices & Screens', followers: '9.8M followers', icon: Icons.smartphone_rounded),
-    (name: 'Nike', tag: 'Athletic Wear & Footwear', followers: '15.1M followers', icon: Icons.sports_soccer_rounded),
-    (name: 'Sony', tag: 'Audio & Entertainment', followers: '8.2M followers', icon: Icons.videogame_asset_rounded),
-    (name: 'Adidas', tag: 'Sportswear & Originals', followers: '7.9M followers', icon: Icons.sports_tennis_rounded),
-    (name: 'Dell Technologies', tag: 'Computing & Hardware', followers: '4.5M followers', icon: Icons.laptop_rounded),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape = AppResponsive.isLandscape(context);
+        final isTablet = AppResponsive.isTablet(context);
 
-    return ListView.separated(
-      padding: AppResponsive.padding(context).copyWith(bottom: 100),
-      itemCount: _brands.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final brand = _brands[index];
-        return AppEntityTile(
-          onTap: () {},
-          brandColor: brandColor,
-          leading: CircleAvatar(
-            radius: 24,
-            backgroundColor: brandColor.withValues(alpha: 0.15),
-            child: Icon(brand.icon, color: brandColor, size: 26),
+        // 2 cards for phone portrait, 3 for landscape, 3 for tablet portrait, 4 for tablet landscape
+        final int crossAxisCount = switch ((isTablet, isLandscape)) {
+          (true, true) => 4, // tablet landscape
+          (true, false) => 3, // tablet portrait
+          (false, true) => 3, // phone landscape
+          (false, false) => 2, // phone portrait
+        };
+
+        final padding = AppResponsive.padding(context);
+        final totalSpacing = (crossAxisCount - 1) * 12.0;
+        final itemWidth = (constraints.maxWidth - padding.horizontal - totalSpacing) / crossAxisCount;
+        final childAspectRatio = (itemWidth / 185.0).clamp(0.65, 1.25);
+
+        return GridView.builder(
+          padding: padding.copyWith(bottom: 100),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: childAspectRatio,
           ),
-          title: brand.name,
-          isVerified: true,
-          subtitle: brand.tag,
-          meta: brand.followers,
-          trailing: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: brandColor,
-              side: BorderSide(color: brandColor),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            ),
-            onPressed: () {},
-            child: Text(
-              l10n?.follow ?? 'Follow',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            ),
-          ),
+          itemCount: BrandItem.sampleBrands.length,
+          itemBuilder: (context, index) {
+            final brand = BrandItem.sampleBrands[index];
+            return BrandCard(
+              brand: brand,
+              brandColor: brandColor,
+              onTap: () {
+                Navigator.of(context).push(
+                  RtlSlideRoute(
+                    page: BrandProductsPage(
+                      brand: brand,
+                      brandColor: brandColor,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         );
       },
     );
