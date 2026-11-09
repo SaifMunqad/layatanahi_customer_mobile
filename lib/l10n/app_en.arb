@@ -1,0 +1,649 @@
+{
+  "@@locale": "en",
+  "appTitle": "Layatanahi",
+  "@appTitle": {
+    "description": "The title of the application"
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Navigation label for Home"
+  },
+  "navDiscover": "Discover",
+  "@navDiscover": {
+    "description": "Navigation label for Discover"
+  },
+  "navNotification": "Notification",
+  "@navNotification": {
+    "description": "Navigation label for Notification"
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "Navigation label for Profile"
+  },
+  "tabProducts": "Products",
+  "@tabProducts": {
+    "description": "Home tab: Products"
+  },
+  "tabCategories": "Categories",
+  "@tabCategories": {
+    "description": "Home tab: Categories"
+  },
+  "tabBusinesses": "Businesses",
+  "@tabBusinesses": {
+    "description": "Home tab: Businesses"
+  },
+  "tabBrands": "Brands",
+  "@tabBrands": {
+    "description": "Home tab: Brands"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Settings title"
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Back button tooltip/text"
+  },
+  "support": "Support",
+  "@support": {
+    "description": "Support button tooltip"
+  },
+  "supportAndHelp": "Support & Help",
+  "@supportAndHelp": {
+    "description": "Support & Help title"
+  },
+  "supportDialogMessage": "Need help with Layatanahi? Reach out to our 24/7 support team or email us at support@layatanahi.com",
+  "@supportDialogMessage": {
+    "description": "Support dialog description"
+  },
+  "appearanceAndTheme": "Appearance & Theme",
+  "@appearanceAndTheme": {
+    "description": "Section header: Appearance & Theme"
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Theme mode option: Light"
+  },
+  "themeSystem": "System",
+  "@themeSystem": {
+    "description": "Theme mode option: System"
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "Theme mode option: Dark"
+  },
+  "general": "General",
+  "@general": {
+    "description": "Section header: General"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Language label"
+  },
+  "securityAndPrivacy": "Security & Privacy",
+  "@securityAndPrivacy": {
+    "description": "Section header: Security & Privacy"
+  },
+  "security": "Security",
+  "@security": {
+    "description": "Security menu title"
+  },
+  "securitySubtitle": "Two-factor authentication, Biometrics, Password",
+  "@securitySubtitle": {
+    "description": "Security menu subtitle"
+  },
+  "privacy": "Privacy",
+  "@privacy": {
+    "description": "Privacy menu title"
+  },
+  "privacySubtitle": "Data permissions, Activity log, Analytics",
+  "@privacySubtitle": {
+    "description": "Privacy menu subtitle"
+  },
+  "ordersAndPurchases": "Orders & Purchases",
+  "@ordersAndPurchases": {
+    "description": "Section header: Orders & Purchases"
+  },
+  "myCart": "My Cart",
+  "@myCart": {
+    "description": "My cart menu title"
+  },
+  "cartEmpty": "Your cart is empty",
+  "@cartEmpty": {
+    "description": "Empty cart text"
+  },
+  "cartItemsWaiting": "{count, plural, =1{1 item waiting for checkout} other{{count} items waiting for checkout}}",
+  "@cartItemsWaiting": {
+    "description": "Number of items waiting for checkout in cart",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "selectLanguageDescription": "Select your preferred application language. Changes will take effect immediately upon applying.",
+  "@selectLanguageDescription": {
+    "description": "Language selector screen description"
+  },
+  "applyAndReopen": "Apply & Re-open with {language}",
+  "@applyAndReopen": {
+    "description": "Apply language button label",
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "example": "English"
+      }
+    }
+  },
+  "languageChangedTo": "Language changed to {language}",
+  "@languageChangedTo": {
+    "description": "Toast message when language changes",
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "example": "English"
+      }
+    }
+  },
+  "editProfile": "Edit Profile",
+  "@editProfile": {
+    "description": "Edit profile title"
+  },
+  "guestUser": "Guest User",
+  "@guestUser": {
+    "description": "Guest user placeholder"
+  },
+  "myOrders": "My Orders",
+  "@myOrders": {
+    "description": "My orders menu item"
+  },
+  "myPayments": "My Payments",
+  "@myPayments": {
+    "description": "My payments menu item"
+  },
+  "shipmentInfo": "Shipment Info",
+  "@shipmentInfo": {
+    "description": "Shipment info menu item"
+  },
+  "notifications": "Notifications",
+  "@notifications": {
+    "description": "Notifications title"
+  },
+  "guestMode": "Guest Mode",
+  "@guestMode": {
+    "description": "Guest mode switch label"
+  },
+  "login": "Log In",
+  "@login": {
+    "description": "Log in button/title"
+  },
+  "signUp": "Sign Up",
+  "@signUp": {
+    "description": "Sign up button/title"
+  },
+  "signOut": "Sign Out",
+  "@signOut": {
+    "description": "Sign out button"
+  },
+  "search": "Search",
+  "@search": {
+    "description": "Search placeholder"
+  },
+  "checkout": "Checkout",
+  "@checkout": {
+    "description": "Checkout button"
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Close button text"
+  },
+  "ok": "OK",
+  "@ok": {
+    "description": "OK button text"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Save button text"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Cancel button text"
+  },
+  "discoverTitle": "Discover",
+  "@discoverTitle": {
+    "description": "Title on Discover page"
+  },
+  "discoverSubtitle": "Explore trending products, topics, and verified stores",
+  "@discoverSubtitle": {
+    "description": "Subtitle on Discover page"
+  },
+  "searchDiscoverHint": "Search products, businesses or brands...",
+  "@searchDiscoverHint": {
+    "description": "Search bar placeholder on Discover page"
+  },
+  "popularTopics": "Popular Topics",
+  "@popularTopics": {
+    "description": "Section header on Discover page"
+  },
+  "topicTrending": "Trending",
+  "@topicTrending": {
+    "description": "Trending topic chip"
+  },
+  "topicTechnology": "Technology",
+  "@topicTechnology": {
+    "description": "Technology topic chip"
+  },
+  "topicDesign": "Design",
+  "@topicDesign": {
+    "description": "Design topic chip"
+  },
+  "topicBusiness": "Business",
+  "@topicBusiness": {
+    "description": "Business topic chip"
+  },
+  "topicCommunity": "Community",
+  "@topicCommunity": {
+    "description": "Community topic chip"
+  },
+  "topicLifestyle": "Lifestyle",
+  "@topicLifestyle": {
+    "description": "Lifestyle topic chip"
+  },
+  "topRatedTechDeals": "Top Rated Tech Deals",
+  "@topRatedTechDeals": {
+    "description": "Featured card title"
+  },
+  "topRatedTechDealsSubtitle": "Exclusive discounts on verified hardware & gadgets",
+  "@topRatedTechDealsSubtitle": {
+    "description": "Featured card subtitle"
+  },
+  "verifiedLocalBusinesses": "Verified Local Businesses",
+  "@verifiedLocalBusinesses": {
+    "description": "Featured card title"
+  },
+  "verifiedLocalBusinessesSubtitle": "Discover top merchants and trusted suppliers in Kabul",
+  "@verifiedLocalBusinessesSubtitle": {
+    "description": "Featured card subtitle"
+  },
+  "trendingBrandCollections": "Trending Brand Collections",
+  "@trendingBrandCollections": {
+    "description": "Featured card title"
+  },
+  "trendingBrandCollectionsSubtitle": "Official stores and certified authentic brand outlets",
+  "@trendingBrandCollectionsSubtitle": {
+    "description": "Featured card subtitle"
+  },
+  "tagFeatured": "FEATURED",
+  "@tagFeatured": {
+    "description": "Badge tag"
+  },
+  "tagTopStores": "TOP STORES",
+  "@tagTopStores": {
+    "description": "Badge tag"
+  },
+  "tagAuthentic": "AUTHENTIC",
+  "@tagAuthentic": {
+    "description": "Badge tag"
+  },
+  "markRead": "Mark read",
+  "@markRead": {
+    "description": "Mark all notifications as read button"
+  },
+  "allNotificationsMarkedRead": "All notifications marked as read",
+  "@allNotificationsMarkedRead": {
+    "description": "Toast message"
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Notification filter chip: All"
+  },
+  "filterOrders": "Orders",
+  "@filterOrders": {
+    "description": "Notification filter chip: Orders"
+  },
+  "filterPromos": "Promos",
+  "@filterPromos": {
+    "description": "Notification filter chip: Promos"
+  },
+  "filterSecurity": "Security",
+  "@filterSecurity": {
+    "description": "Notification filter chip: Security"
+  },
+  "noNotificationsInFilter": "No notifications in {filter}",
+  "@noNotificationsInFilter": {
+    "description": "Empty state text in notifications",
+    "placeholders": {
+      "filter": {
+        "type": "String",
+        "example": "Orders"
+      }
+    }
+  },
+  "clearAll": "Clear All",
+  "@clearAll": {
+    "description": "Clear all cart items button"
+  },
+  "clearedCartSuccess": "Cleared all items from cart",
+  "@clearedCartSuccess": {
+    "description": "Toast message when cart is cleared"
+  },
+  "cartEmptyTitle": "Your cart is currently empty",
+  "@cartEmptyTitle": {
+    "description": "Title when cart is empty"
+  },
+  "cartEmptySubtitle": "Tap the cart icon on any product to add it here.",
+  "@cartEmptySubtitle": {
+    "description": "Subtitle when cart is empty"
+  },
+  "subtotal": "Subtotal ({count} items):",
+  "@subtotal": {
+    "description": "Subtotal label with items count",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "proceedToCheckout": "Proceed to Checkout",
+  "@proceedToCheckout": {
+    "description": "Proceed to checkout button"
+  },
+  "itemCountLabel": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCountLabel": {
+    "description": "Items count badge",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "signInTitle": "Sign In",
+  "@signInTitle": {
+    "description": "Sign in page title"
+  },
+  "createAccountTitle": "Create Account",
+  "@createAccountTitle": {
+    "description": "Create account page title"
+  },
+  "welcomeToLayatanahi": "Welcome to Layatanahi",
+  "@welcomeToLayatanahi": {
+    "description": "Welcome header for sign in"
+  },
+  "joinLayatanahi": "Join Layatanahi",
+  "@joinLayatanahi": {
+    "description": "Header for registration"
+  },
+  "signInSubtitle": "Sign in with your email and password to access your account",
+  "@signInSubtitle": {
+    "description": "Sign in subtitle"
+  },
+  "registerSubtitle": "Fill in the details below to register a new account",
+  "@registerSubtitle": {
+    "description": "Register subtitle"
+  },
+  "firstName": "First Name",
+  "@firstName": {
+    "description": "First name form field label"
+  },
+  "lastName": "Last Name",
+  "@lastName": {
+    "description": "Last name form field label"
+  },
+  "username": "Username",
+  "@username": {
+    "description": "Username form field label"
+  },
+  "email": "Email Address",
+  "@email": {
+    "description": "Email address form field label"
+  },
+  "phone": "Phone Number",
+  "@phone": {
+    "description": "Phone number form field label"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Password form field label"
+  },
+  "confirmPassword": "Confirm Password",
+  "@confirmPassword": {
+    "description": "Confirm password form field label"
+  },
+  "signInWithPasskey": "Sign In with Passkey",
+  "@signInWithPasskey": {
+    "description": "Button to sign in with passkey"
+  },
+  "passkeyDialogMessage": "Verifying your biometric credential (Fingerprint / Face ID)...",
+  "@passkeyDialogMessage": {
+    "description": "Biometric verification description"
+  },
+  "verifyAndContinue": "Verify & Continue",
+  "@verifyAndContinue": {
+    "description": "Passkey verify button"
+  },
+  "orContinueWith": "or continue with",
+  "@orContinueWith": {
+    "description": "Divider text for social logins"
+  },
+  "reqFirstName": "Please enter first name",
+  "@reqFirstName": {
+    "description": "Validation message"
+  },
+  "reqLastName": "Please enter last name",
+  "@reqLastName": {
+    "description": "Validation message"
+  },
+  "reqUsername": "Please enter username",
+  "@reqUsername": {
+    "description": "Validation message"
+  },
+  "reqEmail": "Please enter email",
+  "@reqEmail": {
+    "description": "Validation message"
+  },
+  "reqValidEmail": "Please enter valid email",
+  "@reqValidEmail": {
+    "description": "Validation message"
+  },
+  "reqPhone": "Please enter phone number",
+  "@reqPhone": {
+    "description": "Validation message"
+  },
+  "reqPassword": "Please enter password",
+  "@reqPassword": {
+    "description": "Validation message"
+  },
+  "reqPasswordLength": "Password must be at least 6 characters",
+  "@reqPasswordLength": {
+    "description": "Validation message"
+  },
+  "reqConfirmPassword": "Please confirm password",
+  "@reqConfirmPassword": {
+    "description": "Validation message"
+  },
+  "reqPasswordMatch": "Passwords do not match",
+  "@reqPasswordMatch": {
+    "description": "Validation message"
+  },
+  "changeAndCropPhoto": "Change & Crop Photo",
+  "@changeAndCropPhoto": {
+    "description": "Button to change profile photo"
+  },
+  "profilePhotoOptions": "Profile Photo Options",
+  "@profilePhotoOptions": {
+    "description": "Bottom sheet title for photo"
+  },
+  "choosePhotoAndCrop": "Choose Photo & Open Crop View",
+  "@choosePhotoAndCrop": {
+    "description": "Option in photo bottom sheet"
+  },
+  "choosePhotoAndCropSubtitle": "Pan, zoom, and crop non-square photo into square",
+  "@choosePhotoAndCropSubtitle": {
+    "description": "Option subtitle in photo bottom sheet"
+  },
+  "usePresetAvatar": "Use Preset Avatar",
+  "@usePresetAvatar": {
+    "description": "Option in photo bottom sheet"
+  },
+  "usePresetAvatarSubtitle": "Select a clean graphic avatar",
+  "@usePresetAvatarSubtitle": {
+    "description": "Option subtitle in photo bottom sheet"
+  },
+  "removePhoto": "Remove Photo",
+  "@removePhoto": {
+    "description": "Option in photo bottom sheet"
+  },
+  "profileUpdatedSuccess": "Profile updated successfully!",
+  "@profileUpdatedSuccess": {
+    "description": "Toast message after saving profile"
+  },
+  "saveChanges": "Save Changes",
+  "@saveChanges": {
+    "description": "Save button label"
+  },
+  "cropAndRotatePhoto": "Crop & Rotate Photo",
+  "@cropAndRotatePhoto": {
+    "description": "Image cropper dialog title"
+  },
+  "rotate": "Rotate",
+  "@rotate": {
+    "description": "Rotate image button"
+  },
+  "reset": "Reset",
+  "@reset": {
+    "description": "Reset crop button"
+  },
+  "done": "Done",
+  "@done": {
+    "description": "Done button"
+  },
+  "profileInfoSubtitle": "Name, username, phone, email & photo",
+  "@profileInfoSubtitle": {
+    "description": "Profile menu subtitle"
+  },
+  "profileGuestSubtitle": "Sign in or register to edit profile",
+  "@profileGuestSubtitle": {
+    "description": "Profile menu subtitle for guests"
+  },
+  "ordersSubtitle": "Track active, completed & cancelled orders",
+  "@ordersSubtitle": {
+    "description": "My orders menu subtitle"
+  },
+  "paymentsSubtitle": "Saved cards, wallet & billing receipts",
+  "@paymentsSubtitle": {
+    "description": "My payments menu subtitle"
+  },
+  "shipmentSubtitle": "Delivery addresses & shipping preferences",
+  "@shipmentSubtitle": {
+    "description": "Shipment info menu subtitle"
+  },
+  "settingsSubtitle": "Theme, language, security & privacy",
+  "@settingsSubtitle": {
+    "description": "Settings menu subtitle"
+  },
+  "notificationsSubtitle": "Push notifications, alerts, and sounds",
+  "@notificationsSubtitle": {
+    "description": "Notifications menu subtitle"
+  },
+  "helpSubtitle": "FAQs, contact us, and privacy policy",
+  "@helpSubtitle": {
+    "description": "Help menu subtitle"
+  },
+  "switchGuestMode": "Switch to Guest Mode",
+  "@switchGuestMode": {
+    "description": "Menu title to switch to guest"
+  },
+  "simulateGuest": "Simulate guest experience",
+  "@simulateGuest": {
+    "description": "Menu subtitle for guest mode switch"
+  },
+  "signInToSync": "Sign in to sync your profile",
+  "@signInToSync": {
+    "description": "Menu subtitle for sign in"
+  },
+  "tapPhotoToSignIn": "Tap photo to Sign In or Register",
+  "@tapPhotoToSignIn": {
+    "description": "Prompt on guest avatar"
+  },
+  "addToCart": "Add to Cart",
+  "@addToCart": {
+    "description": "Add to cart button"
+  },
+  "addedToCart": "Added to Cart",
+  "@addedToCart": {
+    "description": "Added to cart state"
+  },
+  "profileInfo": "Profile Info",
+  "@profileInfo": {
+    "description": "Profile info section title"
+  },
+  "orderHistoryMessage": "Your order history and tracking details will appear here.",
+  "@orderHistoryMessage": {
+    "description": "Order history dialog message"
+  },
+  "paymentsMessage": "Saved payment methods, transaction receipts, and cards will be managed here.",
+  "@paymentsMessage": {
+    "description": "Payments dialog message"
+  },
+  "shipmentMessage": "Delivery addresses and shipment tracking preferences will be configured here.",
+  "@shipmentMessage": {
+    "description": "Shipment info dialog message"
+  },
+  "notificationsMessage": "Notification preferences and alert sounds will be customized here.",
+  "@notificationsMessage": {
+    "description": "Notifications dialog message"
+  },
+  "switchedToGuestToast": "Switched to Guest Mode. Tap avatar to sign in!",
+  "@switchedToGuestToast": {
+    "description": "Toast when switching to guest mode"
+  },
+  "viewProduct": "View Product",
+  "@viewProduct": {
+    "description": "View product button"
+  },
+  "saleTag": "SALE",
+  "@saleTag": {
+    "description": "Sale badge tag"
+  },
+  "priceLabel": "Price",
+  "@priceLabel": {
+    "description": "Price label"
+  },
+  "modelLabel": "Model: {model}",
+  "@modelLabel": {
+    "description": "Model label with placeholder",
+    "placeholders": {
+      "model": {
+        "type": "String",
+        "example": "M2-Pro"
+      }
+    }
+  },
+  "featuredProducts": "Featured Products",
+  "@featuredProducts": {
+    "description": "Featured products header"
+  },
+  "trendingItems": "Trending Items",
+  "@trendingItems": {
+    "description": "Trending items header"
+  },
+  "viewAll": "View All",
+  "@viewAll": {
+    "description": "View all action text"
+  },
+  "visit": "Visit",
+  "@visit": {
+    "description": "Visit button label"
+  },
+  "follow": "Follow",
+  "@follow": {
+    "description": "Follow button label"
+  },
+  "discoverTabsSubtitle": "Swipe left or right across tabs to discover Categories, Businesses, and Brands.",
+  "@discoverTabsSubtitle": {
+    "description": "Banner subtitle describing tabs"
+  }
+}

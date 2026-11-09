@@ -1,9 +1,27 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
+
+/// Fallback for Cupertino localizations when targeting languages without
+/// out-of-the-box Cupertino translations (e.g., Pashto).
+class FallbackCupertinoLocalizationsDelegate
+    extends LocalizationsDelegate<CupertinoLocalizations> {
+  const FallbackCupertinoLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) =>
+      DefaultCupertinoLocalizations.load(locale);
+
+  @override
+  bool shouldReload(covariant LocalizationsDelegate<CupertinoLocalizations> old) => false;
+}
 
 void main() {
   runApp(const MyApp());
@@ -12,8 +30,33 @@ void main() {
 @Preview(name: 'App Preview')
 Widget previewMyApp() => const MyApp();
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    super.didChangeLocales(locales);
+    if (locales != null && locales.isNotEmpty) {
+      AppController.instance.handleSystemLocaleChanged(locales.first);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +73,7 @@ class MyApp extends StatelessWidget {
           },
           key: ValueKey('app_${locale.languageCode}_${locale.countryCode}'),
           title: 'Layatanahi',
+          onGenerateTitle: (context) => AppLocalizations.of(context)?.appTitle ?? 'Layatanahi',
           debugShowCheckedModeBanner: false,
           themeMode: themeMode,
           theme: ThemeData(
@@ -47,15 +91,13 @@ class MyApp extends StatelessWidget {
             useMaterial3: true,
           ),
           locale: locale,
-          supportedLocales: const [
-            Locale('en', ''),
-            Locale('ps', ''),
-            Locale('fa', 'AF'),
-          ],
+          localeResolutionCallback: (deviceLocale, supportedLocales) {
+            return AppController.resolveDefaultLocale(deviceLocale);
+          },
+          supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            ...AppLocalizations.localizationsDelegates,
+            FallbackCupertinoLocalizationsDelegate(),
           ],
           home: const AppLayout(),
         );

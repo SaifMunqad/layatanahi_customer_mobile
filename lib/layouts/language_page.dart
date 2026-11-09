@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
@@ -79,17 +80,22 @@ class _LanguagePageState extends State<LanguagePage> {
   }
 
   void _applyLanguage() {
+    final l10n = AppLocalizations.of(context);
     // Apply language globally
     AppController.instance.setLocale(_selectedLanguage.locale);
 
     // Pop all pages to re-open/return to the freshly rebuilt app root
     Navigator.of(context).popUntil((route) => route.isFirst);
 
-    AppToast.info('Language changed to ${_selectedLanguage.nativeName}');
+    AppToast.info(
+      l10n?.languageChangedTo(_selectedLanguage.nativeName) ??
+          'Language changed to ${_selectedLanguage.nativeName}',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
@@ -99,12 +105,12 @@ class _LanguagePageState extends State<LanguagePage> {
         // In RTL: arrow points right (Language ->)
         leading: IconButton(
           icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: l10n?.back ?? 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Language',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n?.language ?? 'Language',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
       ),
@@ -114,7 +120,8 @@ class _LanguagePageState extends State<LanguagePage> {
             Padding(
               padding: const EdgeInsets.all(20.0),
               child: Text(
-                'Select your preferred application language. Changes will take effect immediately upon applying.',
+                l10n?.selectLanguageDescription ??
+                    'Select your preferred application language. Changes will take effect immediately upon applying.',
                 style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
               ),
             ),
@@ -207,7 +214,8 @@ class _LanguagePageState extends State<LanguagePage> {
                   onPressed: _applyLanguage,
                   icon: const Icon(Icons.restart_alt_rounded),
                   label: Text(
-                    'Apply & Re-open with ${_selectedLanguage.nativeName}',
+                    l10n?.applyAndReopen(_selectedLanguage.nativeName) ??
+                        'Apply & Re-open with ${_selectedLanguage.nativeName}',
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                 ),

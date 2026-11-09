@@ -1,0 +1,128 @@
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+
+/// Reusable Seller / Merchant Avatar component.
+///
+/// Features:
+/// - Automatically displays seller network avatar image if URL is valid.
+/// - Gracefully falls back to seller initial with brand color tinted background
+///   and bold colored initial letter when image is missing or empty.
+/// - Configurable radius and accent color.
+class SellerAvatar extends StatelessWidget {
+  /// Image URL of the seller or store profile.
+  final String? imageUrl;
+
+  /// Business/Store name used for extracting fallback initials.
+  final String sellerBusiness;
+
+  /// Circle radius. Defaults to 12.0.
+  final double radius;
+
+  /// Brand accent color. Defaults to [Colors.cyan].
+  final Color brandColor;
+
+  const SellerAvatar({
+    super.key,
+    this.imageUrl,
+    required this.sellerBusiness,
+    this.radius = 12.0,
+    this.brandColor = Colors.cyan,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = imageUrl != null && imageUrl!.trim().isNotEmpty;
+    final initialLetter = sellerBusiness.trim().isNotEmpty
+        ? sellerBusiness.trim()[0].toUpperCase()
+        : 'S';
+
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: brandColor.withValues(alpha: 0.15),
+      backgroundImage: hasImage ? NetworkImage(imageUrl!.trim()) : null,
+      child: !hasImage
+          ? Text(
+              initialLetter,
+              style: TextStyle(
+                fontSize: (radius * 0.85).clamp(8.0, 20.0),
+                fontWeight: FontWeight.bold,
+                color: brandColor,
+              ),
+            )
+          : null,
+    );
+  }
+}
+
+/// User profile avatar component supporting both in-memory byte data (e.g. cropped photo)
+/// and network image URLs or fallback guest initials.
+class UserAvatar extends StatelessWidget {
+  /// Raw image bytes (from image cropper or local picker).
+  final Uint8List? imageBytes;
+
+  /// Optional remote image URL.
+  final String? imageUrl;
+
+  /// User display name for fallback initials.
+  final String? name;
+
+  /// Radius of the avatar. Defaults to 52.0.
+  final double radius;
+
+  /// Brand accent color. Defaults to [Colors.cyan].
+  final Color brandColor;
+
+  /// Optional tap handler.
+  final VoidCallback? onTap;
+
+  const UserAvatar({
+    super.key,
+    this.imageBytes,
+    this.imageUrl,
+    this.name,
+    this.radius = 52.0,
+    this.brandColor = Colors.cyan,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    ImageProvider? imageProvider;
+    if (imageBytes != null && imageBytes!.isNotEmpty) {
+      imageProvider = MemoryImage(imageBytes!);
+    } else if (imageUrl != null && imageUrl!.trim().isNotEmpty) {
+      imageProvider = NetworkImage(imageUrl!.trim());
+    }
+
+    final initial = (name != null && name!.trim().isNotEmpty)
+        ? name!.trim()[0].toUpperCase()
+        : null;
+
+    Widget avatar = CircleAvatar(
+      radius: radius,
+      backgroundColor: brandColor.withValues(alpha: 0.15),
+      backgroundImage: imageProvider,
+      child: imageProvider == null
+          ? (initial != null
+              ? Text(
+                  initial,
+                  style: TextStyle(
+                    fontSize: radius * 0.7,
+                    fontWeight: FontWeight.bold,
+                    color: brandColor,
+                  ),
+                )
+              : Icon(Icons.person_rounded, size: radius, color: brandColor))
+          : null,
+    );
+
+    if (onTap != null) {
+      avatar = GestureDetector(
+        onTap: onTap,
+        child: avatar,
+      );
+    }
+
+    return avatar;
+  }
+}
