@@ -16,6 +16,14 @@
   "@navNotification": {
     "description": "Navigation label for Notification"
   },
+  "navAi": "AI",
+  "@navAi": {
+    "description": "Navigation label for AI"
+  },
+  "navMessage": "Messages",
+  "@navMessage": {
+    "description": "Navigation label for Messages with business branches"
+  },
   "navProfile": "Profile",
   "@navProfile": {
     "description": "Navigation label for Profile"

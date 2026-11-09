@@ -21,6 +21,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navNotification => 'Notification';
 
   @override
+  String get navAi => 'AI';
+
+  @override
+  String get navMessage => 'Messages';
+
+  @override
   String get navProfile => 'Profile';
 
   @override

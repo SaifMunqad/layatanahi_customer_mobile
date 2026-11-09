@@ -21,6 +21,12 @@ class AppLocalizationsPs extends AppLocalizations {
   String get navNotification => 'خبرتیاوې';
 
   @override
+  String get navAi => 'مصنوعي ذهانت';
+
+  @override
+  String get navMessage => 'پیغامونه';
+
+  @override
   String get navProfile => 'پروفایل';
 
   @override

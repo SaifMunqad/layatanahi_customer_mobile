@@ -21,6 +21,12 @@ class AppLocalizationsFa extends AppLocalizations {
   String get navNotification => 'اعلان‌ها';
 
   @override
+  String get navAi => 'هوش مصنوعی';
+
+  @override
+  String get navMessage => 'پیام‌ها';
+
+  @override
   String get navProfile => 'پروفایل';
 
   @override
@@ -521,6 +527,12 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
 
   @override
   String get navNotification => 'اعلان‌ها';
+
+  @override
+  String get navAi => 'هوش مصنوعی';
+
+  @override
+  String get navMessage => 'پیام‌ها';
 
   @override
   String get navProfile => 'پروفایل';

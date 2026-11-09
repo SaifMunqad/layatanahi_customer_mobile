@@ -125,6 +125,18 @@ abstract class AppLocalizations {
   /// **'Notification'**
   String get navNotification;
 
+  /// Navigation label for AI
+  ///
+  /// In en, this message translates to:
+  /// **'AI'**
+  String get navAi;
+
+  /// Navigation label for Messages with business branches
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get navMessage;
+
   /// Navigation label for Profile
   ///
   /// In en, this message translates to:
