@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:layatanahi_mobile/layouts/notification_preferences.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// User profile model for storing and editing user details.
@@ -312,6 +313,16 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  bool _isKeyboardVisible = false;
+  bool get isKeyboardVisible => _isKeyboardVisible;
+
+  void setKeyboardVisible(bool visible) {
+    if (_isKeyboardVisible != visible) {
+      _isKeyboardVisible = visible;
+      notifyListeners();
+    }
+  }
+
   bool _isCartButtonVisible = true;
   bool get isCartButtonVisible => _isCartButtonVisible;
 
@@ -336,5 +347,246 @@ class AppController extends ChangeNotifier {
     if (changed) {
       notifyListeners();
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Notification Preferences Management
+  // ---------------------------------------------------------------------------
+  NotificationPreferences _notificationPreferences = const NotificationPreferences();
+  NotificationPreferences get notificationPreferences => _notificationPreferences;
+
+  void updateNotificationPreferences(NotificationPreferences prefs) {
+    _notificationPreferences = prefs;
+    notifyListeners();
+  }
+
+  void setMasterNotification(bool enabled) {
+    if (_notificationPreferences.masterEnabled == enabled) return;
+    _notificationPreferences = _notificationPreferences.copyWith(masterEnabled: enabled);
+    notifyListeners();
+  }
+
+  void setNotificationSound(bool enabled) {
+    if (_notificationPreferences.soundEnabled == enabled) return;
+    _notificationPreferences = _notificationPreferences.copyWith(soundEnabled: enabled);
+    notifyListeners();
+  }
+
+  void setNotificationSoundTone(String tone) {
+    if (_notificationPreferences.soundTone == tone) return;
+    _notificationPreferences = _notificationPreferences.copyWith(soundTone: tone);
+    notifyListeners();
+  }
+
+  void setNotificationVibrate(bool enabled) {
+    if (_notificationPreferences.vibrateEnabled == enabled) return;
+    _notificationPreferences = _notificationPreferences.copyWith(vibrateEnabled: enabled);
+    notifyListeners();
+  }
+
+  void setNotificationVibrationPattern(String pattern) {
+    if (_notificationPreferences.vibrationPattern == pattern) return;
+    _notificationPreferences = _notificationPreferences.copyWith(vibrationPattern: pattern);
+    notifyListeners();
+  }
+
+  void setNotificationBanners(bool enabled) {
+    if (_notificationPreferences.bannersEnabled == enabled) return;
+    _notificationPreferences = _notificationPreferences.copyWith(bannersEnabled: enabled);
+    notifyListeners();
+  }
+
+  void setNotificationBannerStyle(String style) {
+    if (_notificationPreferences.bannerStyle == style) return;
+    _notificationPreferences = _notificationPreferences.copyWith(bannerStyle: style);
+    notifyListeners();
+  }
+
+  void setNotificationLockScreen(String visibility) {
+    if (_notificationPreferences.lockScreenVisibility == visibility) return;
+    _notificationPreferences = _notificationPreferences.copyWith(lockScreenVisibility: visibility);
+    notifyListeners();
+  }
+
+  void setNotificationBadges(bool enabled) {
+    if (_notificationPreferences.badgesEnabled == enabled) return;
+    _notificationPreferences = _notificationPreferences.copyWith(badgesEnabled: enabled);
+    notifyListeners();
+  }
+
+  void setCategoryNotification(String category, bool enabled) {
+    switch (category) {
+      case 'orderUpdates':
+        _notificationPreferences = _notificationPreferences.copyWith(orderUpdates: enabled);
+        break;
+      case 'promotions':
+        _notificationPreferences = _notificationPreferences.copyWith(promotions: enabled);
+        break;
+      case 'securityAlerts':
+        _notificationPreferences = _notificationPreferences.copyWith(securityAlerts: enabled);
+        break;
+      case 'platformUpdates':
+        _notificationPreferences = _notificationPreferences.copyWith(platformUpdates: enabled);
+        break;
+      case 'chatMessages':
+        _notificationPreferences = _notificationPreferences.copyWith(chatMessages: enabled);
+        break;
+    }
+    notifyListeners();
+  }
+
+  void setQuietHoursEnabled(bool enabled) {
+    if (_notificationPreferences.quietHoursEnabled == enabled) return;
+    _notificationPreferences = _notificationPreferences.copyWith(quietHoursEnabled: enabled);
+    notifyListeners();
+  }
+
+  void setQuietHoursRange(TimeOfDay start, TimeOfDay end) {
+    _notificationPreferences = _notificationPreferences.copyWith(
+      quietHoursStart: start,
+      quietHoursEnd: end,
+    );
+    notifyListeners();
+  }
+
+  void resetNotificationPreferencesToDefault() {
+    _notificationPreferences = const NotificationPreferences();
+    notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shipment / Delivery Addresses Management
+  // ---------------------------------------------------------------------------
+  final List<ShipmentAddress> _shipmentAddresses = [
+    const ShipmentAddress(
+      id: 'addr-1',
+      recipientName: 'Ahmadullah Popal',
+      phoneNumber: '+93 79 123 4567',
+      province: 'Kabul',
+      city: 'Kabul',
+      district: 'District 10 (Shahr-e Naw)',
+      streetAddress: 'Street 4, House 18, near Ansari Square',
+      deliveryNotes: 'Near Safi Landmark Hotel, 2nd floor',
+      label: 'Home',
+      isDefault: true,
+    ),
+    const ShipmentAddress(
+      id: 'addr-2',
+      recipientName: 'Ahmadullah Popal (Office)',
+      phoneNumber: '+93 70 987 6543',
+      province: 'Kabul',
+      city: 'Kabul',
+      district: 'District 4 (Karte Parwan)',
+      streetAddress: 'Main Square Commercial Tower, Floor 5, Suite 502',
+      deliveryNotes: 'Reception desk accepts deliveries 8 AM - 5 PM',
+      label: 'Office',
+      isDefault: false,
+    ),
+  ];
+
+  List<ShipmentAddress> get shipmentAddresses => List.unmodifiable(_shipmentAddresses);
+
+  void addShipmentAddress(ShipmentAddress address) {
+    if (address.isDefault) {
+      for (int i = 0; i < _shipmentAddresses.length; i++) {
+        if (_shipmentAddresses[i].isDefault) {
+          _shipmentAddresses[i] = _shipmentAddresses[i].copyWith(isDefault: false);
+        }
+      }
+    }
+    _shipmentAddresses.add(address);
+    notifyListeners();
+  }
+
+  void updateShipmentAddress(ShipmentAddress address) {
+    final index = _shipmentAddresses.indexWhere((a) => a.id == address.id);
+    if (index != -1) {
+      if (address.isDefault) {
+        for (int i = 0; i < _shipmentAddresses.length; i++) {
+          if (_shipmentAddresses[i].isDefault && i != index) {
+            _shipmentAddresses[i] = _shipmentAddresses[i].copyWith(isDefault: false);
+          }
+        }
+      }
+      _shipmentAddresses[index] = address;
+      notifyListeners();
+    }
+  }
+
+  void deleteShipmentAddress(String id) {
+    final removed = _shipmentAddresses.indexWhere((a) => a.id == id);
+    if (removed != -1) {
+      final wasDefault = _shipmentAddresses[removed].isDefault;
+      _shipmentAddresses.removeAt(removed);
+      if (wasDefault && _shipmentAddresses.isNotEmpty) {
+        _shipmentAddresses[0] = _shipmentAddresses[0].copyWith(isDefault: true);
+      }
+      notifyListeners();
+    }
+  }
+
+  void setDefaultShipmentAddress(String id) {
+    for (int i = 0; i < _shipmentAddresses.length; i++) {
+      final a = _shipmentAddresses[i];
+      if (a.id == id && !a.isDefault) {
+        _shipmentAddresses[i] = a.copyWith(isDefault: true);
+      } else if (a.id != id && a.isDefault) {
+        _shipmentAddresses[i] = a.copyWith(isDefault: false);
+      }
+    }
+    notifyListeners();
+  }
+}
+
+/// Model representing a user's delivery/shipment address.
+class ShipmentAddress {
+  final String id;
+  final String recipientName;
+  final String phoneNumber;
+  final String province;
+  final String city;
+  final String district;
+  final String streetAddress;
+  final String? deliveryNotes;
+  final String label; // 'Home', 'Office', 'Other'
+  final bool isDefault;
+
+  const ShipmentAddress({
+    required this.id,
+    required this.recipientName,
+    required this.phoneNumber,
+    this.province = 'Kabul',
+    required this.city,
+    required this.district,
+    required this.streetAddress,
+    this.deliveryNotes,
+    this.label = 'Home',
+    this.isDefault = false,
+  });
+
+  ShipmentAddress copyWith({
+    String? id,
+    String? recipientName,
+    String? phoneNumber,
+    String? province,
+    String? city,
+    String? district,
+    String? streetAddress,
+    String? deliveryNotes,
+    String? label,
+    bool? isDefault,
+  }) {
+    return ShipmentAddress(
+      id: id ?? this.id,
+      recipientName: recipientName ?? this.recipientName,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      province: province ?? this.province,
+      city: city ?? this.city,
+      district: district ?? this.district,
+      streetAddress: streetAddress ?? this.streetAddress,
+      deliveryNotes: deliveryNotes ?? this.deliveryNotes,
+      label: label ?? this.label,
+      isDefault: isDefault ?? this.isDefault,
+    );
   }
 }

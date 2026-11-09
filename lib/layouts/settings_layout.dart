@@ -8,6 +8,7 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/language_page.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+import 'package:layatanahi_mobile/services/system_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
 /// Full-screen Settings layout (without bottom navigation bar).
@@ -143,6 +144,21 @@ class _SettingsLayoutState extends State<SettingsLayout> {
                     Navigator.of(context).push(
                       RtlSlideRoute(page: const LanguagePage()),
                     );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Notification Settings Tile (Directs to Android System Notification Settings)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AppMenuTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: l10n?.notifications ?? 'Notifications',
+                  subtitle: l10n?.notificationSettingsSubtitle ?? 'Alerts, sound, vibration & banners',
+                  brandColor: brandColor,
+                  onTap: () {
+                    SystemNotificationService.instance.openSystemNotificationSettings();
                   },
                 ),
               ),

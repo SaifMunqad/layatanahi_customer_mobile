@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_card.dart';
+import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
@@ -130,33 +131,30 @@ class _NotificationLayoutState extends State<NotificationLayout> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        title: Text(
-          l10n?.notifications ?? 'Notifications',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          if (unreadCount > 0)
-            TextButton.icon(
-              onPressed: _markAllAsRead,
-              icon: Icon(Icons.done_all_rounded, size: 18, color: widget.brandColor),
-              label: Text(
-                l10n?.markRead ?? 'Mark read',
-                style: TextStyle(
-                  color: widget.brandColor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          const SizedBox(width: 8),
-        ],
-      ),
       body: SafeArea(
         child: Column(
           children: [
+            // Page Header with Title and Action Buttons (Mark read and Settings)
+            AppPageHeader(
+              title: l10n?.notifications ?? 'Notifications',
+              brandColor: widget.brandColor,
+              padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 6.0),
+              actions: [
+                if (unreadCount > 0)
+                  TextButton.icon(
+                    onPressed: _markAllAsRead,
+                    icon: Icon(Icons.done_all_rounded, size: 18, color: widget.brandColor),
+                    label: Text(
+                      l10n?.markRead ?? 'Mark read',
+                      style: TextStyle(
+                        color: widget.brandColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
             // Filter Pills
             Padding(
               padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 8.0),
@@ -166,10 +164,12 @@ class _NotificationLayoutState extends State<NotificationLayout> {
                   children: _filters.map((filter) {
                     final isSelected = _selectedFilter == filter;
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
+                      padding: const EdgeInsetsDirectional.only(end: 8.0),
                       child: ChoiceChip(
                         label: Text(_getFilterLabel(filter, l10n)),
                         selected: isSelected,
+                        showCheckmark: false,
+                        shape: const StadiumBorder(),
                         selectedColor: widget.brandColor.withValues(alpha: 0.18),
                         labelStyle: TextStyle(
                           color: isSelected

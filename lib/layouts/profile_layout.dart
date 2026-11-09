@@ -8,8 +8,12 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
 import 'package:layatanahi_mobile/layouts/edit_profile_layout.dart';
+import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
+import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
+import 'package:layatanahi_mobile/layouts/shipment_info_page.dart';
+import 'package:layatanahi_mobile/services/system_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
@@ -228,12 +232,11 @@ class ProfileLayout extends StatelessWidget {
                   title: l10n?.myOrders ?? 'My Orders',
                   subtitle: l10n?.ordersSubtitle ?? 'Track active, completed & cancelled orders',
                   brandColor: brandColor,
-                  onTap: () => showAppInfoDialog(
-                    context,
-                    title: l10n?.myOrders ?? 'My Orders',
-                    message: l10n?.orderHistoryMessage ?? 'Your order history and tracking details will appear here.',
-                    brandColor: brandColor,
-                  ),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      RtlSlideRoute(page: MyOrdersPage(brandColor: brandColor)),
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
@@ -241,12 +244,11 @@ class ProfileLayout extends StatelessWidget {
                   title: l10n?.myPayments ?? 'My Payments',
                   subtitle: l10n?.paymentsSubtitle ?? 'Saved cards, wallet & billing receipts',
                   brandColor: brandColor,
-                  onTap: () => showAppInfoDialog(
-                    context,
-                    title: l10n?.myPayments ?? 'My Payments',
-                    message: l10n?.paymentsMessage ?? 'Saved payment methods, transaction receipts, and cards will be managed here.',
-                    brandColor: brandColor,
-                  ),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      RtlSlideRoute(page: MyPaymentsPage(brandColor: brandColor)),
+                    );
+                  },
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
@@ -254,12 +256,11 @@ class ProfileLayout extends StatelessWidget {
                   title: l10n?.shipmentInfo ?? 'Shipment Info',
                   subtitle: l10n?.shipmentSubtitle ?? 'Delivery addresses & shipping preferences',
                   brandColor: brandColor,
-                  onTap: () => showAppInfoDialog(
-                    context,
-                    title: l10n?.shipmentInfo ?? 'Shipment Info',
-                    message: l10n?.shipmentMessage ?? 'Delivery addresses and shipment tracking preferences will be configured here.',
-                    brandColor: brandColor,
-                  ),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      RtlSlideRoute(page: ShipmentInfoPage(brandColor: brandColor)),
+                    );
+                  },
                 ),
                 const SizedBox(height: 20),
 
@@ -288,12 +289,9 @@ class ProfileLayout extends StatelessWidget {
                   title: l10n?.notifications ?? 'Notifications',
                   subtitle: l10n?.notificationsSubtitle ?? 'Push notifications, alerts, and sounds',
                   brandColor: brandColor,
-                  onTap: () => showAppInfoDialog(
-                    context,
-                    title: l10n?.notifications ?? 'Notifications',
-                    message: l10n?.notificationsMessage ?? 'Notification preferences and alert sounds will be customized here.',
-                    brandColor: brandColor,
-                  ),
+                  onTap: () {
+                    SystemNotificationService.instance.openSystemNotificationSettings();
+                  },
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
