@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 
 /// Navigation item model representing each tab button.
 class NavItem {
@@ -28,14 +30,19 @@ const List<NavItem> defaultNavItems = [
     activeIcon: Icons.explore_rounded,
   ),
   NavItem(
+    label: 'AI',
+    icon: Icons.auto_awesome_outlined,
+    activeIcon: Icons.auto_awesome,
+  ),
+  NavItem(
     label: 'Notification',
     icon: Icons.notifications_none_rounded,
     activeIcon: Icons.notifications_rounded,
   ),
   NavItem(
-    label: 'Profile',
-    icon: Icons.person_outline_rounded,
-    activeIcon: Icons.person_rounded,
+    label: 'Message',
+    icon: Icons.chat_bubble_outline_rounded,
+    activeIcon: Icons.chat_bubble_rounded,
   ),
 ];
 
@@ -127,12 +134,14 @@ class AppNavRail extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onItemSelected;
   final List<NavItem> items;
+  final VoidCallback? onProfileTap;
 
   const AppNavRail({
     super.key,
     required this.currentIndex,
     required this.onItemSelected,
     this.items = defaultNavItems,
+    this.onProfileTap,
     Color? brandColor,
   });
 
@@ -170,95 +179,128 @@ class AppNavRail extends StatelessWidget {
         // Start side safe area ensures cutouts/camera notches in landscape don't overlap
         child: Column(
           children: [
-            const SizedBox(height: 12),
-            // Centered Layatanahi brand mark at the top of the rail
+            const SizedBox(height: 8),
+            // Centered Layatanahi infinity brand mark at the top of the rail
             CircleAvatar(
-              radius: 18,
+              radius: 17,
               backgroundColor: isDark
                   ? Colors.white.withValues(alpha: 0.1)
                   : Colors.black.withValues(alpha: 0.06),
-              child: Icon(Icons.hub_rounded, color: selectedColor, size: 20),
+              child: Icon(Icons.all_inclusive_rounded, color: selectedColor, size: 20),
             ),
-            const Spacer(),
-            // Navigation buttons clustered in the center for comfortable thumb reach
-            ...List.generate(items.length, (index) {
-              final isSelected = index == currentIndex;
-              final item = items[index];
+            const SizedBox(height: 4),
+            // Navigation buttons centered vertically with overflow protection
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(items.length, (index) {
+                      final isSelected = index == currentIndex;
+                      final item = items[index];
 
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),
-                child: Tooltip(
-                  message: item.label,
-                  waitDuration: const Duration(milliseconds: 100),
-                  showDuration: const Duration(seconds: 2),
-                  margin: EdgeInsets.zero,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF2C394A) : const Color(0xFF1B232D),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.2),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  textStyle: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  // Positions the hover tooltip snugly and relatively on the END side of the button
-                  positionDelegate: (tooltipContext) {
-                    final isRtl = Directionality.of(context) == TextDirection.rtl;
-                    final target = tooltipContext.target;
-                    final targetSize = tooltipContext.targetSize;
-                    final tooltipSize = tooltipContext.tooltipSize;
-                    final overlaySize = tooltipContext.overlaySize;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 10.0),
+                        child: Tooltip(
+                          message: item.label,
+                          waitDuration: const Duration(milliseconds: 100),
+                          showDuration: const Duration(seconds: 2),
+                          margin: EdgeInsets.zero,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF2C394A) : const Color(0xFF1B232D),
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.2),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          textStyle: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          // Positions the hover tooltip snugly and relatively on the END side of the button
+                          positionDelegate: (tooltipContext) {
+                            final isRtl = Directionality.of(context) == TextDirection.rtl;
+                            final target = tooltipContext.target;
+                            final targetSize = tooltipContext.targetSize;
+                            final tooltipSize = tooltipContext.tooltipSize;
+                            final overlaySize = tooltipContext.overlaySize;
 
-                    final double x;
-                    if (isRtl) {
-                      // In RTL, place immediately to the left of the button (8px gap from button's left edge)
-                      x = (target.dx - (targetSize.width / 2) - tooltipSize.width - 8.0)
-                          .clamp(4.0, overlaySize.width - tooltipSize.width - 4.0);
-                    } else {
-                      // In LTR, place immediately to the right of the button (8px gap from button's right edge)
-                      x = (target.dx + (targetSize.width / 2) + 8.0)
-                          .clamp(4.0, overlaySize.width - tooltipSize.width - 4.0);
-                    }
+                            final double x;
+                            if (isRtl) {
+                              // In RTL, place immediately to the left of the button (8px gap from button's left edge)
+                              x = (target.dx - (targetSize.width / 2) - tooltipSize.width - 8.0)
+                                  .clamp(4.0, overlaySize.width - tooltipSize.width - 4.0);
+                            } else {
+                              // In LTR, place immediately to the right of the button (8px gap from button's right edge)
+                              x = (target.dx + (targetSize.width / 2) + 8.0)
+                                  .clamp(4.0, overlaySize.width - tooltipSize.width - 4.0);
+                            }
 
-                    // Vertically center directly relative to the navigation button
-                    final double y = (target.dy - (tooltipSize.height / 2))
-                        .clamp(4.0, overlaySize.height - tooltipSize.height - 4.0);
+                            // Vertically center directly relative to the navigation button
+                            final double y = (target.dy - (tooltipSize.height / 2))
+                                .clamp(4.0, overlaySize.height - tooltipSize.height - 4.0);
 
-                    return Offset(x, y);
-                  },
-                  child: InkWell(
-                    onTap: () => onItemSelected(index),
-                    borderRadius: BorderRadius.circular(16),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeInOut,
-                      width: 52,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: isSelected ? selectedBg : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        isSelected ? item.activeIcon : item.icon,
-                        color: isSelected ? selectedColor : unselectedColor,
-                        size: 24,
-                      ),
-                    ),
+                            return Offset(x, y);
+                          },
+                          child: InkWell(
+                            onTap: () => onItemSelected(index),
+                            borderRadius: BorderRadius.circular(16),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeInOut,
+                              width: 50,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: isSelected ? selectedBg : Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              alignment: Alignment.center,
+                              child: Icon(
+                                isSelected ? item.activeIcon : item.icon,
+                                color: isSelected ? selectedColor : unselectedColor,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
                   ),
                 ),
-              );
-            }),
-            const Spacer(),
-            const SizedBox(height: 12),
+              ),
+            ),
+            const SizedBox(height: 4),
+            // In landscape mode, profile avatar is placed on the navigation bar
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Tooltip(
+                message: 'Profile',
+                child: InkWell(
+                  onTap: onProfileTap,
+                  borderRadius: BorderRadius.circular(20),
+                  child: ListenableBuilder(
+                    listenable: AppController.instance,
+                    builder: (context, _) {
+                      final isGuest = AppController.instance.isGuest;
+                      final user = AppController.instance.userProfile;
+                      return UserAvatar(
+                        imageBytes: !isGuest ? user.avatarBytes : null,
+                        name: !isGuest ? user.fullName : null,
+                        radius: 17,
+                        brandColor: Colors.cyan,
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
