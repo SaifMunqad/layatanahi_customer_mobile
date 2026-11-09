@@ -1,0 +1,228 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:layatanahi_mobile/components/category_card.dart';
+import 'package:layatanahi_mobile/layouts/category_products_page.dart';
+import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
+import 'package:layatanahi_mobile/widgets/product_card.dart';
+
+class _MockHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    return _MockHttpClient();
+  }
+}
+
+class _MockHttpClient extends Fake implements HttpClient {
+  @override
+  bool autoUncompress = false;
+
+  @override
+  Duration? connectionTimeout;
+
+  @override
+  Duration idleTimeout = const Duration(seconds: 15);
+
+  @override
+  int? maxConnectionsPerHost;
+
+  @override
+  String? userAgent;
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async => _MockHttpClientRequest();
+}
+
+class _MockHttpClientRequest extends Fake implements HttpClientRequest {
+  @override
+  final HttpHeaders headers = _MockHttpHeaders();
+
+  @override
+  Future<HttpClientResponse> close() async => _MockHttpClientResponse();
+}
+
+class _MockHttpHeaders extends Fake implements HttpHeaders {
+  @override
+  void add(String name, Object value, {bool preserveHeaderCase = false}) {}
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+}
+
+class _MockHttpClientResponse extends Fake implements HttpClientResponse {
+  static final _kTransparentImage = <int>[
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49,
+    0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06,
+    0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44,
+    0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D,
+    0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42,
+    0x60, 0x82,
+  ];
+
+  @override
+  int get statusCode => 200;
+  @override
+  int get contentLength => _kTransparentImage.length;
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+  @override
+  StreamSubscription<List<int>> listen(void Function(List<int> event)? onData,
+      {Function? onError, void Function()? onDone, bool? cancelOnError}) {
+    return Stream<List<int>>.value(_kTransparentImage).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+}
+
+void main() {
+  setUpAll(() {
+    HttpOverrides.global = _MockHttpOverrides();
+  });
+
+  group('CategoryCard & CategoryProductsPage Tests', () {
+    testWidgets('CategoryCard renders in 4:3 portrait shape with no icon', (tester) async {
+      bool tapped = false;
+      const testCategory = CategoryItem(
+        id: 'cat_test',
+        title: 'Electronics',
+        count: '1,240 items',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 300,
+                child: CategoryCard(
+                  category: testCategory,
+                  onTap: () => tapped = true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify category title and count
+      expect(find.text('Electronics'), findsOneWidget);
+      expect(find.text('1,240 items'), findsOneWidget);
+
+      // Verify NO Icon widget inside CategoryCard
+      expect(find.descendant(of: find.byType(CategoryCard), matching: find.byType(Icon)), findsNothing);
+
+      // Verify aspect ratio is 3 / 4 (4:3 portrait)
+      final aspectRatioFinder = find.descendant(
+        of: find.byType(CategoryCard),
+        matching: find.byType(AspectRatio),
+      );
+      expect(aspectRatioFinder, findsOneWidget);
+      final AspectRatio aspectRatioWidget = tester.widget(aspectRatioFinder);
+      expect(aspectRatioWidget.aspectRatio, closeTo(3 / 4, 0.001));
+
+      // Verify tap callback
+      await tester.tap(find.byType(CategoryCard));
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('CategoryProductsPage filters products strictly to the category', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const testCategory = CategoryItem(
+        id: 'cat_electronics',
+        title: 'Electronics',
+        count: '1,240 items',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: CategoryProductsPage(category: testCategory),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Category title in app bar
+      expect(find.text('Electronics'), findsWidgets);
+
+      // Electronics product should be present
+      expect(find.text('Sony WH-1000XM5 Wireless Headphones'), findsOneWidget);
+
+      // Fashion product should NOT be in Electronics category
+      expect(find.text('Nike Air Zoom Pegasus 40 Running Shoes'), findsNothing);
+    });
+  });
+
+  group('ProductDetailPage Tests', () {
+    final testProduct = Product.sampleProducts.first; // Sony WH-1000XM5
+
+    testWidgets('ProductDetailPage renders all required sections in order', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductDetailPage(product: testProduct),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Title & Seller details (Product title in AppBar AND in details card)
+      expect(find.text('Sony Official Store'), findsOneWidget);
+      expect(find.text('Sony WH-1000XM5 Wireless Headphones'), findsNWidgets(2));
+
+      // 2. PriceTag with Price + AFN
+      expect(find.text('24,500'), findsWidgets);
+      expect(find.text('AFN'), findsWidgets);
+
+      // 3. Specifications & Attributes section
+      expect(find.text('Specifications & Attributes'), findsOneWidget);
+      expect(find.text('WH-1000XM5'), findsWidgets);
+      expect(find.text('Matte Black'), findsWidgets);
+
+      // 4. Customer Reviews section
+      expect(find.text('Customer Reviews'), findsOneWidget);
+      expect(find.text('Ahmad Wali Rahimi'), findsOneWidget);
+
+      // 5. Sticky Bottom Action Bar with Add to Cart
+      expect(find.text('Total Price'), findsOneWidget);
+      expect(find.text('Add to Cart'), findsOneWidget);
+    });
+
+    testWidgets('ProductCard tap opens ProductDetailPage', (tester) async {
+      bool opened = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 250,
+              height: 400,
+              child: ProductCard(
+                product: testProduct,
+                onViewProduct: () => opened = true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tap anywhere on the card
+      await tester.tap(find.text('Sony WH-1000XM5 Wireless Headphones'));
+      expect(opened, isTrue);
+    });
+  });
+}
