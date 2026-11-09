@@ -21,12 +21,20 @@ class SellerAvatar extends StatelessWidget {
   /// Brand accent color. Defaults to [Colors.cyan].
   final Color brandColor;
 
+  /// Whether to render as a rounded square instead of a circle.
+  final bool isSquare;
+
+  /// Custom border radius when [isSquare] is true.
+  final BorderRadius? borderRadius;
+
   const SellerAvatar({
     super.key,
     this.imageUrl,
     required this.sellerBusiness,
     this.radius = 12.0,
     this.brandColor = Colors.cyan,
+    this.isSquare = false,
+    this.borderRadius,
   });
 
   @override
@@ -36,20 +44,43 @@ class SellerAvatar extends StatelessWidget {
         ? sellerBusiness.trim()[0].toUpperCase()
         : 'S';
 
+    final textWidget = !hasImage
+        ? Text(
+            initialLetter,
+            style: TextStyle(
+              fontSize: (radius * 0.85).clamp(8.0, 20.0),
+              fontWeight: FontWeight.bold,
+              color: brandColor,
+            ),
+          )
+        : null;
+
+    if (isSquare) {
+      final size = radius * 2;
+      final effectiveRadius = borderRadius ?? BorderRadius.circular(radius * 0.4);
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: brandColor.withValues(alpha: 0.15),
+          borderRadius: effectiveRadius,
+          image: hasImage
+              ? DecorationImage(
+                  image: NetworkImage(imageUrl!.trim()),
+                  fit: BoxFit.cover,
+                )
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: textWidget,
+      );
+    }
+
     return CircleAvatar(
       radius: radius,
       backgroundColor: brandColor.withValues(alpha: 0.15),
       backgroundImage: hasImage ? NetworkImage(imageUrl!.trim()) : null,
-      child: !hasImage
-          ? Text(
-              initialLetter,
-              style: TextStyle(
-                fontSize: (radius * 0.85).clamp(8.0, 20.0),
-                fontWeight: FontWeight.bold,
-                color: brandColor,
-              ),
-            )
-          : null,
+      child: textWidget,
     );
   }
 }

@@ -11,6 +11,9 @@ class AppResponsive {
   /// Standard max content width for large screens.
   static const double defaultMaxContentWidth = 1200.0;
 
+  /// Standard max header width, longer than page data max content width (1320px).
+  static const double defaultMaxHeaderWidth = 1320.0;
+
   /// Checks if the device is currently in landscape orientation.
   static bool isLandscape(BuildContext context) {
     return MediaQuery.of(context).orientation == Orientation.landscape;
