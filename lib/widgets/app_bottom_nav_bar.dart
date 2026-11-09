@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
 
 /// Navigation item model representing each tab button.
 class NavItem {
@@ -43,20 +44,23 @@ const List<NavItem> defaultNavItems = [
 /// Features:
 /// - Fixed-width slots: each button occupies an equal fraction ([Expanded]) so
 ///   adjacent buttons never shift or drift horizontally when the active tab changes.
-/// - Selected state styling: cyan brand color is removed; uses filled active icon,
-///   filled theme-based color (white in dark mode, black/dark slate in light mode),
-///   subtle neutral background pill, and displays the label name.
+/// - Adaptive active label: on mobile views, only icons are displayed to maximize space
+///   and prevent overflow; on tablet portrait mode, the active tab label name is shown.
+/// - Selected state styling: filled active icon, filled theme-based color
+///   (white in dark mode, black/dark slate in light mode), and subtle neutral background pill.
 /// - Unselected state: muted outline icon without text.
 class AppBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onItemSelected;
   final List<NavItem> items;
+  final bool? showActiveLabel;
 
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onItemSelected,
     this.items = defaultNavItems,
+    this.showActiveLabel,
     Color? brandColor,
   });
 
@@ -64,6 +68,8 @@ class AppBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final isTablet = AppResponsive.isTablet(context);
+    final shouldShowLabel = showActiveLabel ?? isTablet;
 
     return Container(
       decoration: BoxDecoration(
@@ -84,8 +90,8 @@ class AppBottomNavBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+        child: SizedBox(
+          height: 60,
           child: Row(
             children: List.generate(items.length, (index) {
               final isSelected = index == currentIndex;
@@ -94,9 +100,11 @@ class AppBottomNavBar extends StatelessWidget {
               // Equal width allocated for each navigation button so they stay locked in fixed positions
               return Expanded(
                 child: Center(
+                  heightFactor: 1.0,
                   child: _NavButton(
                     item: item,
                     isSelected: isSelected,
+                    showLabel: shouldShowLabel,
                     onTap: () => onItemSelected(index),
                   ),
                 ),
@@ -262,11 +270,13 @@ class AppNavRail extends StatelessWidget {
 class _NavButton extends StatelessWidget {
   final NavItem item;
   final bool isSelected;
+  final bool showLabel;
   final VoidCallback onTap;
 
   const _NavButton({
     required this.item,
     required this.isSelected,
+    this.showLabel = false,
     required this.onTap,
   });
 
@@ -279,47 +289,56 @@ class _NavButton extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.12)
         : Colors.black.withValues(alpha: 0.08);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? selectedBg : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isSelected ? item.activeIcon : item.icon,
-              color: isSelected ? selectedColor : unselectedColor,
-              size: 24,
-            ),
-            AnimatedCrossFade(
-              firstChild: Padding(
-                padding: const EdgeInsetsDirectional.only(start: 6.0),
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selectedColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
+    final showText = isSelected && showLabel;
+
+    return Tooltip(
+      message: item.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          padding: EdgeInsets.symmetric(
+            horizontal: showText ? 14 : 12,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected ? selectedBg : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isSelected ? item.activeIcon : item.icon,
+                color: isSelected ? selectedColor : unselectedColor,
+                size: 24,
               ),
-              secondChild: const SizedBox.shrink(),
-              crossFadeState: isSelected
-                  ? CrossFadeState.showFirst
-                  : CrossFadeState.showSecond,
-              duration: const Duration(milliseconds: 180),
-            ),
-          ],
+              if (showLabel)
+                AnimatedCrossFade(
+                  firstChild: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 6.0),
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selectedColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  secondChild: const SizedBox.shrink(),
+                  crossFadeState: isSelected
+                      ? CrossFadeState.showFirst
+                      : CrossFadeState.showSecond,
+                  duration: const Duration(milliseconds: 180),
+                ),
+            ],
+          ),
         ),
       ),
     );

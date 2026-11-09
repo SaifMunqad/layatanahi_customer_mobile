@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_card.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
+import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Independent Notification Page Layout.
@@ -77,13 +80,14 @@ class _NotificationLayoutState extends State<NotificationLayout> {
   }
 
   void _markAllAsRead() {
+    final l10n = AppLocalizations.of(context);
     setState(() {
       for (var i = 0; i < _notifications.length; i++) {
         _notifications[i] = _notifications[i].copyWith(isRead: true);
       }
     });
 
-    AppToast.success('All notifications marked as read');
+    AppToast.success(l10n?.allNotificationsMarkedRead ?? 'All notifications marked as read');
   }
 
   void _toggleRead(String id) {
@@ -97,8 +101,24 @@ class _NotificationLayoutState extends State<NotificationLayout> {
     });
   }
 
+  String _getFilterLabel(String filter, AppLocalizations? l10n) {
+    switch (filter) {
+      case 'All':
+        return l10n?.filterAll ?? 'All';
+      case 'Orders':
+        return l10n?.filterOrders ?? 'Orders';
+      case 'Promos':
+        return l10n?.filterPromos ?? 'Promos';
+      case 'Security':
+        return l10n?.filterSecurity ?? 'Security';
+      default:
+        return filter;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filtered = _selectedFilter == 'All'
@@ -106,18 +126,16 @@ class _NotificationLayoutState extends State<NotificationLayout> {
         : _notifications.where((n) => n.category == _selectedFilter).toList();
 
     final unreadCount = _notifications.where((n) => !n.isRead).length;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
-    final hPadding = (isLandscape && screenWidth > 1200) ? (screenWidth - 1200) / 2 : 16.0;
+    final hPadding = AppResponsive.horizontalPadding(context, defaultPadding: 16.0);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
-        title: const Text(
-          'Notifications',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n?.notifications ?? 'Notifications',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           if (unreadCount > 0)
@@ -125,7 +143,7 @@ class _NotificationLayoutState extends State<NotificationLayout> {
               onPressed: _markAllAsRead,
               icon: Icon(Icons.done_all_rounded, size: 18, color: widget.brandColor),
               label: Text(
-                'Mark read',
+                l10n?.markRead ?? 'Mark read',
                 style: TextStyle(
                   color: widget.brandColor,
                   fontWeight: FontWeight.w600,
@@ -150,7 +168,7 @@ class _NotificationLayoutState extends State<NotificationLayout> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8.0),
                       child: ChoiceChip(
-                        label: Text(filter),
+                        label: Text(_getFilterLabel(filter, l10n)),
                         selected: isSelected,
                         selectedColor: widget.brandColor.withValues(alpha: 0.18),
                         labelStyle: TextStyle(
@@ -190,7 +208,8 @@ class _NotificationLayoutState extends State<NotificationLayout> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'No notifications in $_selectedFilter',
+                            l10n?.noNotificationsInFilter(_getFilterLabel(_selectedFilter, l10n)) ??
+                                'No notifications in $_selectedFilter',
                             style: TextStyle(
                               color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
                               fontSize: 15,
@@ -200,7 +219,7 @@ class _NotificationLayoutState extends State<NotificationLayout> {
                       ),
                     )
                   : ListView.separated(
-                      padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 8.0),
+                      padding: EdgeInsets.fromLTRB(hPadding, 8.0, hPadding, 100.0),
                       itemCount: filtered.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
@@ -276,29 +295,25 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: item.isRead
-          ? (isDark ? const Color(0xFF1B232D) : Colors.white)
-          : (isDark
-              ? brandColor.withValues(alpha: 0.12)
-              : brandColor.withValues(alpha: 0.06)),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: item.isRead
-              ? (isDark ? const Color(0xFF2C394A) : Colors.grey.shade200)
-              : brandColor.withValues(alpha: 0.4),
-          width: item.isRead ? 1.0 : 1.5,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    final cardBg = item.isRead
+        ? (isDark ? const Color(0xFF1B232D) : Colors.white)
+        : (isDark
+            ? brandColor.withValues(alpha: 0.12)
+            : brandColor.withValues(alpha: 0.06));
+
+    final cardBorder = item.isRead
+        ? (isDark ? const Color(0xFF2C394A) : Colors.grey.shade200)
+        : brandColor.withValues(alpha: 0.4);
+
+    return AppCard(
+      color: cardBg,
+      borderColor: cardBorder,
+      borderWidth: item.isRead ? 1.0 : 1.5,
+      padding: const EdgeInsets.all(14.0),
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
               CircleAvatar(
                 radius: 20,
                 backgroundColor: item.isRead
@@ -365,8 +380,6 @@ class _NotificationCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
     );
   }
 }

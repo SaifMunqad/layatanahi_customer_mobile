@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 
 /// Interactive Image Crop View.
 ///
@@ -101,6 +102,7 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -110,21 +112,22 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
         foregroundColor: Colors.white,
         leading: IconButton(
           icon: const Icon(Icons.close),
+          tooltip: l10n?.close ?? 'Close',
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Crop Profile Photo',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n?.cropAndRotatePhoto ?? 'Crop Profile Photo',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.rotate_right_rounded),
-            tooltip: 'Rotate',
+            tooltip: l10n?.rotate ?? 'Rotate',
             onPressed: _rotateClockwise,
           ),
           IconButton(
             icon: const Icon(Icons.zoom_out_map_rounded),
-            tooltip: 'Reset',
+            tooltip: l10n?.reset ?? 'Reset',
             onPressed: _resetZoom,
           ),
         ],
@@ -190,7 +193,10 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
                       children: [
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+                          child: Text(
+                            l10n?.cancel ?? 'Cancel',
+                            style: const TextStyle(color: Colors.white70),
+                          ),
                         ),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
@@ -203,9 +209,9 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
                           ),
                           onPressed: _cropAndSave,
                           icon: const Icon(Icons.check),
-                          label: const Text(
-                            'Crop & Save',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          label: Text(
+                            l10n?.done ?? 'Crop & Save',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],

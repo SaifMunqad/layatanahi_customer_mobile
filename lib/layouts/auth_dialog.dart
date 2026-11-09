@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
@@ -125,24 +126,28 @@ class _AuthDialogState extends State<AuthDialog> {
   }
 
   void _handlePasskeyLogin() {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.key_rounded, color: brandColor, size: 28),
-            SizedBox(width: 10),
-            Text('Sign In with Passkey'),
+            const Icon(Icons.key_rounded, color: brandColor, size: 28),
+            const SizedBox(width: 10),
+            Text(l10n?.signInWithPasskey ?? 'Sign In with Passkey'),
           ],
         ),
-        content: const Column(
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Verifying your biometric credential (Fingerprint / Face ID)...'),
-            SizedBox(height: 20),
-            Center(
+            Text(
+              l10n?.passkeyDialogMessage ??
+                  'Verifying your biometric credential (Fingerprint / Face ID)...',
+            ),
+            const SizedBox(height: 20),
+            const Center(
               child: CircleAvatar(
                 radius: 36,
                 backgroundColor: Color(0x2600BCD4),
@@ -154,7 +159,7 @@ class _AuthDialogState extends State<AuthDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n?.cancel ?? 'Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -166,7 +171,7 @@ class _AuthDialogState extends State<AuthDialog> {
               Navigator.of(ctx).pop();
               _handleSocialLogin('Passkey');
             },
-            child: const Text('Verify & Continue'),
+            child: Text(l10n?.verifyAndContinue ?? 'Verify & Continue'),
           ),
         ],
       ),
@@ -175,6 +180,7 @@ class _AuthDialogState extends State<AuthDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
@@ -182,11 +188,13 @@ class _AuthDialogState extends State<AuthDialog> {
       appBar: AppBar(
         leading: IconButton(
           icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: l10n?.back ?? 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          _isRegister ? 'Create Account' : 'Sign In',
+          _isRegister
+              ? (l10n?.createAccountTitle ?? 'Create Account')
+              : (l10n?.signInTitle ?? 'Sign In'),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
@@ -208,7 +216,9 @@ class _AuthDialogState extends State<AuthDialog> {
                 const SizedBox(height: 12),
                 Center(
                   child: Text(
-                    _isRegister ? 'Join Layatanahi' : 'Welcome to Layatanahi',
+                    _isRegister
+                        ? (l10n?.joinLayatanahi ?? 'Join Layatanahi')
+                        : (l10n?.welcomeToLayatanahi ?? 'Welcome to Layatanahi'),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: brandColor,
@@ -219,8 +229,10 @@ class _AuthDialogState extends State<AuthDialog> {
                 Center(
                   child: Text(
                     _isRegister
-                        ? 'Sign up to edit your profile and customize your settings'
-                        : 'Sign in to access your profile and custom preferences',
+                        ? (l10n?.registerSubtitle ??
+                            'Fill in the details below to register a new account')
+                        : (l10n?.signInSubtitle ??
+                            'Sign in with your email and password to access your account'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
                   ),
@@ -229,15 +241,15 @@ class _AuthDialogState extends State<AuthDialog> {
 
                 // Toggle between Sign In & Register using AppSegmentedTabs
                 AppSegmentedTabs<bool>(
-                  items: const [
+                  items: [
                     SegmentItem(
                       value: false,
-                      label: 'Sign In',
+                      label: l10n?.signInTitle ?? 'Sign In',
                       icon: Icons.login_rounded,
                     ),
                     SegmentItem(
                       value: true,
-                      label: 'Register',
+                      label: l10n?.signUp ?? 'Register',
                       icon: Icons.person_add_rounded,
                     ),
                   ],
@@ -259,13 +271,13 @@ class _AuthDialogState extends State<AuthDialog> {
                         child: TextFormField(
                           controller: _firstNameController,
                           decoration: InputDecoration(
-                            labelText: 'First Name',
+                            labelText: l10n?.firstName ?? 'First Name',
                             prefixIcon: const Icon(Icons.person_outline, color: brandColor),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                           ),
                           validator: (val) =>
                               _isRegister && (val == null || val.trim().isEmpty)
-                                  ? 'Enter first name'
+                                  ? (l10n?.reqFirstName ?? 'Please enter first name')
                                   : null,
                         ),
                       ),
@@ -274,13 +286,13 @@ class _AuthDialogState extends State<AuthDialog> {
                         child: TextFormField(
                           controller: _lastNameController,
                           decoration: InputDecoration(
-                            labelText: 'Last Name',
+                            labelText: l10n?.lastName ?? 'Last Name',
                             prefixIcon: const Icon(Icons.badge_outlined, color: brandColor),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                           ),
                           validator: (val) =>
                               _isRegister && (val == null || val.trim().isEmpty)
-                                  ? 'Enter last name'
+                                  ? (l10n?.reqLastName ?? 'Please enter last name')
                                   : null,
                         ),
                       ),
@@ -293,7 +305,7 @@ class _AuthDialogState extends State<AuthDialog> {
                     controller: _usernameController,
                     onChanged: (_) => _isUsernameCustomized = true,
                     decoration: InputDecoration(
-                      labelText: 'Username',
+                      labelText: l10n?.username ?? 'Username',
                       hintText: 'e.g. john_doe',
                       prefixIcon: const Icon(Icons.alternate_email, color: brandColor),
                       suffixIcon: _usernameController.text.isNotEmpty
@@ -310,13 +322,13 @@ class _AuthDialogState extends State<AuthDialog> {
                     ),
                     validator: (val) =>
                         _isRegister && (val == null || val.trim().isEmpty)
-                            ? 'Please enter a username'
+                            ? (l10n?.reqUsername ?? 'Please enter username')
                             : null,
                   ),
                   const SizedBox(height: 14),
 
                   // Email Address
-                  _buildEmailField(),
+                  _buildEmailField(l10n),
                   const SizedBox(height: 14),
 
                   // Phone Number
@@ -324,7 +336,7 @@ class _AuthDialogState extends State<AuthDialog> {
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(
-                      labelText: 'Phone Number',
+                      labelText: l10n?.phone ?? 'Phone Number',
                       prefixIcon: const Icon(Icons.phone_outlined, color: brandColor),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                     ),
@@ -339,17 +351,17 @@ class _AuthDialogState extends State<AuthDialog> {
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(child: _buildPasswordField()),
+                            Expanded(child: _buildPasswordField(l10n)),
                             const SizedBox(width: 12),
-                            Expanded(child: _buildConfirmPasswordField()),
+                            Expanded(child: _buildConfirmPasswordField(l10n)),
                           ],
                         );
                       } else {
                         return Column(
                           children: [
-                            _buildPasswordField(),
+                            _buildPasswordField(l10n),
                             const SizedBox(height: 14),
-                            _buildConfirmPasswordField(),
+                            _buildConfirmPasswordField(l10n),
                           ],
                         );
                       }
@@ -359,9 +371,9 @@ class _AuthDialogState extends State<AuthDialog> {
                   // -----------------------------------------------------------
                   // Sign In Fields: Email & Password
                   // -----------------------------------------------------------
-                  _buildEmailField(),
+                  _buildEmailField(l10n),
                   const SizedBox(height: 14),
-                  _buildPasswordField(),
+                  _buildPasswordField(l10n),
                 ],
                 const SizedBox(height: 24),
 
@@ -378,7 +390,9 @@ class _AuthDialogState extends State<AuthDialog> {
                     ),
                     onPressed: _submit,
                     child: Text(
-                      _isRegister ? 'Create Account' : 'Sign In',
+                      _isRegister
+                          ? (l10n?.createAccountTitle ?? 'Create Account')
+                          : (l10n?.signInTitle ?? 'Sign In'),
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -401,12 +415,13 @@ class _AuthDialogState extends State<AuthDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildOrDivider(isDark, _isRegister ? 'or register with' : 'or continue with'),
+                _buildOrDivider(isDark, l10n?.orContinueWith ?? 'or continue with'),
                 if (!_isRegister) ...[
                   const SizedBox(height: 12),
                   _PasskeyButton(
                     isDark: isDark,
                     brandColor: brandColor,
+                    label: l10n?.signInWithPasskey ?? 'Sign In with Passkey',
                     onTap: _handlePasskeyLogin,
                   ),
                 ],
@@ -440,33 +455,33 @@ class _AuthDialogState extends State<AuthDialog> {
     );
   }
 
-  Widget _buildEmailField() {
+  Widget _buildEmailField(AppLocalizations? l10n) {
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
       decoration: InputDecoration(
-        labelText: 'Email Address',
+        labelText: l10n?.email ?? 'Email Address',
         prefixIcon: const Icon(Icons.email_outlined, color: brandColor),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       ),
       validator: (val) {
         if (val == null || val.trim().isEmpty) {
-          return 'Please enter your email';
+          return l10n?.reqEmail ?? 'Please enter email';
         }
         if (!val.contains('@')) {
-          return 'Please enter a valid email';
+          return l10n?.reqValidEmail ?? 'Please enter valid email';
         }
         return null;
       },
     );
   }
 
-  Widget _buildPasswordField() {
+  Widget _buildPasswordField(AppLocalizations? l10n) {
     return TextFormField(
       controller: _passwordController,
       obscureText: _obscurePassword,
       decoration: InputDecoration(
-        labelText: 'Password',
+        labelText: l10n?.password ?? 'Password',
         prefixIcon: const Icon(Icons.lock_outline_rounded, color: brandColor),
         suffixIcon: IconButton(
           icon: Icon(
@@ -479,16 +494,18 @@ class _AuthDialogState extends State<AuthDialog> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       ),
       validator: (val) =>
-          val == null || val.length < 6 ? 'Password must be at least 6 characters' : null,
+          val == null || val.length < 6
+              ? (l10n?.reqPasswordLength ?? 'Password must be at least 6 characters')
+              : null,
     );
   }
 
-  Widget _buildConfirmPasswordField() {
+  Widget _buildConfirmPasswordField(AppLocalizations? l10n) {
     return TextFormField(
       controller: _confirmPasswordController,
       obscureText: _obscureConfirmPassword,
       decoration: InputDecoration(
-        labelText: 'Confirm Password',
+        labelText: l10n?.confirmPassword ?? 'Confirm Password',
         prefixIcon: const Icon(Icons.lock_reset_rounded, color: brandColor),
         suffixIcon: IconButton(
           icon: Icon(
@@ -503,10 +520,10 @@ class _AuthDialogState extends State<AuthDialog> {
       validator: (val) {
         if (!_isRegister) return null;
         if (val == null || val.isEmpty) {
-          return 'Please confirm your password';
+          return l10n?.reqConfirmPassword ?? 'Please confirm password';
         }
         if (val != _passwordController.text) {
-          return 'Passwords do not match';
+          return l10n?.reqPasswordMatch ?? 'Passwords do not match';
         }
         return null;
       },
@@ -541,11 +558,13 @@ class _AuthDialogState extends State<AuthDialog> {
 class _PasskeyButton extends StatelessWidget {
   final bool isDark;
   final Color brandColor;
+  final String? label;
   final VoidCallback onTap;
 
   const _PasskeyButton({
     required this.isDark,
     required this.brandColor,
+    this.label,
     required this.onTap,
   });
 
@@ -576,15 +595,15 @@ class _PasskeyButton extends StatelessWidget {
                 child: Icon(Icons.key_rounded, color: brandColor, size: 20),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Sign In with Passkey',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      label ?? 'Sign In with Passkey',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
-                    Text(
+                    const Text(
                       'Fast & secure with biometric or screen lock',
                       style: TextStyle(fontSize: 11, color: Colors.grey),
                     ),

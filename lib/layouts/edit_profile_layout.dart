@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/image_cropper_dialog.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
@@ -89,6 +90,7 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
   }
 
   Future<void> _pickOrCropPhoto() async {
+    final l10n = AppLocalizations.of(context);
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -102,11 +104,11 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8.0),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
                   child: Text(
-                    'Profile Photo Options',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    l10n?.profilePhotoOptions ?? 'Profile Photo Options',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -115,8 +117,11 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                     backgroundColor: Color(0x2600BCD4),
                     child: Icon(Icons.crop_rotate_rounded, color: brandColor),
                   ),
-                  title: const Text('Choose Photo & Open Crop View'),
-                  subtitle: const Text('Pan, zoom, and crop non-square photo into square'),
+                  title: Text(l10n?.choosePhotoAndCrop ?? 'Choose Photo & Open Crop View'),
+                  subtitle: Text(
+                    l10n?.choosePhotoAndCropSubtitle ??
+                        'Pan, zoom, and crop non-square photo into square',
+                  ),
                   onTap: () async {
                     Navigator.of(ctx).pop();
                     final rawBytes = await _generateNonSquareSampleImage();
@@ -141,7 +146,7 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                     backgroundColor: Color(0x2600BCD4),
                     child: Icon(Icons.palette_outlined, color: brandColor),
                   ),
-                  title: const Text('Use Default Cyan Avatar'),
+                  title: Text(l10n?.usePresetAvatar ?? 'Use Preset Avatar'),
                   onTap: () {
                     Navigator.of(ctx).pop();
                     setState(() {
@@ -159,6 +164,7 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
   }
 
   void _saveProfile() {
+    final l10n = AppLocalizations.of(context);
     if (_formKey.currentState?.validate() ?? false) {
       final updated = UserProfile(
         firstName: _firstNameController.text.trim(),
@@ -172,31 +178,32 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
       AppController.instance.updateUserProfile(updated);
       Navigator.of(context).pop();
 
-      AppToast.success('Profile updated successfully!');
+      AppToast.success(l10n?.profileUpdatedSuccess ?? 'Profile updated successfully!');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
-          tooltip: 'Back',
+          tooltip: l10n?.back ?? 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Edit Profile',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n?.editProfile ?? 'Edit Profile',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           TextButton(
             onPressed: _saveProfile,
-            child: const Text(
-              'Save',
-              style: TextStyle(
+            child: Text(
+              l10n?.save ?? 'Save',
+              style: const TextStyle(
                 color: brandColor,
                 fontWeight: FontWeight.bold,
                 fontSize: 16,
@@ -262,9 +269,9 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                 TextButton.icon(
                   onPressed: _pickOrCropPhoto,
                   icon: const Icon(Icons.crop, size: 16, color: brandColor),
-                  label: const Text(
-                    'Change & Crop Photo',
-                    style: TextStyle(color: brandColor, fontWeight: FontWeight.bold),
+                  label: Text(
+                    l10n?.changeAndCropPhoto ?? 'Change & Crop Photo',
+                    style: const TextStyle(color: brandColor, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -272,31 +279,37 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                 // Form Fields
                 _buildTextField(
                   controller: _firstNameController,
-                  label: 'First Name',
+                  label: l10n?.firstName ?? 'First Name',
                   icon: Icons.person_outline_rounded,
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Please enter first name' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? (l10n?.reqFirstName ?? 'Please enter first name')
+                      : null,
                 ),
                 const SizedBox(height: 16),
 
                 _buildTextField(
                   controller: _lastNameController,
-                  label: 'Last Name',
+                  label: l10n?.lastName ?? 'Last Name',
                   icon: Icons.badge_outlined,
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Please enter last name' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? (l10n?.reqLastName ?? 'Please enter last name')
+                      : null,
                 ),
                 const SizedBox(height: 16),
 
                 _buildTextField(
                   controller: _usernameController,
-                  label: 'Username',
+                  label: l10n?.username ?? 'Username',
                   icon: Icons.alternate_email_rounded,
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Please enter username' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? (l10n?.reqUsername ?? 'Please enter username')
+                      : null,
                 ),
                 const SizedBox(height: 16),
 
                 _buildTextField(
                   controller: _phoneController,
-                  label: 'Phone Number',
+                  label: l10n?.phone ?? 'Phone Number',
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
                 ),
@@ -304,12 +317,16 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
 
                 _buildTextField(
                   controller: _emailController,
-                  label: 'Email Address',
+                  label: l10n?.email ?? 'Email Address',
                   icon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Please enter email';
-                    if (!v.contains('@')) return 'Please enter valid email';
+                    if (v == null || v.trim().isEmpty) {
+                      return l10n?.reqEmail ?? 'Please enter email';
+                    }
+                    if (!v.contains('@')) {
+                      return l10n?.reqValidEmail ?? 'Please enter valid email';
+                    }
                     return null;
                   },
                 ),
@@ -327,9 +344,9 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                       elevation: 2,
                     ),
                     onPressed: _saveProfile,
-                    child: const Text(
-                      'Save Changes',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    child: Text(
+                      l10n?.saveChanges ?? 'Save Changes',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),

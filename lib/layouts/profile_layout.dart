@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_avatar.dart';
+import 'package:layatanahi_mobile/components/app_dialogs.dart';
+import 'package:layatanahi_mobile/components/app_menu_tile.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
+import 'package:layatanahi_mobile/components/section_header.dart';
+import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
 import 'package:layatanahi_mobile/layouts/edit_profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
-import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
@@ -38,48 +43,10 @@ class ProfileLayout extends StatelessWidget {
     }
   }
 
-  void _showPlaceholderDialog(BuildContext context, String title, String description) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Row(
-            children: [
-              Icon(Icons.info_outline, color: brandColor),
-              const SizedBox(width: 10),
-              Text(title),
-            ],
-          ),
-          content: Text(description),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text('OK', style: TextStyle(color: brandColor)),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-          color: brandColor,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return ListenableBuilder(
       listenable: AppController.instance,
       builder: (context, _) {
@@ -89,19 +56,16 @@ class ProfileLayout extends StatelessWidget {
         final avatarBytes = user.avatarBytes;
         final cartCount = AppController.instance.cartItemCount;
 
-        final displayName = isGuest ? 'Guest User' : user.fullName;
+        final displayName = isGuest ? (l10n?.guestUser ?? 'Guest User') : user.fullName;
         final displaySubtitle = isGuest
-            ? 'Tap photo to Sign In or Register'
+            ? (l10n?.tapPhotoToSignIn ?? 'Tap photo to Sign In or Register')
             : '@${user.username} • ${user.email}';
-        final screenWidth = MediaQuery.of(context).size.width;
-        final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
-        final hPadding = (isLandscape && screenWidth > 1200) ? (screenWidth - 1200) / 2 : 20.0;
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             child: ListView(
-              padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 16.0),
+              padding: AppResponsive.padding(context, vertical: 16.0, defaultHorizontal: 20.0),
               children: [
                 // Interactive Avatar:
                 // - Guests: taps open Login/Register
@@ -110,22 +74,12 @@ class ProfileLayout extends StatelessWidget {
                   child: Stack(
                     alignment: Alignment.bottomRight,
                     children: [
-                      GestureDetector(
+                      UserAvatar(
+                        imageBytes: !isGuest ? avatarBytes : null,
+                        name: isGuest ? null : displayName,
+                        radius: 52,
+                        brandColor: brandColor,
                         onTap: () => _onAvatarTapped(context),
-                        child: CircleAvatar(
-                          radius: 52,
-                          backgroundColor: brandColor.withValues(alpha: 0.15),
-                          backgroundImage: (!isGuest && avatarBytes != null)
-                              ? MemoryImage(avatarBytes)
-                              : null,
-                          child: (isGuest || avatarBytes == null)
-                              ? Icon(
-                                  isGuest ? Icons.person_outline : Icons.person,
-                                  size: 56,
-                                  color: brandColor,
-                                )
-                              : null,
-                        ),
                       ),
                       Positioned(
                         right: 2,
@@ -191,13 +145,17 @@ class ProfileLayout extends StatelessWidget {
                 // -------------------------------------------------------------
                 // Category 1: Profile Info
                 // -------------------------------------------------------------
-                _buildSectionHeader('Profile Info'),
+                SectionHeader(
+                  title: l10n?.profileInfo ?? 'Profile Info',
+                  isCategoryDivider: true,
+                  brandColor: brandColor,
+                ),
                 AppMenuTile(
                   icon: Icons.person_outline_rounded,
-                  title: 'Profile Info',
+                  title: l10n?.profileInfo ?? 'Profile Info',
                   subtitle: isGuest
-                      ? 'Sign in or register to edit profile'
-                      : 'Name, username, phone, email & photo',
+                      ? (l10n?.profileGuestSubtitle ?? 'Sign in or register to edit profile')
+                      : (l10n?.profileInfoSubtitle ?? 'Name, username, phone, email & photo'),
                   brandColor: brandColor,
                   onTap: () => _onAvatarTapped(context),
                 ),
@@ -206,13 +164,18 @@ class ProfileLayout extends StatelessWidget {
                 // -------------------------------------------------------------
                 // Category 2: Orders, Purchases & Cart
                 // -------------------------------------------------------------
-                _buildSectionHeader('Orders & Purchases'),
+                SectionHeader(
+                  title: l10n?.ordersAndPurchases ?? 'Orders & Purchases',
+                  isCategoryDivider: true,
+                  brandColor: brandColor,
+                ),
                 AppMenuTile(
                   icon: Icons.shopping_cart_outlined,
-                  title: 'My Cart',
+                  title: l10n?.myCart ?? 'My Cart',
                   subtitle: cartCount == 0
-                      ? 'Your cart is empty'
-                      : '$cartCount ${cartCount == 1 ? "item" : "items"} in cart',
+                      ? (l10n?.cartEmpty ?? 'Your cart is empty')
+                      : (l10n?.cartItemsWaiting(cartCount) ??
+                          '$cartCount ${cartCount == 1 ? "item" : "items"} in cart'),
                   brandColor: brandColor,
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -238,37 +201,40 @@ class ProfileLayout extends StatelessWidget {
                 const SizedBox(height: 8),
                 AppMenuTile(
                   icon: Icons.shopping_bag_outlined,
-                  title: 'My Orders',
-                  subtitle: 'Track active, completed & cancelled orders',
+                  title: l10n?.myOrders ?? 'My Orders',
+                  subtitle: l10n?.ordersSubtitle ?? 'Track active, completed & cancelled orders',
                   brandColor: brandColor,
-                  onTap: () => _showPlaceholderDialog(
+                  onTap: () => showAppInfoDialog(
                     context,
-                    'My Orders',
-                    'Your order history and tracking details will appear here.',
+                    title: l10n?.myOrders ?? 'My Orders',
+                    message: l10n?.orderHistoryMessage ?? 'Your order history and tracking details will appear here.',
+                    brandColor: brandColor,
                   ),
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
                   icon: Icons.credit_card_outlined,
-                  title: 'My Payments',
-                  subtitle: 'Saved cards, wallet & billing receipts',
+                  title: l10n?.myPayments ?? 'My Payments',
+                  subtitle: l10n?.paymentsSubtitle ?? 'Saved cards, wallet & billing receipts',
                   brandColor: brandColor,
-                  onTap: () => _showPlaceholderDialog(
+                  onTap: () => showAppInfoDialog(
                     context,
-                    'My Payments',
-                    'Saved payment methods, transaction receipts, and cards will be managed here.',
+                    title: l10n?.myPayments ?? 'My Payments',
+                    message: l10n?.paymentsMessage ?? 'Saved payment methods, transaction receipts, and cards will be managed here.',
+                    brandColor: brandColor,
                   ),
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
                   icon: Icons.local_shipping_outlined,
-                  title: 'Shipment Info',
-                  subtitle: 'Delivery addresses & shipping preferences',
+                  title: l10n?.shipmentInfo ?? 'Shipment Info',
+                  subtitle: l10n?.shipmentSubtitle ?? 'Delivery addresses & shipping preferences',
                   brandColor: brandColor,
-                  onTap: () => _showPlaceholderDialog(
+                  onTap: () => showAppInfoDialog(
                     context,
-                    'Shipment Info',
-                    'Delivery addresses and shipment tracking preferences will be configured here.',
+                    title: l10n?.shipmentInfo ?? 'Shipment Info',
+                    message: l10n?.shipmentMessage ?? 'Delivery addresses and shipment tracking preferences will be configured here.',
+                    brandColor: brandColor,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -276,11 +242,15 @@ class ProfileLayout extends StatelessWidget {
                 // -------------------------------------------------------------
                 // Category 3: General Settings
                 // -------------------------------------------------------------
-                _buildSectionHeader('General Settings'),
+                SectionHeader(
+                  title: l10n?.general ?? 'General Settings',
+                  isCategoryDivider: true,
+                  brandColor: brandColor,
+                ),
                 AppMenuTile(
                   icon: Icons.settings_outlined,
-                  title: 'General Settings',
-                  subtitle: 'Theme, language, security & privacy',
+                  title: l10n?.settings ?? 'General Settings',
+                  subtitle: l10n?.settingsSubtitle ?? 'Theme, language, security & privacy',
                   brandColor: brandColor,
                   onTap: () {
                     Navigator.of(context).push(
@@ -291,32 +261,34 @@ class ProfileLayout extends StatelessWidget {
                 const SizedBox(height: 8),
                 AppMenuTile(
                   icon: Icons.notifications_outlined,
-                  title: 'Notifications',
-                  subtitle: 'Push notifications, alerts, and sounds',
+                  title: l10n?.notifications ?? 'Notifications',
+                  subtitle: l10n?.notificationsSubtitle ?? 'Push notifications, alerts, and sounds',
                   brandColor: brandColor,
-                  onTap: () => _showPlaceholderDialog(
+                  onTap: () => showAppInfoDialog(
                     context,
-                    'Notifications',
-                    'Notification preferences and alert sounds will be customized here.',
+                    title: l10n?.notifications ?? 'Notifications',
+                    message: l10n?.notificationsMessage ?? 'Notification preferences and alert sounds will be customized here.',
+                    brandColor: brandColor,
                   ),
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
                   icon: Icons.help_outline,
-                  title: 'Help & Support',
-                  subtitle: 'FAQs, contact us, and privacy policy',
+                  title: l10n?.supportAndHelp ?? 'Help & Support',
+                  subtitle: l10n?.helpSubtitle ?? 'FAQs, contact us, and privacy policy',
                   brandColor: brandColor,
-                  onTap: () => _showPlaceholderDialog(
+                  onTap: () => showAppInfoDialog(
                     context,
-                    'Help & Support',
-                    'Need assistance? Reach out to support@layatanahi.com for 24/7 help.',
+                    title: l10n?.supportAndHelp ?? 'Help & Support',
+                    message: l10n?.supportDialogMessage ?? 'Need assistance? Reach out to support@layatanahi.com for 24/7 help.',
+                    brandColor: brandColor,
                   ),
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
                   icon: isGuest ? Icons.login_rounded : Icons.logout_rounded,
-                  title: isGuest ? 'Sign In / Register' : 'Switch to Guest Mode',
-                  subtitle: isGuest ? 'Sign in to sync your profile' : 'Simulate guest experience',
+                  title: isGuest ? (l10n?.login ?? 'Sign In / Register') : (l10n?.switchGuestMode ?? 'Switch to Guest Mode'),
+                  subtitle: isGuest ? (l10n?.signInToSync ?? 'Sign in to sync your profile') : (l10n?.simulateGuest ?? 'Simulate guest experience'),
                   brandColor: isGuest ? Colors.green : Colors.grey,
                   onTap: () {
                     if (isGuest) {
@@ -325,11 +297,11 @@ class ProfileLayout extends StatelessWidget {
                       );
                     } else {
                       AppController.instance.setGuest(true);
-                      AppToast.info('Switched to Guest Mode. Tap avatar to sign in!');
+                      AppToast.info(l10n?.switchedToGuestToast ?? 'Switched to Guest Mode. Tap avatar to sign in!');
                     }
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 100),
               ],
             ),
           ),
