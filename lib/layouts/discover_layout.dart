@@ -6,25 +6,27 @@ import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/floating_cart_button.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
+import 'package:layatanahi_mobile/components/variant_search_card.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
-import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/brand_products_page.dart';
 import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
+import 'package:layatanahi_mobile/layouts/variant_details_page.dart';
+import 'package:layatanahi_mobile/models/catalog.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/discover_search_service.dart';
-import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
-import 'package:layatanahi_mobile/widgets/product_card.dart';
 import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
 /// Independent Discover Page Layout with real-time live suggestions and catalog search.
 ///
 /// Features:
 /// - As-You-Type suggestions from `/api/v1/customer/search/suggestions?q={query}` (products, brands, categories)
-/// - Full paginated catalog search from `/api/v1/customer/search?q={query}` with sorting & in-stock filters
+/// - Full paginated variant search from `/api/v1/customer/discover/search?search={query}`
+/// - Distinct variant cards with aggregated AFN pricing and seller counts
+/// - Variant detail screen with every seller/branch offering the variant
 /// - Popular topics interactive filter
-/// - Responsive ProductCard grid with fly-to-cart animations and FloatingCartButton
+/// - Responsive grid, dark/light adaptive styling and pagination
 class DiscoverLayout extends StatefulWidget {
   final Color brandColor;
   final FocusNode? searchFocusNode;
@@ -53,7 +55,7 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
   bool _isLoadingMore = false;
 
   SearchSuggestionsResult? _suggestionsResult;
-  SearchProductsResult? _searchResults;
+  VariantSearchPage? _searchResults;
   String? _errorMessage;
 
   // Search filter & sort state
@@ -155,7 +157,7 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
       }
     });
 
-    final res = await DiscoverSearchService.instance.searchProducts(
+    final res = await DiscoverSearchService.instance.searchVariants(
       query: clean,
       sort: _selectedSort,
       available: _onlyAvailable ? true : null,
@@ -180,7 +182,7 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
     setState(() => _isLoadingMore = true);
 
     final nextPage = _searchResults!.currentPage + 1;
-    final res = await DiscoverSearchService.instance.searchProducts(
+    final res = await DiscoverSearchService.instance.searchVariants(
       query: _activeQuery,
       sort: _selectedSort,
       available: _onlyAvailable ? true : null,
@@ -192,9 +194,9 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
     setState(() {
       _isLoadingMore = false;
       if (res.success) {
-        _searchResults = SearchProductsResult(
+        _searchResults = VariantSearchPage(
           success: true,
-          products: [..._searchResults!.products, ...res.products],
+          items: [..._searchResults!.items, ...res.items],
           currentPage: res.currentPage,
           lastPage: res.lastPage,
           perPage: res.perPage,
@@ -202,6 +204,19 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
         );
       }
     });
+  }
+
+  void _openVariantDetails(VariantSearchResult variant) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VariantDetailsPage(
+          variantId: variant.id,
+          initialResult: variant,
+          brandColor: widget.brandColor,
+        ),
+      ),
+    );
   }
 
   void _clearSearch() {
@@ -638,7 +653,7 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               ),
             ),
           ),
-        ] else if (_searchResults != null && _searchResults!.products.isEmpty) ...[
+        ] else if (_searchResults != null && _searchResults!.items.isEmpty) ...[
           // Empty state
           Center(
             child: Padding(
@@ -665,8 +680,8 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               ),
             ),
           ),
-        ] else if (_searchResults != null && _searchResults!.products.isNotEmpty) ...[
-          // Responsive Products Grid
+        ] else if (_searchResults != null && _searchResults!.items.isNotEmpty) ...[
+          // Responsive variant grid — one card per distinct product variant
           LayoutBuilder(
             builder: (context, constraints) {
               final isLandscape = AppResponsive.isLandscape(context);
@@ -684,53 +699,23 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               final itemHeight = itemWidth + 196.0;
               final childAspectRatio = itemWidth / itemHeight;
 
-              return ListenableBuilder(
-                listenable: AppController.instance,
-                builder: (context, _) {
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      crossAxisSpacing: spacing,
-                      mainAxisSpacing: spacing,
-                      childAspectRatio: childAspectRatio,
-                    ),
-                    itemCount: _searchResults!.products.length,
-                    itemBuilder: (context, index) {
-                      final product = _searchResults!.products[index];
-                      final isInCart = AppController.instance.isInCart(product.id);
-
-                      return ProductCard(
-                        product: product,
-                        brandColor: widget.brandColor,
-                        isInCart: isInCart,
-                        onViewProduct: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ProductDetailPage(
-                                product: product,
-                                brandColor: widget.brandColor,
-                              ),
-                            ),
-                          );
-                        },
-                        onAddToCart: (btnCtx) {
-                          final inCart = AppController.instance.isInCart(product.id);
-                          if (!inCart) {
-                            AppController.instance.addProductToCart(product);
-                            flyProductToCart(
-                              context: btnCtx,
-                              product: product,
-                              brandColor: widget.brandColor,
-                              targetKey: FloatingCartButton.cartKey,
-                            );
-                          } else {
-                            AppController.instance.removeProductFromCart(product.id);
-                          }
-                        },
-                      );
-                    },
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
+                  crossAxisSpacing: spacing,
+                  mainAxisSpacing: spacing,
+                  childAspectRatio: childAspectRatio,
+                ),
+                itemCount: _searchResults!.items.length,
+                itemBuilder: (context, index) {
+                  final variant = _searchResults!.items[index];
+                  return VariantSearchCard(
+                    variant: variant,
+                    brandColor: widget.brandColor,
+                    onTap: () => _openVariantDetails(variant),
+                    onViewOffers: () => _openVariantDetails(variant),
                   );
                 },
               );

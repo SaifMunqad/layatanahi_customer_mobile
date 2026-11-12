@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:layatanahi_mobile/components/variant_search_card.dart';
 import 'package:layatanahi_mobile/layouts/discover_layout.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/discover_search_service.dart';
-import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -90,6 +90,188 @@ void main() {
       expect(result.products.first.encodedStockId, equals('Mg'));
       expect(result.total, equals(1));
       expect(result.hasMore, isFalse);
+    });
+
+    test('searchVariants queries /v1/customer/discover/search and parses distinct variants', () async {
+      final mockClient = MockClient((request) async {
+        expect(request.url.path, equals('/api/v1/customer/discover/search'));
+        expect(request.url.queryParameters['search'], equals('apple'));
+        expect(request.url.queryParameters['page'], equals('1'));
+        expect(request.url.queryParameters['sort'], equals('price_asc'));
+        expect(request.url.queryParameters['available'], equals('true'));
+
+        final responseBody = {
+          'status': 'success',
+          'data': {
+            'current_page': 1,
+            'data': [
+              {
+                'id': 'MTE',
+                'raw_id': 11,
+                'product_id': 'MTA',
+                'title': 'iPhone 15 Pro Max',
+                'brand': {'id': 1, 'name': 'Apple'},
+                'primary_photo': 'https://example.com/iphone.jpg',
+                'starting_price': 95000,
+                'max_price': 99000,
+                'currency': 'AFN',
+                'stocks_count': 2,
+                'total_quantity': 8,
+                'attributes': [
+                  {'attribute': 'Color', 'value': 'Natural Titanium'},
+                  {'attribute': 'Storage', 'value': '256GB'},
+                ],
+              }
+            ],
+            'total': 3,
+            'per_page': 20,
+          }
+        };
+
+        return http.Response(jsonEncode(responseBody), 200, headers: {
+          'content-type': 'application/json',
+        });
+      });
+
+      ApiService.instance.setClientForTesting(mockClient);
+
+      final result = await DiscoverSearchService.instance.searchVariants(
+        query: 'apple',
+        sort: 'price_asc',
+        available: true,
+      );
+
+      expect(result.success, isTrue);
+      expect(result.items.length, equals(1));
+      expect(result.total, equals(3));
+      expect(result.hasMore, isFalse);
+
+      final variant = result.items.first;
+      expect(variant.id, equals('MTE'));
+      expect(variant.rawId, equals(11));
+      expect(variant.productId, equals('MTA'));
+      expect(variant.title, equals('iPhone 15 Pro Max'));
+      expect(variant.brandName, equals('Apple'));
+      expect(variant.primaryPhoto, equals('https://example.com/iphone.jpg'));
+      expect(variant.startingPrice, equals(95000));
+      expect(variant.maxPrice, equals(99000));
+      expect(variant.currency, equals('AFN'));
+      expect(variant.stocksCount, equals(2));
+      expect(variant.totalQuantity, equals(8));
+      expect(variant.attributes.length, equals(2));
+      expect(variant.attributes.first.name, equals('Color'));
+    });
+
+    test('searchVariants falls back to legacy /v1/customer/search when discover route fails', () async {
+      int callCount = 0;
+      final mockClient = MockClient((request) async {
+        callCount++;
+        if (request.url.path.endsWith('/discover/search')) {
+          return http.Response(jsonEncode({'message': 'Not Found'}), 404);
+        }
+        expect(request.url.path, equals('/api/v1/customer/search'));
+        expect(request.url.queryParameters['q'], equals('apple'));
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': [
+              {
+                'id': 5,
+                'stock_id': 5,
+                'product_name': 'Apple Watch Series 9',
+                'brand_name': 'Apple',
+                'unit_price': 42000,
+                'currency_code': 'AFN',
+                'available_quantity': 4,
+              }
+            ],
+            'meta': {'current_page': 1, 'last_page': 1, 'total': 1}
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      ApiService.instance.setClientForTesting(mockClient);
+
+      final result = await DiscoverSearchService.instance.searchVariants(query: 'apple');
+
+      expect(callCount, equals(2));
+      expect(result.success, isTrue);
+      expect(result.items.length, equals(1));
+      expect(result.items.first.title, equals('Apple Watch Series 9'));
+      expect(result.items.first.brandName, equals('Apple'));
+    });
+
+    test('fetchVariantDetails queries the variant endpoint and parses available sellers', () async {
+      final mockClient = MockClient((request) async {
+        expect(request.url.path, equals('/api/v1/customer/variants/MTE'));
+
+        final responseBody = {
+          'status': 'success',
+          'data': {
+            'id': 'MTE',
+            'raw_id': 11,
+            'title': 'iPhone 15 Pro Max',
+            'brand': {'id': 1, 'name': 'Apple'},
+            'photos': [
+              'https://example.com/img1.jpg',
+              'https://example.com/img2.jpg',
+            ],
+            'specifications': [
+              {'name': 'Color', 'value': 'Natural Titanium'},
+              {'name': 'Storage', 'value': '256GB'},
+            ],
+            'reviews': {'average_rating': 4.8, 'total_reviews': 12},
+            'available_stocks': [
+              {
+                'stock_id': 'Mg',
+                'raw_stock_id': 2,
+                'store_name': 'Apple Official Store Kabul',
+                'store_logo': 'https://example.com/logo1.png',
+                'branch_name': 'City Walk Branch',
+                'unit_price': 95000,
+                'currency': 'AFN',
+                'available_quantity': 5,
+              },
+              {
+                'stock_id': 'NQ',
+                'raw_stock_id': 5,
+                'store_name': 'Kabul Tech Plaza',
+                'branch_name': 'Shar-e-Naw Branch',
+                'unit_price': 96500,
+                'currency': 'AFN',
+                'available_quantity': 3,
+              },
+            ],
+          }
+        };
+
+        return http.Response(jsonEncode(responseBody), 200, headers: {
+          'content-type': 'application/json',
+        });
+      });
+
+      ApiService.instance.setClientForTesting(mockClient);
+
+      final result = await DiscoverSearchService.instance.fetchVariantDetails('MTE');
+
+      expect(result.success, isTrue);
+      final details = result.details!;
+      expect(details.title, equals('iPhone 15 Pro Max'));
+      expect(details.brandName, equals('Apple'));
+      expect(details.photos.length, equals(2));
+      expect(details.specifications.length, equals(2));
+      expect(details.reviews.averageRating, equals(4.8));
+      expect(details.reviews.totalReviews, equals(12));
+      expect(details.availableStocks.length, equals(2));
+      expect(details.availableStocks.first.stockId, equals('Mg'));
+      expect(details.availableStocks.first.rawStockId, equals(2));
+      expect(details.availableStocks.first.storeName, equals('Apple Official Store Kabul'));
+      expect(details.availableStocks.first.branchName, equals('City Walk Branch'));
+      expect(details.availableStocks.first.unitPrice, equals(95000));
+      expect(details.availableStocks.first.availableQuantity, equals(5));
+      expect(details.availableStocks.last.storeName, equals('Kabul Tech Plaza'));
     });
 
     test('fetchSuggestions queries /v1/customer/search/suggestions and parses products, brands, categories', () async {
@@ -184,26 +366,30 @@ void main() {
     testWidgets('Submitting search displays results and filter chips', (tester) async {
       final mockClient = MockClient((request) async {
         final responseBody = {
-          'success': true,
-          'data': [
-            {
-              'id': 101,
-              'stock_id': 101,
-              'encoded_stock_id': 'MTAx',
-              'product_name': 'Dell XPS 15 Laptop',
-              'brand_name': 'Dell',
-              'unit_price': 120000,
-              'currency_code': 'AFN',
-              'available_quantity': 5,
-              'business_name': 'Layatanahi Store',
-              'business_branch_name': 'Main Branch',
-            }
-          ],
-          'meta': {
+          'status': 'success',
+          'data': {
             'current_page': 1,
             'last_page': 1,
             'per_page': 20,
             'total': 1,
+            'data': [
+              {
+                'id': 'MTAx',
+                'raw_id': 101,
+                'title': 'Dell XPS 15 Laptop',
+                'brand': {'id': 7, 'name': 'Dell'},
+                'primary_photo': 'https://example.com/dell.jpg',
+                'starting_price': 120000,
+                'max_price': 125000,
+                'currency': 'AFN',
+                'stocks_count': 2,
+                'total_quantity': 5,
+                'attributes': [
+                  {'attribute': 'RAM', 'value': '16GB'},
+                  {'attribute': 'Storage', 'value': '512GB'},
+                ],
+              }
+            ],
           }
         };
 
@@ -233,7 +419,7 @@ void main() {
       expect(find.text('Results for "Dell"'), findsOneWidget);
       expect(find.text('In Stock Only'), findsOneWidget);
       expect(find.text('Clear Search'), findsOneWidget);
-      expect(find.byType(ProductCard), findsOneWidget);
+      expect(find.byType(VariantSearchCard), findsOneWidget);
       expect(find.text('Dell XPS 15 Laptop'), findsOneWidget);
 
       // Tapping Clear Search restores default feed
@@ -241,7 +427,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Popular Topics'), findsOneWidget);
-      expect(find.byType(ProductCard), findsNothing);
+      expect(find.byType(VariantSearchCard), findsNothing);
     });
 
     testWidgets('Live suggestions appear while typing and tapping search tile executes search', (tester) async {
@@ -277,19 +463,24 @@ void main() {
         } else {
           return http.Response(
             jsonEncode({
-              'success': true,
-              'data': [
-                {
-                  'id': 10,
-                  'stock_id': 10,
-                  'product_name': 'Apple AirPods Pro',
-                  'brand_name': 'Apple',
-                  'unit_price': 15000,
-                  'currency_code': 'AFN',
-                  'available_quantity': 3,
-                }
-              ],
-              'meta': {'current_page': 1, 'last_page': 1, 'total': 1}
+              'status': 'success',
+              'data': {
+                'current_page': 1,
+                'last_page': 1,
+                'total': 1,
+                'data': [
+                  {
+                    'id': 'MTA=',
+                    'raw_id': 10,
+                    'title': 'Apple AirPods Pro',
+                    'brand': {'id': 1, 'name': 'Apple'},
+                    'starting_price': 15000,
+                    'currency': 'AFN',
+                    'stocks_count': 1,
+                    'total_quantity': 3,
+                  }
+                ],
+              }
             }),
             200,
             headers: {'content-type': 'application/json'},
@@ -329,13 +520,13 @@ void main() {
       await tester.pump();
 
       expect(find.text('Results for "app"'), findsOneWidget);
-      expect(find.byType(ProductCard), findsOneWidget);
+      expect(find.byType(VariantSearchCard), findsOneWidget);
     });
 
     testWidgets('Tapping a popular topic chip searches for that topic', (tester) async {
       String? searchedQuery;
       final mockClient = MockClient((request) async {
-        searchedQuery = request.url.queryParameters['q'];
+        searchedQuery = request.url.queryParameters['search'];
         return http.Response(
           jsonEncode({
             'success': true,
