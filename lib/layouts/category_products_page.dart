@@ -6,6 +6,7 @@ import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 
 /// Dedicated page displaying products belonging exclusively to a chosen [CategoryItem].
 class CategoryProductsPage extends StatefulWidget {
@@ -30,8 +31,8 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scaffoldBg = isDark ? const Color(0xFF10151C) : const Color(0xFFF7F9FB);
 
-    // Filter products matching this category
-    final matchingProducts = Product.sampleProducts.where((p) {
+    // Filter products matching this category (strictly live server products)
+    final matchingProducts = AppDataManager.instance.products.where((p) {
       final pCat = p.category.toLowerCase().trim();
       final catTitle = widget.category.title.toLowerCase().trim();
       return pCat == catTitle ||
@@ -168,7 +169,7 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
                     final totalSpacing = spacing * (crossAxisCount - 1);
                     final itemWidth =
                         (constraints.maxWidth - totalSpacing) / crossAxisCount;
-                    final itemHeight = itemWidth + 165.0;
+                    final itemHeight = itemWidth + 196.0;
                     final childAspectRatio = itemWidth / itemHeight;
 
                     return ListenableBuilder(

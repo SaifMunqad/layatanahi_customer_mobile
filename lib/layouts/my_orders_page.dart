@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:layatanahi_mobile/components/app_overlay_browser.dart';
 import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
+import 'package:layatanahi_mobile/services/payment_service.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// Status of an order lifecycle.
@@ -34,6 +40,8 @@ class UserOrderItem {
 
 /// Model representing a customer's order.
 class UserOrder {
+  final int? id;
+  final int? invoiceId;
   final String orderNumber;
   final String businessName;
   final String branchName;
@@ -45,8 +53,12 @@ class UserOrder {
   final List<UserOrderItem> items;
   final String paymentMethod;
   final String deliveryAddress;
+  final String? paymentUrl;
+  final DateTime? paymentExpiresAt;
 
   const UserOrder({
+    this.id,
+    this.invoiceId,
     required this.orderNumber,
     required this.businessName,
     required this.branchName,
@@ -58,7 +70,81 @@ class UserOrder {
     required this.items,
     required this.paymentMethod,
     required this.deliveryAddress,
+    this.paymentUrl,
+    this.paymentExpiresAt,
   });
+
+  bool get isHesabPay => paymentMethod.toLowerCase().contains('hesabpay');
+  bool get isPaymentExpired =>
+      paymentExpiresAt != null && DateTime.now().isAfter(paymentExpiresAt!);
+
+  factory UserOrder.fromMap(Map<String, dynamic> map) {
+    final statusStr = map['payment_status']?.toString().toLowerCase() ?? 'unpaid';
+    final isPaid = statusStr == 'paid' || statusStr == 'completed';
+    final ordStatusStr = map['order_status']?.toString().toLowerCase() ?? 'processing';
+    OrderStatus ordStatus = OrderStatus.processing;
+    if (ordStatusStr == 'in_transit' || ordStatusStr == 'intransit') {
+      ordStatus = OrderStatus.inTransit;
+    } else if (ordStatusStr == 'delivered') {
+      ordStatus = OrderStatus.delivered;
+    } else if (ordStatusStr == 'cancelled') {
+      ordStatus = OrderStatus.cancelled;
+    }
+
+    DateTime parsedDate;
+    try {
+      parsedDate = DateTime.parse(map['order_date']?.toString() ?? '');
+    } catch (_) {
+      parsedDate = DateTime.now();
+    }
+
+    DateTime? expiresAt;
+    if (map['payment_expires_at'] != null) {
+      try {
+        expiresAt = DateTime.parse(map['payment_expires_at'].toString());
+      } catch (_) {}
+    } else if (map['payment_method']?.toString().toLowerCase().contains('hesabpay') == true && !isPaid) {
+      expiresAt = parsedDate.add(const Duration(minutes: 30));
+    }
+
+    List<UserOrderItem> itemsList = [];
+    if (map['items'] is List) {
+      itemsList = (map['items'] as List).map((it) {
+        if (it is Map) {
+          final title = it['product_name'] ?? it['title'] ?? it['name'] ?? 'Order Item';
+          final qty = it['quantity'] ?? it['ordered_quantity'] ?? 1;
+          final price = it['total_price'] ?? it['unit_price'] ?? it['price'] ?? '';
+          return UserOrderItem(
+            title: title.toString(),
+            quantity: qty is int ? qty : (int.tryParse(qty.toString()) ?? 1),
+            price: price.toString().contains('AFN') ? price.toString() : '$price AFN',
+          );
+        }
+        return UserOrderItem(title: it.toString(), quantity: 1, price: '0 AFN');
+      }).toList();
+    }
+    if (itemsList.isEmpty) {
+      itemsList = [const UserOrderItem(title: 'Order Item', quantity: 1, price: '')];
+    }
+
+    return UserOrder(
+      id: int.tryParse(map['id']?.toString() ?? ''),
+      invoiceId: int.tryParse(map['invoice_id']?.toString() ?? ''),
+      orderNumber: map['order_number']?.toString() ?? '#ORD',
+      businessName: map['business_name']?.toString() ?? 'Layatanahi Store',
+      branchName: map['branch_name']?.toString() ?? 'Main Branch',
+      businessAvatarUrl: map['business_avatar_url']?.toString(),
+      orderDate: parsedDate,
+      totalAmount: double.tryParse(map['total_price']?.toString() ?? '0') ?? 0.0,
+      paymentStatus: isPaid ? OrderPaymentStatus.paid : OrderPaymentStatus.unpaid,
+      orderStatus: ordStatus,
+      items: itemsList,
+      paymentMethod: map['payment_method']?.toString() ?? 'HesabPay',
+      deliveryAddress: map['delivery_address']?.toString() ?? 'Kabul, Afghanistan',
+      paymentUrl: map['payment_url']?.toString(),
+      paymentExpiresAt: expiresAt,
+    );
+  }
 
   static List<UserOrder> sampleOrders = [
     UserOrder(
@@ -163,12 +249,41 @@ class MyOrdersPage extends StatefulWidget {
 
 class _MyOrdersPageState extends State<MyOrdersPage> {
   String _selectedFilter = 'All';
+  Timer? _countdownTimer;
 
   final List<String> _filters = ['All', 'In Transit', 'Processing', 'Delivered', 'Cancelled'];
 
+  @override
+  void initState() {
+    super.initState();
+    AppDataManager.instance.addListener(_onAppDataChanged);
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    AppDataManager.instance.removeListener(_onAppDataChanged);
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onAppDataChanged() {
+    if (mounted) setState(() {});
+  }
+
+  List<UserOrder> get _allOrders {
+    final dbOrders = AppDataManager.instance.orders.map(UserOrder.fromMap).toList();
+    final dbNums = dbOrders.map((o) => o.orderNumber).toSet();
+    final samples = UserOrder.sampleOrders.where((s) => !dbNums.contains(s.orderNumber)).toList();
+    return [...dbOrders, ...samples];
+  }
+
   List<UserOrder> get _filteredOrders {
-    if (_selectedFilter == 'All') return UserOrder.sampleOrders;
-    return UserOrder.sampleOrders.where((order) {
+    final all = _allOrders;
+    if (_selectedFilter == 'All') return all;
+    return all.where((order) {
       switch (_selectedFilter) {
         case 'In Transit':
           return order.orderStatus == OrderStatus.inTransit;
@@ -184,8 +299,64 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     }).toList();
   }
 
+  Future<void> _payOrderWithHesabPay(UserOrder order) async {
+    String? url = order.paymentUrl;
+    final bool expired = order.isPaymentExpired;
+
+    if (expired || url == null || url.isEmpty) {
+      if (order.invoiceId != null) {
+        AppToast.info('Renewing temporary payment session...');
+        final session = await PaymentService.instance.createHesabPaySession(order.invoiceId!);
+        if (session != null && session['payment_url'] != null) {
+          url = session['payment_url'].toString();
+          final expiresAt = DateTime.now().add(PaymentService.linkValidityDuration);
+          await AppDataManager.instance.saveOrUpdateOrder({
+            'id': order.id?.toString() ?? '',
+            'order_number': order.orderNumber,
+            'payment_url': url,
+            'payment_expires_at': expiresAt.toIso8601String(),
+          });
+        }
+      }
+    }
+
+    url ??= 'https://developers.hesab.com/checkout/demo-session?order=${order.id ?? 1}';
+
+    if (!mounted) return;
+    await AppOverlayBrowser.show(
+      context,
+      url: url,
+      title: 'HesabPay Secure Checkout',
+      brandColor: widget.brandColor,
+    );
+
+    // After closing inner browser, verify payment status with site immediately
+    if (mounted) {
+      await _verifyOrderPayment(order);
+    }
+  }
+
+  Future<void> _verifyOrderPayment(UserOrder order) async {
+    AppToast.info('Verifying payment with HesabPay...');
+    final res = await PaymentService.instance.checkOrderPaymentStatus(
+      orderId: order.id ?? int.tryParse(order.orderNumber.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,
+      invoiceId: order.invoiceId,
+    );
+
+    if (!mounted) return;
+    if (res.isPaid) {
+      AppToast.success('Payment confirmed! Order marked as Paid.');
+    } else {
+      AppToast.info('Payment still pending / unpaid.');
+    }
+    setState(() {});
+  }
+
   void _showOrderDetails(UserOrder order) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isUnpaidHesabPay = order.isHesabPay && order.paymentStatus == OrderPaymentStatus.unpaid;
+    final remaining = PaymentService.instance.getRemainingExpiryTime(order.paymentExpiresAt);
+    final isExpired = order.isPaymentExpired;
 
     showModalBottomSheet(
       context: context,
@@ -197,9 +368,9 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       builder: (ctx) {
         return DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.72,
+          initialChildSize: 0.76,
           minChildSize: 0.4,
-          maxChildSize: 0.92,
+          maxChildSize: 0.94,
           builder: (_, scrollController) {
             return ListView(
               controller: scrollController,
@@ -231,7 +402,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            DateFormat('MMMM d, y • h:mm a').format(order.orderDate),
+                            AppDateFormatter.formatDateTime(order.orderDate),
                             style: TextStyle(
                               fontSize: 12,
                               color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
@@ -244,6 +415,90 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
+
+                // HesabPay 30-Minute Temporary Link Banner inside details
+                if (isUnpaidHesabPay) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isExpired
+                          ? Colors.red.withValues(alpha: 0.08)
+                          : Colors.amber.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isExpired
+                            ? Colors.red.withValues(alpha: 0.3)
+                            : Colors.amber.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              isExpired ? Icons.timer_off_outlined : Icons.timer_outlined,
+                              size: 18,
+                              color: isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                isExpired
+                                    ? 'Payment link expired (30 min limit)'
+                                    : 'Expires in: ${PaymentService.instance.formatCountdown(remaining)} (30 min max)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: widget.brandColor,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                onPressed: () {
+                                  Navigator.of(ctx).pop();
+                                  _payOrderWithHesabPay(order);
+                                },
+                                icon: const Icon(Icons.payment_rounded, size: 16),
+                                label: Text(
+                                  isExpired ? 'Renew & Pay' : 'Pay with HesabPay',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: isDark ? Colors.white : Colors.black87,
+                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                _verifyOrderPayment(order);
+                              },
+                              child: const Text('Check Status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
                 const Divider(),
                 const SizedBox(height: 12),
 
@@ -612,7 +867,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                               crossAxisCount: 2,
                               crossAxisSpacing: 14,
                               mainAxisSpacing: 14,
-                              mainAxisExtent: 215,
+                              mainAxisExtent: 225,
                             ),
                             itemCount: orders.length,
                             itemBuilder: (context, index) {
@@ -621,6 +876,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                                 brandColor: widget.brandColor,
                                 isDark: isDark,
                                 onTap: () => _showOrderDetails(orders[index]),
+                                onPayNow: () => _payOrderWithHesabPay(orders[index]),
                               );
                             },
                           );
@@ -636,6 +892,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                               brandColor: widget.brandColor,
                               isDark: isDark,
                               onTap: () => _showOrderDetails(orders[index]),
+                              onPayNow: () => _payOrderWithHesabPay(orders[index]),
                             );
                           },
                         );
@@ -654,13 +911,56 @@ class _OrderCard extends StatelessWidget {
   final Color brandColor;
   final bool isDark;
   final VoidCallback onTap;
+  final VoidCallback? onPayNow;
 
   const _OrderCard({
     required this.order,
     required this.brandColor,
     required this.isDark,
     required this.onTap,
+    this.onPayNow,
   });
+
+  Widget _buildHesabPayTimerChip() {
+    final remaining = PaymentService.instance.getRemainingExpiryTime(order.paymentExpiresAt);
+    final isExpired = order.isPaymentExpired;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: isExpired
+            ? Colors.red.withValues(alpha: 0.12)
+            : Colors.amber.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isExpired
+              ? Colors.red.withValues(alpha: 0.3)
+              : Colors.amber.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isExpired ? Icons.timer_off_outlined : Icons.timer_outlined,
+            size: 11,
+            color: isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            isExpired
+                ? 'Expired'
+                : PaymentService.instance.formatCountdown(remaining),
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -701,7 +1001,11 @@ class _OrderCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
+                  if (order.isHesabPay && order.paymentStatus == OrderPaymentStatus.unpaid) ...[
+                    _buildHesabPayTimerChip(),
+                    const SizedBox(width: 6),
+                  ],
                   _MyOrdersPageState._buildPaymentBadge(order.paymentStatus, isDark),
                 ],
               ),
@@ -744,7 +1048,7 @@ class _OrderCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    DateFormat('MMM d').format(order.orderDate),
+                    AppDateFormatter.formatShortDate(order.orderDate),
                     style: TextStyle(
                       fontSize: 11,
                       color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
@@ -793,6 +1097,35 @@ class _OrderCard extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (order.isHesabPay && order.paymentStatus == OrderPaymentStatus.unpaid && onPayNow != null) ...[
+                        InkWell(
+                          onTap: onPayNow,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: brandColor.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.payment_rounded, size: 12, color: brandColor),
+                                const SizedBox(width: 4),
+                                Text(
+                                  order.isPaymentExpired ? 'Renew' : 'Pay',
+                                  style: TextStyle(
+                                    color: brandColor,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Text(
                         'Details',
                         style: TextStyle(

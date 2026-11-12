@@ -3,6 +3,7 @@ import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/widgets/layatanahi_logo.dart';
 
 /// Navigation item model representing each tab button.
 class NavItem {
@@ -179,16 +180,13 @@ class AppNavRail extends StatelessWidget {
         // Start side safe area ensures cutouts/camera notches in landscape don't overlap
         child: Column(
           children: [
-            const SizedBox(height: 8),
-            // Centered Layatanahi infinity brand mark at the top of the rail
-            CircleAvatar(
-              radius: 17,
-              backgroundColor: isDark
-                  ? Colors.white.withValues(alpha: 0.1)
-                  : Colors.black.withValues(alpha: 0.06),
-              child: Icon(Icons.all_inclusive_rounded, color: selectedColor, size: 20),
+            const SizedBox(height: 10),
+            // Centered Layatanahi brand mark at the top of the rail
+            LayatanahiLogo(
+              size: 28,
+              color: isDark ? Colors.white : selectedColor,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 10),
             // Navigation buttons centered vertically with overflow protection
             Expanded(
               child: Center(

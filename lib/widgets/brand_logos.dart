@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+export 'layatanahi_logo.dart';
 
 /// Crisp vector painters for Google and Facebook logos.
 class GoogleLogo extends StatelessWidget {

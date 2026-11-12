@@ -3,6 +3,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:layatanahi_mobile/layouts/notification_preferences.dart';
+import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
+import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
+import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// User profile model for storing and editing user details.
@@ -13,6 +18,8 @@ class UserProfile {
   String phone;
   String email;
   Uint8List? avatarBytes;
+  bool isGoogleConnected;
+  bool isFacebookConnected;
 
   UserProfile({
     required this.firstName,
@@ -21,6 +28,8 @@ class UserProfile {
     required this.phone,
     required this.email,
     this.avatarBytes,
+    this.isGoogleConnected = false,
+    this.isFacebookConnected = false,
   });
 
   String get fullName => '$firstName $lastName'.trim();
@@ -32,6 +41,8 @@ class UserProfile {
     String? phone,
     String? email,
     Uint8List? avatarBytes,
+    bool? isGoogleConnected,
+    bool? isFacebookConnected,
   }) {
     return UserProfile(
       firstName: firstName ?? this.firstName,
@@ -40,6 +51,8 @@ class UserProfile {
       phone: phone ?? this.phone,
       email: email ?? this.email,
       avatarBytes: avatarBytes ?? this.avatarBytes,
+      isGoogleConnected: isGoogleConnected ?? this.isGoogleConnected,
+      isFacebookConnected: isFacebookConnected ?? this.isFacebookConnected,
     );
   }
 }
@@ -144,7 +157,42 @@ class AppController extends ChangeNotifier {
     _isManualLocale = true;
     if (_locale == newLocale) return;
     _locale = newLocale;
+    AppDatabase.instance.setSession(languageCode: newLocale.languageCode);
+    AppDatabase.instance.savePreference('app_language', newLocale.languageCode);
+    _reloadPartitionData();
     notifyListeners();
+  }
+
+  // Calendar system preference (System default, Solar Hijri, Islamic Hijri, Gregorian)
+  AppCalendarType _calendarType = AppCalendarType.system;
+  AppCalendarType get calendarType => _calendarType;
+
+  /// Changes the calendar system preference (System default, Solar Hijri, Islamic Hijri, Gregorian).
+  void setCalendarType(AppCalendarType type) {
+    if (_calendarType == type) return;
+    _calendarType = type;
+    AppDatabase.instance.savePreference('app_calendar_type', type.id);
+    notifyListeners();
+  }
+
+  /// Reloads cached entities for the newly active language or user partition.
+  Future<void> _reloadPartitionData() async {
+    try {
+      final dbAddresses = await AppDatabase.instance.getShipmentAddresses();
+      if (dbAddresses.isNotEmpty) {
+        _shipmentAddresses.clear();
+        for (final m in dbAddresses) {
+          _shipmentAddresses.add(ShipmentAddress.fromMap(m));
+        }
+      }
+      final settings = await AppDatabase.instance.getUserSettings();
+      if (settings != null && settings['notification_prefs_json'] != null) {
+        // Can reload notification preferences if desired
+      }
+      await AppDataManager.instance.loadFromLocalCache();
+      AppDataManager.instance.syncFromBackend();
+      notifyListeners();
+    } catch (_) {}
   }
 
   /// Updates locale automatically when system locale changes,
@@ -172,12 +220,35 @@ class AppController extends ChangeNotifier {
   void updateUserProfile(UserProfile updated) {
     _userProfile = updated;
     _isGuest = false;
+    AppDatabase.instance.setSession(userId: updated.username);
+    AppDatabase.instance.saveUserSession(UserSession(
+      userId: updated.username,
+      userName: updated.fullName,
+      userEmail: updated.email,
+      userPhone: updated.phone,
+      isActive: true,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    ));
+    _reloadPartitionData();
     notifyListeners();
   }
 
   /// Set user avatar bytes
   void updateAvatar(Uint8List? bytes) {
     _userProfile = _userProfile.copyWith(avatarBytes: bytes);
+    notifyListeners();
+  }
+
+  /// Update connected social accounts flags without full partition reload
+  void updateConnectedAccounts({
+    required bool isGoogleConnected,
+    required bool isFacebookConnected,
+  }) {
+    _userProfile = _userProfile.copyWith(
+      isGoogleConnected: isGoogleConnected,
+      isFacebookConnected: isFacebookConnected,
+    );
     notifyListeners();
   }
 
@@ -191,12 +262,31 @@ class AppController extends ChangeNotifier {
   void login({
     required String email,
     required String username,
+    String? authToken,
+    String? firstName,
+    String? lastName,
+    String? phone,
   }) {
     _isGuest = false;
     _userProfile = _userProfile.copyWith(
       email: email,
       username: username,
+      firstName: firstName ?? _userProfile.firstName,
+      lastName: lastName ?? _userProfile.lastName,
+      phone: phone ?? _userProfile.phone,
     );
+    AppDatabase.instance.setSession(userId: username);
+    AppDatabase.instance.saveUserSession(UserSession(
+      userId: username,
+      authToken: authToken,
+      userName: _userProfile.fullName,
+      userEmail: email,
+      userPhone: _userProfile.phone,
+      isActive: true,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    ));
+    _reloadPartitionData();
     notifyListeners();
   }
 
@@ -495,6 +585,7 @@ class AppController extends ChangeNotifier {
       }
     }
     _shipmentAddresses.add(address);
+    AppDatabase.instance.saveShipmentAddress(address.toMap());
     notifyListeners();
   }
 
@@ -509,6 +600,7 @@ class AppController extends ChangeNotifier {
         }
       }
       _shipmentAddresses[index] = address;
+      AppDatabase.instance.saveShipmentAddress(address.toMap());
       notifyListeners();
     }
   }
@@ -518,8 +610,10 @@ class AppController extends ChangeNotifier {
     if (removed != -1) {
       final wasDefault = _shipmentAddresses[removed].isDefault;
       _shipmentAddresses.removeAt(removed);
+      AppDatabase.instance.deleteShipmentAddress(id);
       if (wasDefault && _shipmentAddresses.isNotEmpty) {
         _shipmentAddresses[0] = _shipmentAddresses[0].copyWith(isDefault: true);
+        AppDatabase.instance.setDefaultShipmentAddress(_shipmentAddresses[0].id);
       }
       notifyListeners();
     }
@@ -534,7 +628,74 @@ class AppController extends ChangeNotifier {
         _shipmentAddresses[i] = a.copyWith(isDefault: false);
       }
     }
+    AppDatabase.instance.setDefaultShipmentAddress(id);
     notifyListeners();
+  }
+
+  /// Initializes the on-device SQLite database and photo cache storage.
+  Future<void> initStorage() async {
+    try {
+      await AppDatabase.instance.init();
+      await AppImageCacheService.instance.init();
+
+      // Restore user's preferred language saved in local storage (if any)
+      final savedLang = await AppDatabase.instance.getPreference('app_language');
+      if (savedLang != null && savedLang.isNotEmpty) {
+        _isManualLocale = true;
+        if (savedLang == 'en') {
+          _locale = const Locale('en');
+        } else if (savedLang == 'ps') {
+          _locale = const Locale('ps');
+        } else {
+          _locale = const Locale('fa', 'AF');
+        }
+      }
+
+      // Restore saved server endpoint override if any
+      final savedEndpoint = await AppDatabase.instance.getPreference('custom_server_endpoint');
+      if (savedEndpoint != null && savedEndpoint.isNotEmpty) {
+        ApiConfig.setCustomBaseUrl(savedEndpoint);
+      }
+
+      // Restore user's preferred calendar type (default: system)
+      final savedCalendar = await AppDatabase.instance.getPreference('app_calendar_type');
+      if (savedCalendar != null && savedCalendar.isNotEmpty) {
+        _calendarType = AppCalendarTypeExtension.fromString(savedCalendar);
+      }
+
+      AppDatabase.instance.setSession(
+        userId: _userProfile.username,
+        languageCode: _locale.languageCode,
+      );
+
+      final activeSession = await AppDatabase.instance.getActiveUserSession();
+      if (activeSession != null) {
+        _userProfile = _userProfile.copyWith(
+          username: activeSession.userId,
+          email: activeSession.userEmail,
+          phone: activeSession.userPhone,
+          firstName: activeSession.userName.split(' ').first,
+          lastName: activeSession.userName.split(' ').length > 1
+              ? activeSession.userName.split(' ').sublist(1).join(' ')
+              : '',
+        );
+      }
+
+      final dbAddresses = await AppDatabase.instance.getShipmentAddresses();
+      if (dbAddresses.isNotEmpty) {
+        _shipmentAddresses.clear();
+        for (final m in dbAddresses) {
+          _shipmentAddresses.add(ShipmentAddress.fromMap(m));
+        }
+      } else {
+        // Seed initial shipment addresses to SQLite
+        for (final a in _shipmentAddresses) {
+          await AppDatabase.instance.saveShipmentAddress(a.toMap());
+        }
+      }
+
+      notifyListeners();
+    } catch (_) {}
   }
 }
 
@@ -587,6 +748,32 @@ class ShipmentAddress {
       deliveryNotes: deliveryNotes ?? this.deliveryNotes,
       label: label ?? this.label,
       isDefault: isDefault ?? this.isDefault,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'recipient_name': recipientName,
+        'phone_number': phoneNumber,
+        'province': province,
+        'city': city,
+        'street_address': district.isNotEmpty ? '$district, $streetAddress' : streetAddress,
+        'tag': label,
+        'is_default': isDefault ? 1 : 0,
+      };
+
+  factory ShipmentAddress.fromMap(Map<String, dynamic> map) {
+    final rawAddress = (map['street_address'] ?? map['streetAddress']) as String? ?? '';
+    return ShipmentAddress(
+      id: map['id'] as String,
+      recipientName: (map['recipient_name'] ?? map['recipientName']) as String? ?? '',
+      phoneNumber: (map['phone_number'] ?? map['phoneNumber']) as String? ?? '',
+      province: map['province'] as String? ?? 'Kabul',
+      city: map['city'] as String? ?? 'Kabul',
+      district: '',
+      streetAddress: rawAddress,
+      label: (map['tag'] ?? map['label']) as String? ?? 'Home',
+      isDefault: (map['is_default'] == 1 || map['isDefault'] == true),
     );
   }
 }

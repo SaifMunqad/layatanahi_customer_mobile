@@ -12,6 +12,7 @@ import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 
 /// Full view page for a specific [BusinessBranch].
 ///
@@ -57,16 +58,11 @@ class _BusinessBranchPageState extends State<BusinessBranchPage> {
     final cardBg = isDark ? const Color(0xFF1B232D) : Colors.white;
     final borderColor = isDark ? const Color(0xFF2C394A) : Colors.grey.shade200;
 
-    // Filter products available for this business & branch
-    final branchProducts = Product.sampleProducts.where((p) {
+    // Filter products available for this business & branch (strictly live server products)
+    final branchProducts = AppDataManager.instance.products.where((p) {
       final seller = p.sellerBusiness.toLowerCase().trim();
       final bName = widget.business.name.toLowerCase().trim();
-      if (seller == bName || seller.contains(bName) || bName.contains(seller)) {
-        return true;
-      }
-      final pCat = p.category.toLowerCase().trim();
-      final bCat = widget.business.category.toLowerCase().trim();
-      return bCat.contains(pCat) || pCat.contains(bCat);
+      return seller == bName || seller.contains(bName) || bName.contains(seller);
     }).toList();
 
     return Scaffold(
@@ -473,7 +469,7 @@ class _BusinessBranchPageState extends State<BusinessBranchPage> {
                 const spacing = 10.0;
                 final totalSpacing = spacing * (crossAxisCount - 1);
                 final itemWidth = (constraints.maxWidth - totalSpacing) / crossAxisCount;
-                final itemHeight = itemWidth + 165.0;
+                final itemHeight = itemWidth + 196.0;
                 final childAspectRatio = itemWidth / itemHeight;
 
                 return GridView.builder(

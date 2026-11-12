@@ -643,7 +643,9 @@ class _BranchChatPageState extends State<BranchChatPage> {
             SizedBox(
               height: 44,
               child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.symmetric(
+                  horizontal: AppResponsive.horizontalPadding(context, defaultPadding: 16.0),
+                ),
                 scrollDirection: Axis.horizontal,
                 itemCount: _quickInquiries.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),

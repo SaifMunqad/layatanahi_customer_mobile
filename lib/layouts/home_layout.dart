@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
@@ -5,7 +6,6 @@ import 'package:layatanahi_mobile/components/brand_card.dart';
 import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/components/floating_cart_button.dart';
-import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/brand_products_page.dart';
@@ -14,8 +14,12 @@ import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
+import 'package:layatanahi_mobile/widgets/layatanahi_logo.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
+import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
 /// Compatibility helper computing responsive padding for home tab views.
 ///
@@ -27,13 +31,13 @@ EdgeInsets getHomeResponsivePadding(BuildContext context, {double vertical = 16.
 /// Independent Home Page Layout.
 ///
 /// Features:
-/// - Floating and snapping [SliverAppBar] with centered Layatanahi brand icon.
-///   Scrolling down smoothly moves both the logo and tab buttons to hide them.
-///   Scrolling in reverse immediately floats and snaps them directly back into view.
+/// - Pinned [SliverAppBar] with centered Layatanahi brand icon.
 /// - Top TabBar with full-width underline indicator ([TabBarIndicatorSize.tab]).
 /// - Animated Clip Mask Icon: Selected tab's icon animates in and out with a smooth
 ///   horizontal clip mask reveal alongside the tab name.
 /// - Horizontal swipe gesture smoothly switches between the 4 tabs via [TabBarView].
+/// - Each tab view has its own independent [ScrollController] and [Scrollbar],
+///   ensuring that scrolling in one tab does not move or affect another tab's scroll position.
 /// - Integrated [FloatingCartButton] that hides when scrolling down and reveals when scrolling up.
 class HomeLayout extends StatefulWidget {
   final Color brandColor;
@@ -105,13 +109,13 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
       body: ScrollToHideListener(
         onVisibilityChanged: (_) {},
         child: NestedScrollView(
-          floatHeaderSlivers: true,
+          floatHeaderSlivers: false,
           headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
             return [
               SliverAppBar(
-                floating: true,
-                snap: true,
-                pinned: false,
+                floating: false,
+                snap: false,
+                pinned: true,
                 centerTitle: true,
                 automaticallyImplyLeading: false,
                 backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -151,14 +155,35 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
                       ),
                 title: isLandscape
                     ? null
-                    : CircleAvatar(
-                        radius: 18,
-                        backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-                        child: Icon(Icons.all_inclusive_rounded, color: widget.brandColor, size: 22),
+                    : LayatanahiLogo(
+                        size: 34,
+                        color: isDark ? Colors.white : widget.brandColor,
                       ),
                 actions: isLandscape
                     ? null
                     : [
+                        ListenableBuilder(
+                          listenable: AppDataManager.instance,
+                          builder: (context, _) {
+                            final dm = AppDataManager.instance;
+                            if (dm.isLoading) {
+                              return Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 4.0),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(widget.brandColor),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
                         IconButton(
                           tooltip: l10n?.navDiscover ?? 'Search',
                           icon: Icon(
@@ -263,25 +288,33 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
             ];
           },
           // Horizontal swipe switches between the 4 tabs smoothly
-          body: TabBarView(
-            controller: _tabController,
-            physics: const ClampingScrollPhysics(),
+          body: Column(
             children: [
-              _ProductsTabView(
-                key: const PageStorageKey('home_products_tab'),
-                brandColor: widget.brandColor,
-              ),
-              _CategoriesTabView(
-                key: const PageStorageKey('home_categories_tab'),
-                brandColor: widget.brandColor,
-              ),
-              _BusinessesTabView(
-                key: const PageStorageKey('home_businesses_tab'),
-                brandColor: widget.brandColor,
-              ),
-              _BrandsTabView(
-                key: const PageStorageKey('home_brands_tab'),
-                brandColor: widget.brandColor,
+              // Discreet auto-hiding connection failed banner (hides after 5 seconds)
+              ConnectionFailedBanner(brandColor: widget.brandColor),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  physics: const ClampingScrollPhysics(),
+                  children: [
+                    _ProductsTabView(
+                      key: const PageStorageKey('home_products_tab'),
+                      brandColor: widget.brandColor,
+                    ),
+                    _CategoriesTabView(
+                      key: const PageStorageKey('home_categories_tab'),
+                      brandColor: widget.brandColor,
+                    ),
+                    _BusinessesTabView(
+                      key: const PageStorageKey('home_businesses_tab'),
+                      brandColor: widget.brandColor,
+                    ),
+                    _BrandsTabView(
+                      key: const PageStorageKey('home_brands_tab'),
+                      brandColor: widget.brandColor,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -294,147 +327,121 @@ class _HomeLayoutState extends State<HomeLayout> with SingleTickerProviderStateM
 // ---------------------------------------------------------------------------
 // 1. Products Tab View
 // ---------------------------------------------------------------------------
-class _ProductsTabView extends StatelessWidget {
+class _ProductsTabView extends StatefulWidget {
   final Color brandColor;
 
   const _ProductsTabView({super.key, required this.brandColor});
 
-  static const _sampleProducts = [
-    Product(
-      id: 'p1',
-      name: 'Sony WH-1000XM5 Wireless Headphones',
-      model: 'WH-1000XM5 / Black',
-      sellerBusiness: 'Sony Official Store',
-      brand: 'Sony',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80',
-      price: '24,500 AFN',
-      oldPrice: '28,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80',
-      fallbackIcon: Icons.headphones_rounded,
-    ),
-    Product(
-      id: 'p2',
-      name: 'Nike Air Zoom Pegasus 40 Running Shoes',
-      model: 'DV3853-100 / Size 42',
-      sellerBusiness: 'Nike Global Athletics',
-      brand: 'Nike',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80',
-      price: '9,200 AFN',
-      oldPrice: '10,500 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80',
-      fallbackIcon: Icons.directions_run_rounded,
-    ),
-    Product(
-      id: 'p3',
-      name: 'Keychron Q1 Pro Wireless Mechanical Keyboard',
-      model: 'Q1P-M1 / Carbon Black',
-      sellerBusiness: 'Keychron Flagship',
-      brand: 'Keychron',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80',
-      price: '14,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500&q=80',
-      fallbackIcon: Icons.keyboard_rounded,
-    ),
-    Product(
-      id: 'p4',
-      name: 'Apple Watch Series 9 GPS + Cellular 45mm',
-      model: 'MR993LL/A / Midnight',
-      sellerBusiness: 'iStore Authorized Reseller',
-      brand: 'Apple',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80',
-      price: '28,500 AFN',
-      oldPrice: '31,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80',
-      fallbackIcon: Icons.watch_rounded,
-    ),
-    Product(
-      id: 'p5',
-      name: 'Logitech MX Master 3S Ergonomic Mouse',
-      model: '910-006557 / Graphite',
-      sellerBusiness: 'TechDepot Electronics',
-      brand: 'Logitech',
-      price: '7,100 AFN',
-      fallbackIcon: Icons.mouse_rounded,
-    ),
-    Product(
-      id: 'p6',
-      name: 'Fujifilm X-T5 Mirrorless Digital Camera',
-      model: '16782345 / Silver Edition',
-      sellerBusiness: 'CamCenter Pro Imaging',
-      brand: 'Fujifilm',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=100&q=80',
-      price: '120,000 AFN',
-      oldPrice: '128,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500&q=80',
-      fallbackIcon: Icons.photo_camera_rounded,
-    ),
-  ];
+  @override
+  State<_ProductsTabView> createState() => _ProductsTabViewState();
+}
+
+class _ProductsTabViewState extends State<_ProductsTabView> with AutomaticKeepAliveClientMixin {
+  late final ScrollController _scrollController;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    super.build(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([AppController.instance, AppDataManager.instance]),
+      builder: (context, _) {
+        final dataManager = AppDataManager.instance;
+        final products = dataManager.products;
+        final isLoading = dataManager.isLoading && products.isEmpty;
+        final isLandscape = AppResponsive.isLandscape(context);
+        final isTablet = AppResponsive.isTablet(context);
 
-    return ListView(
-      padding: AppResponsive.padding(context, defaultHorizontal: 10.0),
-      children: [
-        SectionHeader(
-          title: l10n?.trendingItems ?? 'Trending Items',
-          actionText: l10n?.viewAll ?? 'View All',
-          onAction: () {},
-          brandColor: brandColor,
-          padding: EdgeInsets.zero,
-        ),
-        const SizedBox(height: 8),
+        // Responsive column configuration:
+        final int crossAxisCount = switch ((isTablet, isLandscape)) {
+          (true, true)   => 3,
+          (true, false)  => 2,
+          (false, true)  => 3,
+          (false, false) => 2,
+        };
 
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final isLandscape = AppResponsive.isLandscape(context);
-            final isTablet = AppResponsive.isTablet(context);
+        const spacing = 8.0;
 
-            // Responsive column configuration:
-            // - Mobile Portrait: 2 columns
-            // - Mobile Landscape: 3 columns
-            // - Tablet Portrait: 2 columns
-            // - Tablet Landscape: 3 columns
-            final int crossAxisCount = switch ((isTablet, isLandscape)) {
-              (true, true)   => 3,
-              (true, false)  => 2,
-              (false, true)  => 3,
-              (false, false) => 2,
-            };
+        if (isLoading) {
+          return ShimmerLoading(
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: AppResponsive.padding(context, defaultHorizontal: 10.0),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: spacing,
+                mainAxisSpacing: spacing,
+                childAspectRatio: 0.65,
+              ),
+              itemCount: 6,
+              itemBuilder: (context, index) => const ProductCardSkeleton(),
+            ),
+          );
+        }
 
-            const spacing = 8.0;
-            final totalSpacing = spacing * (crossAxisCount - 1);
-            final itemWidth = (constraints.maxWidth - totalSpacing) / crossAxisCount;
-            final itemHeight = itemWidth + 160.0;
-            final childAspectRatio = itemWidth / itemHeight;
+        if (products.isEmpty) {
+          return NetworkErrorView(
+            title: 'No Products Available',
+            message: dataManager.syncError != null
+                ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
+                : 'No products were returned from the server.',
+            onRetry: () => dataManager.syncFromBackend(),
+            onRefresh: dataManager.syncFromBackend,
+            brandColor: widget.brandColor,
+          );
+        }
 
-            return ListenableBuilder(
-              listenable: AppController.instance,
-              builder: (context, _) {
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
+        return RefreshIndicator(
+          onRefresh: dataManager.syncFromBackend,
+          color: widget.brandColor,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final totalSpacing = spacing * (crossAxisCount - 1);
+              final itemWidth = (constraints.maxWidth - totalSpacing) / crossAxisCount;
+              final itemHeight = itemWidth + 196.0;
+              final childAspectRatio = itemWidth / itemHeight;
+
+              return Scrollbar(
+                controller: _scrollController,
+                child: GridView.builder(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: AppResponsive.padding(context, defaultHorizontal: 10.0)
+                      .copyWith(bottom: 120),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,
                     crossAxisSpacing: spacing,
                     mainAxisSpacing: spacing,
                     childAspectRatio: childAspectRatio,
                   ),
-                  itemCount: _sampleProducts.length,
+                  itemCount: products.length,
                   itemBuilder: (context, index) {
-                    final product = _sampleProducts[index];
+                    final product = products[index];
                     final isInCart = AppController.instance.isInCart(product.id);
                     return ProductCard(
                       product: product,
-                      brandColor: brandColor,
+                      brandColor: widget.brandColor,
                       isInCart: isInCart,
                       onViewProduct: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => ProductDetailPage(
                               product: product,
-                              brandColor: brandColor,
+                              brandColor: widget.brandColor,
                             ),
                           ),
                         );
@@ -442,14 +449,12 @@ class _ProductsTabView extends StatelessWidget {
                       onAddToCart: (btnCtx) {
                         final inCart = AppController.instance.isInCart(product.id);
                         if (!inCart) {
-                          // Force show the cart button and bottom nav immediately,
-                          // and add product to cart so FAB is active on screen for the animation.
                           AppController.instance.forceShowCart();
                           AppController.instance.addProductToCart(product);
                           flyProductToCart(
                             context: btnCtx,
                             product: product,
-                            brandColor: brandColor,
+                            brandColor: widget.brandColor,
                           );
                         } else {
                           AppController.instance.removeProductFromCart(product.id);
@@ -457,13 +462,12 @@ class _ProductsTabView extends StatelessWidget {
                       },
                     );
                   },
-                );
-              },
-            );
-          },
-        ),
-        const SizedBox(height: 100),
-      ],
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -471,54 +475,117 @@ class _ProductsTabView extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // 2. Categories Tab View
 // ---------------------------------------------------------------------------
-class _CategoriesTabView extends StatelessWidget {
+class _CategoriesTabView extends StatefulWidget {
   final Color brandColor;
 
   const _CategoriesTabView({super.key, required this.brandColor});
 
   @override
+  State<_CategoriesTabView> createState() => _CategoriesTabViewState();
+}
+
+class _CategoriesTabViewState extends State<_CategoriesTabView> with AutomaticKeepAliveClientMixin {
+  late final ScrollController _scrollController;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final categories = CategoryItem.sampleCategories;
-    final isLandscape = AppResponsive.isLandscape(context);
-    final isTablet = AppResponsive.isTablet(context);
+    super.build(context);
+    return ListenableBuilder(
+      listenable: AppDataManager.instance,
+      builder: (context, _) {
+        final dataManager = AppDataManager.instance;
+        final categories = dataManager.categories;
+        final isLoading = dataManager.isLoading && categories.isEmpty;
+        final isLandscape = AppResponsive.isLandscape(context);
+        final isTablet = AppResponsive.isTablet(context);
 
-    // Responsive column configuration:
-    // - Mobile Portrait: 2 columns
-    // - Mobile Landscape: 3 columns
-    // - Tablet Portrait: 3 columns
-    // - Tablet Landscape: 4 columns
-    final int crossAxisCount = switch ((isTablet, isLandscape)) {
-      (true, true)   => 4,
-      (true, false)  => 3,
-      (false, true)  => 3,
-      (false, false) => 2,
-    };
+        final int crossAxisCount = switch ((isTablet, isLandscape)) {
+          (true, true)   => 4,
+          (true, false)  => 3,
+          (false, true)  => 3,
+          (false, false) => 2,
+        };
 
-    return GridView.builder(
-      padding: AppResponsive.padding(context, defaultHorizontal: 12.0)
-          .copyWith(bottom: 120),
-      itemCount: categories.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: crossAxisCount,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 3 / 4, // 4:3 portrait shape
-      ),
-      itemBuilder: (context, index) {
-        final cat = categories[index];
-        return CategoryCard(
-          category: cat,
-          brandColor: brandColor,
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => CategoryProductsPage(
-                  category: cat,
-                  brandColor: brandColor,
-                ),
+        if (isLoading) {
+          return ShimmerLoading(
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: AppResponsive.padding(context, defaultHorizontal: 12.0),
+              itemCount: 6,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 3 / 4,
               ),
-            );
-          },
+              itemBuilder: (context, index) => const CategoryCardSkeleton(),
+            ),
+          );
+        }
+
+        if (categories.isEmpty) {
+          return NetworkErrorView(
+            title: 'No Categories Available',
+            message: dataManager.syncError != null
+                ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
+                : 'No categories were returned from the server.',
+            onRetry: () => dataManager.syncFromBackend(),
+            onRefresh: dataManager.syncFromBackend,
+            brandColor: widget.brandColor,
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: dataManager.syncFromBackend,
+          color: widget.brandColor,
+          child: Scrollbar(
+            controller: _scrollController,
+            child: GridView.builder(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: AppResponsive.padding(context, defaultHorizontal: 12.0)
+                  .copyWith(bottom: 120),
+              itemCount: categories.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 3 / 4, // 4:3 portrait shape
+              ),
+              itemBuilder: (context, index) {
+                final cat = categories[index];
+                return CategoryCard(
+                  category: cat,
+                  brandColor: widget.brandColor,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => CategoryProductsPage(
+                          category: cat,
+                          brandColor: widget.brandColor,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
         );
       },
     );
@@ -528,19 +595,45 @@ class _CategoriesTabView extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // 3. Businesses Tab View
 // ---------------------------------------------------------------------------
-class _BusinessesTabView extends StatelessWidget {
+class _BusinessesTabView extends StatefulWidget {
   final Color brandColor;
 
   const _BusinessesTabView({super.key, required this.brandColor});
 
   @override
+  State<_BusinessesTabView> createState() => _BusinessesTabViewState();
+}
+
+class _BusinessesTabViewState extends State<_BusinessesTabView> with AutomaticKeepAliveClientMixin {
+  late final ScrollController _scrollController;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
+    super.build(context);
+    return ListenableBuilder(
+      listenable: AppDataManager.instance,
+      builder: (context, _) {
+        final dataManager = AppDataManager.instance;
+        final businesses = dataManager.businesses;
+        final isLoading = dataManager.isLoading && businesses.isEmpty;
         final isLandscape = AppResponsive.isLandscape(context);
         final isTablet = AppResponsive.isTablet(context);
 
-        // 2 cards for phone portrait, 3 for landscape, 3 for tablet portrait, 4 for tablet landscape
         final int crossAxisCount = switch ((isTablet, isLandscape)) {
           (true, true) => 4, // tablet landscape
           (true, false) => 3, // tablet portrait
@@ -548,37 +641,79 @@ class _BusinessesTabView extends StatelessWidget {
           (false, false) => 2, // phone portrait
         };
 
-        final padding = AppResponsive.padding(context);
-        final totalSpacing = (crossAxisCount - 1) * 12.0;
-        final itemWidth = (constraints.maxWidth - padding.horizontal - totalSpacing) / crossAxisCount;
-        final childAspectRatio = (itemWidth / 222.0).clamp(0.60, 1.15);
+        if (isLoading) {
+          return ShimmerLoading(
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: AppResponsive.padding(context),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.85,
+              ),
+              itemCount: 6,
+              itemBuilder: (context, index) => const BusinessCardSkeleton(),
+            ),
+          );
+        }
 
-        return GridView.builder(
-          padding: padding.copyWith(bottom: 100),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: childAspectRatio,
-          ),
-          itemCount: BusinessItem.sampleBusinesses.length,
-          itemBuilder: (context, index) {
-            final business = BusinessItem.sampleBusinesses[index];
-            return BusinessCard(
-              business: business,
-              brandColor: brandColor,
-              onView: () {
-                Navigator.of(context).push(
-                  RtlSlideRoute(
-                    page: BusinessDetailPage(
-                      business: business,
-                      brandColor: brandColor,
-                    ),
+        if (businesses.isEmpty) {
+          return NetworkErrorView(
+            title: 'No Businesses Available',
+            message: dataManager.syncError != null
+                ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
+                : 'No businesses were returned from the server.',
+            onRetry: () => dataManager.syncFromBackend(),
+            onRefresh: dataManager.syncFromBackend,
+            brandColor: widget.brandColor,
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: dataManager.syncFromBackend,
+          color: widget.brandColor,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final padding = AppResponsive.padding(context);
+              final totalSpacing = (crossAxisCount - 1) * 12.0;
+              final itemWidth = (constraints.maxWidth - padding.horizontal - totalSpacing) / crossAxisCount;
+              final childAspectRatio = (itemWidth / 222.0).clamp(0.60, 1.15);
+
+              return Scrollbar(
+                controller: _scrollController,
+                child: GridView.builder(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: padding.copyWith(bottom: 120),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxisCount,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: childAspectRatio,
                   ),
-                );
-              },
-            );
-          },
+                  itemCount: businesses.length,
+                  itemBuilder: (context, index) {
+                    final business = businesses[index];
+                    return BusinessCard(
+                      business: business,
+                      brandColor: widget.brandColor,
+                      onView: () {
+                        Navigator.of(context).push(
+                          RtlSlideRoute(
+                            page: BusinessDetailPage(
+                              business: business,
+                              brandColor: widget.brandColor,
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              );
+            },
+          ),
         );
       },
     );
@@ -588,19 +723,45 @@ class _BusinessesTabView extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // 4. Brands Tab View
 // ---------------------------------------------------------------------------
-class _BrandsTabView extends StatelessWidget {
+class _BrandsTabView extends StatefulWidget {
   final Color brandColor;
 
   const _BrandsTabView({super.key, required this.brandColor});
 
   @override
+  State<_BrandsTabView> createState() => _BrandsTabViewState();
+}
+
+class _BrandsTabViewState extends State<_BrandsTabView> with AutomaticKeepAliveClientMixin {
+  late final ScrollController _scrollController;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
+    super.build(context);
+    return ListenableBuilder(
+      listenable: AppDataManager.instance,
+      builder: (context, _) {
+        final dataManager = AppDataManager.instance;
+        final brands = dataManager.brands;
+        final isLoading = dataManager.isLoading && brands.isEmpty;
         final isLandscape = AppResponsive.isLandscape(context);
         final isTablet = AppResponsive.isTablet(context);
 
-        // 2 cards for phone portrait, 3 for landscape, 3 for tablet portrait, 4 for tablet landscape
         final int crossAxisCount = switch ((isTablet, isLandscape)) {
           (true, true) => 4, // tablet landscape
           (true, false) => 3, // tablet portrait
@@ -608,39 +769,205 @@ class _BrandsTabView extends StatelessWidget {
           (false, false) => 2, // phone portrait
         };
 
-        final padding = AppResponsive.padding(context);
-        final totalSpacing = (crossAxisCount - 1) * 12.0;
-        final itemWidth = (constraints.maxWidth - padding.horizontal - totalSpacing) / crossAxisCount;
-        final childAspectRatio = (itemWidth / 185.0).clamp(0.65, 1.25);
+        if (isLoading) {
+          return ShimmerLoading(
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: AppResponsive.padding(context),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.85,
+              ),
+              itemCount: 6,
+              itemBuilder: (context, index) => const BusinessCardSkeleton(),
+            ),
+          );
+        }
 
-        return GridView.builder(
-          padding: padding.copyWith(bottom: 100),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: childAspectRatio,
-          ),
-          itemCount: BrandItem.sampleBrands.length,
-          itemBuilder: (context, index) {
-            final brand = BrandItem.sampleBrands[index];
-            return BrandCard(
-              brand: brand,
-              brandColor: brandColor,
-              onTap: () {
-                Navigator.of(context).push(
-                  RtlSlideRoute(
-                    page: BrandProductsPage(
-                      brand: brand,
-                      brandColor: brandColor,
-                    ),
+        if (brands.isEmpty) {
+          return NetworkErrorView(
+            title: 'No Brands Available',
+            message: dataManager.syncError != null
+                ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
+                : 'No brands were returned from the server.',
+            onRetry: () => dataManager.syncFromBackend(),
+            onRefresh: dataManager.syncFromBackend,
+            brandColor: widget.brandColor,
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: dataManager.syncFromBackend,
+          color: widget.brandColor,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final padding = AppResponsive.padding(context);
+              final totalSpacing = (crossAxisCount - 1) * 12.0;
+              final itemWidth = (constraints.maxWidth - padding.horizontal - totalSpacing) / crossAxisCount;
+              final childAspectRatio = (itemWidth / 185.0).clamp(0.65, 1.25);
+
+              return Scrollbar(
+                controller: _scrollController,
+                child: GridView.builder(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: padding.copyWith(bottom: 120),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxisCount,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: childAspectRatio,
                   ),
-                );
-              },
-            );
-          },
+                  itemCount: brands.length,
+                  itemBuilder: (context, index) {
+                    final brand = brands[index];
+                    return BrandCard(
+                      brand: brand,
+                      brandColor: widget.brandColor,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          RtlSlideRoute(
+                            page: BrandProductsPage(
+                              brand: brand,
+                              brandColor: widget.brandColor,
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              );
+            },
+          ),
         );
       },
+    );
+  }
+}
+
+/// Auto-hiding connection banner displayed at top of [HomeLayout].
+///
+/// Features:
+/// - Displays 'Connection failed' when the device cannot reach the backend server.
+/// - Automatically hides after 5 seconds.
+/// - Users can swipe/pull down ('drag and drop from top') on any feed to reload and retry.
+class ConnectionFailedBanner extends StatefulWidget {
+  final Color brandColor;
+
+  const ConnectionFailedBanner({super.key, required this.brandColor});
+
+  @override
+  State<ConnectionFailedBanner> createState() => _ConnectionFailedBannerState();
+}
+
+class _ConnectionFailedBannerState extends State<ConnectionFailedBanner> {
+  Timer? _hideTimer;
+  bool _isVisible = false;
+  String? _lastReportedError;
+
+  @override
+  void initState() {
+    super.initState();
+    AppDataManager.instance.addListener(_checkState);
+    _checkState();
+  }
+
+  @override
+  void dispose() {
+    _hideTimer?.cancel();
+    AppDataManager.instance.removeListener(_checkState);
+    super.dispose();
+  }
+
+  void _checkState() {
+    final dm = AppDataManager.instance;
+    if (!dm.isLoading && dm.syncError != null) {
+      if (dm.syncError != _lastReportedError) {
+        _lastReportedError = dm.syncError;
+        _show();
+      }
+    } else if (dm.syncError == null) {
+      _lastReportedError = null;
+      if (_isVisible && mounted) {
+        setState(() {
+          _isVisible = false;
+        });
+      }
+    }
+  }
+
+  void _show() {
+    _hideTimer?.cancel();
+    if (mounted) {
+      setState(() {
+        _isVisible = true;
+      });
+    }
+
+    // Automatically hide after 5 seconds
+    _hideTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) {
+        setState(() {
+          _isVisible = false;
+        });
+      }
+    });
+  }
+
+  String _getLocalizedTitle(Locale locale) {
+    if (locale.languageCode == 'fa') return 'اتصال ناموفق بود';
+    if (locale.languageCode == 'ps') return 'اریکه ونشوه';
+    return 'Connection failed';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isVisible) return const SizedBox.shrink();
+
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final locale = Localizations.localeOf(context);
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: Container(
+        key: const ValueKey('connection_failed_banner'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        color: isDark
+            ? Colors.red.shade900.withValues(alpha: 0.25)
+            : Colors.red.shade50,
+        child: Row(
+          children: [
+            Icon(Icons.wifi_off_rounded, size: 16, color: Colors.red.shade700),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _getLocalizedTitle(locale),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.red.shade200 : Colors.red.shade900,
+                ),
+              ),
+            ),
+            GestureDetector(
+              onTap: () {
+                _hideTimer?.cancel();
+                setState(() => _isVisible = false);
+              },
+              child: Icon(
+                Icons.close_rounded,
+                size: 16,
+                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

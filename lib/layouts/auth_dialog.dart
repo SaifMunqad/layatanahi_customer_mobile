@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/two_factor_challenge_dialog.dart';
+import 'package:layatanahi_mobile/services/device_info_service.dart';
+import 'package:layatanahi_mobile/services/passkey_service.dart';
+import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/brand_logos.dart';
@@ -42,6 +46,7 @@ class _AuthDialogState extends State<AuthDialog> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isUsernameCustomized = false;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -76,37 +81,90 @@ class _AuthDialogState extends State<AuthDialog> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (_formKey.currentState?.validate() ?? false) {
       final email = _emailController.text.trim();
-      final username = _usernameController.text.trim().isNotEmpty
-          ? _usernameController.text.trim()
-          : email.split('@').first;
-
-      AppController.instance.login(
-        email: email,
-        username: username,
-      );
+      final password = _passwordController.text;
 
       if (_isRegister) {
-        final current = AppController.instance.userProfile;
-        AppController.instance.updateUserProfile(
-          current.copyWith(
-            firstName: _firstNameController.text.trim(),
-            lastName: _lastNameController.text.trim(),
-            phone: _phoneController.text.trim(),
-            email: email,
-            username: username,
-          ),
+        final username = _usernameController.text.trim().isNotEmpty
+            ? _usernameController.text.trim()
+            : email.split('@').first;
+
+        AppController.instance.login(
+          email: email,
+          username: username,
+          firstName: _firstNameController.text.trim(),
+          lastName: _lastNameController.text.trim(),
+          phone: _phoneController.text.trim(),
         );
+
+        Navigator.of(context).pop(true);
+        AppToast.success('Account created successfully! Welcome to Layatanahi.');
+        return;
       }
 
-      Navigator.of(context).pop(true);
+      // Sign In Flow with 2FA / MFA Support
+      setState(() => _isLoading = true);
 
-      AppToast.success(
-        _isRegister ? 'Account created successfully! Welcome to Layatanahi.' : 'Welcome back, $username!',
-      );
+      try {
+        final loginResult = await TwoFactorService.instance.login(
+          email: email,
+          password: password,
+        );
+
+        if (!mounted) return;
+
+        if (loginResult.twoFactorRequired) {
+          setState(() => _isLoading = false);
+
+          // Present 2FA verification challenge dialog
+          final verified = await TwoFactorChallengeDialog.show(
+            context,
+            challengeToken: loginResult.challengeToken!,
+            availableMethods: loginResult.availableMethods,
+            initialMessage: loginResult.message,
+          );
+
+          if (!mounted) return;
+
+          if (verified != null && verified.isSuccess && verified.token != null) {
+            _completeLogin(verified, email);
+          }
+          return;
+        }
+
+        if (loginResult.isSuccess && loginResult.token != null) {
+          _completeLogin(loginResult, email);
+          return;
+        }
+
+        setState(() => _isLoading = false);
+        AppToast.error(loginResult.message ?? 'Invalid email or password.');
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        AppToast.error('Login error: $e');
+      }
     }
+  }
+
+  void _completeLogin(LoginResult result, String email) {
+    final userData = result.user;
+    final firstName = userData?['first_name']?.toString() ?? '';
+    final lastName = userData?['last_name']?.toString() ?? '';
+    final username = userData?['email']?.toString().split('@').first ?? email.split('@').first;
+
+    AppController.instance.login(
+      email: email,
+      username: username,
+      authToken: result.token,
+      firstName: firstName.isNotEmpty ? firstName : null,
+      lastName: lastName.isNotEmpty ? lastName : null,
+    );
+
+    Navigator.of(context).pop(true);
+    AppToast.success('Welcome back, ${firstName.isNotEmpty ? firstName : username}!');
   }
 
   void _handleSocialLogin(String provider) {
@@ -117,7 +175,12 @@ class _AuthDialogState extends State<AuthDialog> {
 
     final current = AppController.instance.userProfile;
     AppController.instance.updateUserProfile(
-      current.copyWith(firstName: provider, lastName: 'User'),
+      current.copyWith(
+        firstName: provider,
+        lastName: 'User',
+        isGoogleConnected: provider.toLowerCase() == 'google' ? true : current.isGoogleConnected,
+        isFacebookConnected: provider.toLowerCase() == 'facebook' ? true : current.isFacebookConnected,
+      ),
     );
 
     Navigator.of(context).pop(true);
@@ -125,9 +188,9 @@ class _AuthDialogState extends State<AuthDialog> {
     AppToast.success('Successfully authenticated with $provider!');
   }
 
-  void _handlePasskeyLogin() {
+  Future<void> _handlePasskeyLogin() async {
     final l10n = AppLocalizations.of(context);
-    showDialog(
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -158,7 +221,7 @@ class _AuthDialogState extends State<AuthDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(l10n?.cancel ?? 'Cancel'),
           ),
           ElevatedButton(
@@ -167,15 +230,38 @@ class _AuthDialogState extends State<AuthDialog> {
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _handleSocialLogin('Passkey');
-            },
+            onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(l10n?.verifyAndContinue ?? 'Verify & Continue'),
           ),
         ],
       ),
     );
+
+    if (confirmed != true) return;
+
+    setState(() => _isLoading = true);
+    try {
+      final deviceName = await DeviceInfoService.instance.getDeviceModelName();
+      final result = await PasskeyService.instance.loginWithPasskey(
+        deviceName: deviceName,
+      );
+      if (!mounted) return;
+
+      if (result.isSuccess) {
+        Navigator.of(context).pop(true);
+        AppToast.success(result.message ?? 'Passkey sign-in successful!');
+      } else {
+        AppToast.error(result.message ?? 'Passkey verification failed.');
+      }
+    } catch (e) {
+      if (mounted) {
+        AppToast.error('Passkey authentication error: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -388,13 +474,22 @@ class _AuthDialogState extends State<AuthDialog> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       elevation: 2,
                     ),
-                    onPressed: _submit,
-                    child: Text(
-                      _isRegister
-                          ? (l10n?.createAccountTitle ?? 'Create Account')
-                          : (l10n?.signInTitle ?? 'Sign In'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
+                    onPressed: _isLoading ? null : _submit,
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            _isRegister
+                                ? (l10n?.createAccountTitle ?? 'Create Account')
+                                : (l10n?.signInTitle ?? 'Sign In'),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 16),

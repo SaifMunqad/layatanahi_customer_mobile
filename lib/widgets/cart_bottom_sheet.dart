@@ -3,6 +3,7 @@ import 'package:layatanahi_mobile/components/bottom_sheet_handle.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/checkout_page.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
@@ -167,7 +168,11 @@ void showCartBottomSheet(BuildContext context, Color brandColor) {
                           ),
                           onPressed: () {
                             Navigator.of(ctx).pop();
-                            AppToast.success('${l10n?.proceedToCheckout ?? "Proceed to Checkout"}: $formattedTotal');
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => CheckoutPage(brandColor: brandColor),
+                              ),
+                            );
                           },
                           child: Text(
                             '${l10n?.proceedToCheckout ?? "Proceed to Checkout"} ($formattedTotal)',

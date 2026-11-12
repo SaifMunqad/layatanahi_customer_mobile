@@ -4,9 +4,12 @@ import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
+import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
 /// Full-page detailed view showcasing a single [Product].
 ///
@@ -20,6 +23,9 @@ import 'package:layatanahi_mobile/widgets/product_card.dart';
 ///      details, specifications, and reviews on right; similar products below).
 /// 4. PriceTag with guaranteed "Price + AFN" (price on left, AFN on right in LTR & RTL).
 /// 5. Sticky bottom action bar with total price and Add to Cart action.
+/// 6. Live stock detail synchronization: Fetches detailed specifications, reviews,
+///    and multi-angle gallery images from `/api/v1/customer/products/{id}` using
+///    either solid integer ID or Base64 encoded ID.
 class ProductDetailPage extends StatefulWidget {
   final Product product;
   final Color brandColor;
@@ -40,8 +46,180 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   bool _isFavorite = false;
   bool _isDescriptionExpanded = false;
 
+  late Product _currentProduct;
+  List<Map<String, dynamic>> _liveReviews = [];
+  Map<String, String> _liveAttributes = {};
+  bool _isLoadingLiveDetails = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentProduct = widget.product;
+    _liveAttributes = Map.of(widget.product.attributes);
+    final hasStockId = _currentProduct.encodedStockId?.isNotEmpty == true || _currentProduct.stockId != null;
+    if (hasStockId) {
+      _isLoadingLiveDetails = true;
+      _loadLiveStockDetails();
+    }
+  }
+
+  /// Fetches live stock and product variant details from the Laravel backend.
+  /// Seamlessly accepts both solid integer ID (e.g. 2) or Base64 encoded ID (e.g. "Mg").
+  Future<void> _loadLiveStockDetails() async {
+    final identifier = _currentProduct.encodedStockId?.isNotEmpty == true
+        ? _currentProduct.encodedStockId!
+        : _currentProduct.stockId?.toString();
+
+    if (identifier == null || identifier.isEmpty) {
+      if (mounted) setState(() => _isLoadingLiveDetails = false);
+      return;
+    }
+
+    if (mounted && !_isLoadingLiveDetails) {
+      setState(() => _isLoadingLiveDetails = true);
+    }
+
+    try {
+      final res = await ApiService.instance.get('/v1/customer/products/$identifier');
+      if (res.isSuccess && res.data is Map && mounted) {
+        final data = res.data['data'] as Map<String, dynamic>? ?? {};
+        final stock = data['stock'] as Map<String, dynamic>? ?? data['product'] as Map<String, dynamic>? ?? {};
+
+        // 1. Parse live reviews
+        if (data['reviews'] is List) {
+          _liveReviews = (data['reviews'] as List).whereType<Map<String, dynamic>>().toList();
+        }
+
+        // 2. Parse live attributes (Color, RAM, Storage, CPU, etc.)
+        final Map<String, String> parsedAttrs = {};
+
+        // A. From attributes_map
+        if (data['attributes_map'] is Map) {
+          (data['attributes_map'] as Map).forEach((k, v) {
+            if (v is Map) {
+              final aName = v['attribute_name']?.toString() ?? v['name']?.toString() ?? k.toString();
+              final rawVal = v['value']?.toString() ?? '';
+              final rawUnit = (v['unit_symbol'] != null && v['unit_symbol'].toString() != 'null')
+                  ? v['unit_symbol'].toString()
+                  : ((v['unit'] != null && v['unit'].toString() != 'null') ? v['unit'].toString() : '');
+              final aVal = '$rawVal $rawUnit'.trim();
+              if (aName.isNotEmpty && aVal.isNotEmpty) {
+                parsedAttrs[aName] = aVal;
+              }
+            } else if (v != null) {
+              parsedAttrs[k.toString()] = v.toString();
+            }
+          });
+        }
+
+        // B. From attributes list
+        if (data['attributes'] is List) {
+          for (final attr in data['attributes']) {
+            if (attr is Map) {
+              final aName = attr['name']?.toString() ?? attr['attribute_name']?.toString() ?? attr['slug']?.toString() ?? '';
+              final rawVal = attr['value']?.toString() ?? '';
+              final rawUnit = (attr['unit'] != null && attr['unit'].toString() != 'null')
+                  ? attr['unit'].toString()
+                  : ((attr['unit_symbol'] != null && attr['unit_symbol'].toString() != 'null')
+                      ? attr['unit_symbol'].toString()
+                      : '');
+              final aVal = '$rawVal $rawUnit'.trim();
+              if (aName.isNotEmpty && aVal.isNotEmpty) {
+                parsedAttrs[aName] = aVal;
+              }
+            }
+          }
+        }
+
+        // C. Check stock-level attributes map
+        if (parsedAttrs.isEmpty && stock['attributes_map'] is Map) {
+          (stock['attributes_map'] as Map).forEach((k, v) {
+            if (v is Map) {
+              final aName = v['attribute_name']?.toString() ?? v['name']?.toString() ?? k.toString();
+              final rawVal = v['value']?.toString() ?? '';
+              final rawUnit = (v['unit_symbol'] != null && v['unit_symbol'].toString() != 'null')
+                  ? v['unit_symbol'].toString()
+                  : ((v['unit'] != null && v['unit'].toString() != 'null') ? v['unit'].toString() : '');
+              final aVal = '$rawVal $rawUnit'.trim();
+              if (aName.isNotEmpty && aVal.isNotEmpty) {
+                parsedAttrs[aName] = aVal;
+              }
+            }
+          });
+        }
+
+        if (parsedAttrs.isNotEmpty) {
+          _liveAttributes = parsedAttrs;
+        }
+
+        // 3. Parse gallery images
+        List<String> liveImages = [];
+        if (data['images'] is List) {
+          liveImages = (data['images'] as List).map((e) => e.toString()).toList();
+        } else if (stock['images'] is List) {
+          liveImages = (stock['images'] as List).map((e) => e.toString()).toList();
+        }
+
+        // 4. Update product with latest stock details
+        if (stock.isNotEmpty) {
+          final liveProd = Product.fromServerJson(stock);
+          _currentProduct = _currentProduct.copyWith(
+            name: liveProd.name.isNotEmpty ? liveProd.name : null,
+            model: liveProd.model.isNotEmpty ? liveProd.model : null,
+            sellerBusiness: liveProd.sellerBusiness.isNotEmpty ? liveProd.sellerBusiness : null,
+            brand: liveProd.brand.isNotEmpty ? liveProd.brand : null,
+            sellerAvatarUrl: liveProd.sellerAvatarUrl,
+            price: liveProd.price.isNotEmpty ? liveProd.price : null,
+            oldPrice: liveProd.oldPrice,
+            imageUrl: liveProd.imageUrl,
+            images: liveImages.isNotEmpty ? liveImages : (liveProd.images.isNotEmpty ? liveProd.images : null),
+            category: liveProd.category.isNotEmpty ? liveProd.category : null,
+            description: liveProd.description.isNotEmpty ? liveProd.description : null,
+            rating: liveProd.rating,
+            reviewsCount: _liveReviews.isNotEmpty ? _liveReviews.length : null,
+            stockId: liveProd.stockId,
+            encodedStockId: liveProd.encodedStockId,
+            availableQuantity: liveProd.availableQuantity,
+            attributes: _liveAttributes.isNotEmpty ? _liveAttributes : null,
+          );
+        } else if (_liveAttributes.isNotEmpty) {
+          _currentProduct = _currentProduct.copyWith(attributes: _liveAttributes);
+        }
+      }
+    } catch (_) {
+      // Offline fallback: retains initial cached product gracefully
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingLiveDetails = false);
+      }
+    }
+  }
+
+  /// Clears cache for this product (SQLite & memory & images) and reloads live details.
+  Future<void> _refreshAndClearCache() async {
+    // 1. Clear Flutter image caches
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+
+    // 2. Clear product cache and disk image cache
+    await AppDataManager.instance.clearProductCache(_currentProduct);
+
+    // 3. Re-fetch live stock details from backend
+    await _loadLiveStockDetails();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cache cleared and product details updated!'),
+          duration: Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   List<String> get _galleryImages {
-    final imgs = widget.product.allImages;
+    final imgs = _currentProduct.allImages;
     if (imgs.isEmpty) {
       return const [];
     }
@@ -61,14 +239,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
     final bool useTwoColumn = isTablet || isLandscape;
 
+    final sourceProducts = AppDataManager.instance.products;
+
     // Filter similar products (same category, different id)
-    final similarProducts = Product.sampleProducts
-        .where((p) => p.id != widget.product.id && p.category == widget.product.category)
+    final similarProducts = sourceProducts
+        .where((p) => p.id != _currentProduct.id && p.category == _currentProduct.category)
         .toList();
 
     // Filter other products (different categories)
-    final otherProducts = Product.sampleProducts
-        .where((p) => p.id != widget.product.id && p.category != widget.product.category)
+    final otherProducts = sourceProducts
+        .where((p) => p.id != _currentProduct.id && p.category != _currentProduct.category)
         .take(6)
         .toList();
 
@@ -77,7 +257,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       appBar: AppBar(
         // Product name is directly the AppBar title as requested
         title: Text(
-          widget.product.name,
+          _currentProduct.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -120,6 +300,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               );
             },
           ),
+          IconButton(
+            tooltip: 'Refresh & Clear Cache',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _refreshAndClearCache,
+          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -127,15 +312,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         children: [
           // Scrollable content
           Expanded(
-            child: SingleChildScrollView(
-              padding: AppResponsive.padding(context, defaultHorizontal: 16.0)
-                  .copyWith(top: 12, bottom: 32),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppResponsive.defaultMaxContentWidth,
-                  ),
-                  child: useTwoColumn
+            child: RefreshIndicator(
+              onRefresh: _refreshAndClearCache,
+              color: widget.brandColor,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: AppResponsive.padding(context, defaultHorizontal: 16.0)
+                    .copyWith(top: 12, bottom: 32),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppResponsive.defaultMaxContentWidth,
+                    ),
+                    child: useTwoColumn
                       ? _buildTwoColumnLayout(
                           context,
                           isDark,
@@ -159,6 +348,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 ),
               ),
             ),
+          ),
           ),
 
           // Sticky Bottom Action Bar
@@ -218,7 +408,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         // Similar products & Other products below the 2 columns
         if (similarProducts.isNotEmpty) ...[
           _buildRecommendationsSection(
-            title: 'Similar Products in ${widget.product.category}',
+            title: 'Similar Products in ${_currentProduct.category}',
             products: similarProducts,
             isDark: isDark,
           ),
@@ -268,7 +458,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         // 5. Similar Products
         if (similarProducts.isNotEmpty) ...[
           _buildRecommendationsSection(
-            title: 'Similar Products in ${widget.product.category}',
+            title: 'Similar Products in ${_currentProduct.category}',
             products: similarProducts,
             isDark: isDark,
           ),
@@ -329,20 +519,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         errorBuilder: (context, error, stackTrace) =>
                             ProductImageThumbnail(
                           imageUrl: null,
-                          fallbackIcon: widget.product.fallbackIcon,
+                          fallbackIcon: _currentProduct.fallbackIcon,
                           brandColor: widget.brandColor,
                           iconSize: 64,
                         ),
                       )
                     : ProductImageThumbnail(
-                        imageUrl: widget.product.imageUrl,
-                        fallbackIcon: widget.product.fallbackIcon,
+                        imageUrl: _currentProduct.imageUrl,
+                        fallbackIcon: _currentProduct.fallbackIcon,
                         brandColor: widget.brandColor,
                         iconSize: 64,
                       ),
                 // Sale tag if old price exists (placed directly on the square product image)
-                if (widget.product.oldPrice != null &&
-                    widget.product.oldPrice!.isNotEmpty)
+                if (_currentProduct.oldPrice != null &&
+                    _currentProduct.oldPrice!.isNotEmpty)
                   PositionedDirectional(
                     top: 14,
                     start: 14,
@@ -378,8 +568,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         ),
 
-        // Thumbnail selector below the square image card
-        if (_galleryImages.length > 1) ...[
+        // Thumbnail selector below the square image card (or skeleton loading while fetching extra images)
+        if (_isLoadingLiveDetails && _galleryImages.length <= 1) ...[
+          const SizedBox(height: 12),
+          ShimmerLoading(
+            child: SizedBox(
+              height: 58,
+              child: Row(
+                children: List.generate(
+                  4,
+                  (index) => Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    child: const SkeletonBox(width: 58, height: 58, borderRadius: 12),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ] else if (_galleryImages.length > 1) ...[
           const SizedBox(height: 12),
           SizedBox(
             height: 58,
@@ -423,7 +629,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         _galleryImages[index],
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) => Icon(
-                          widget.product.fallbackIcon,
+                          _currentProduct.fallbackIcon,
                           size: 20,
                           color: subtextColor,
                         ),
@@ -462,8 +668,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           Row(
             children: [
               SellerAvatar(
-                imageUrl: widget.product.sellerAvatarUrl,
-                sellerBusiness: widget.product.sellerBusiness,
+                imageUrl: _currentProduct.sellerAvatarUrl,
+                sellerBusiness: _currentProduct.sellerBusiness,
                 radius: 16,
                 brandColor: widget.brandColor,
                 isSquare: true,
@@ -478,7 +684,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       children: [
                         Flexible(
                           child: Text(
-                            widget.product.sellerBusiness,
+                            _currentProduct.sellerBusiness,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -496,9 +702,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                       ],
                     ),
-                    if (widget.product.brand.isNotEmpty)
+                    if (_currentProduct.brand.isNotEmpty)
                       Text(
-                        'Brand: ${widget.product.brand}',
+                        'Brand: ${_currentProduct.brand}',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -518,7 +724,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  widget.product.category,
+                  _currentProduct.category,
                   style: TextStyle(
                     color: widget.brandColor,
                     fontSize: 11,
@@ -533,7 +739,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
           // Product Title
           Text(
-            widget.product.name,
+            _currentProduct.name,
             style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.bold,
@@ -549,7 +755,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  widget.product.model,
+                  _currentProduct.model,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -570,8 +776,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: PriceTag(
-                    price: widget.product.price,
-                    oldPrice: widget.product.oldPrice,
+                    price: _currentProduct.price,
+                    oldPrice: _currentProduct.oldPrice,
                     fontSize: 24,
                     brandColor: widget.brandColor,
                     priceColor: widget.brandColor,
@@ -632,7 +838,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     const Icon(Icons.star_rounded, size: 13, color: Colors.white),
                     const SizedBox(width: 2),
                     Text(
-                      '${widget.product.rating ?? 4.9}',
+                      '${_currentProduct.rating ?? 4.9}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
@@ -644,7 +850,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ),
               const SizedBox(width: 8),
               Text(
-                '(${widget.product.reviewsCount > 0 ? widget.product.reviewsCount : 124} customer reviews)',
+                '(${_currentProduct.reviewsCount > 0 ? _currentProduct.reviewsCount : 124} customer reviews)',
                 style: TextStyle(
                   fontSize: 12,
                   color: subtextColor,
@@ -653,10 +859,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ],
           ),
 
-          if (widget.product.description.isNotEmpty) ...[
+          if (_isLoadingLiveDetails && _currentProduct.description.isEmpty) ...[
+            const SizedBox(height: 14),
+            const ShimmerLoading(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBox(width: double.infinity, height: 12),
+                  SizedBox(height: 6),
+                  SkeletonBox(width: double.infinity, height: 12),
+                  SizedBox(height: 6),
+                  SkeletonBox(width: 180, height: 12),
+                ],
+              ),
+            ),
+          ] else if (_currentProduct.description.isNotEmpty) ...[
             const SizedBox(height: 14),
             Text(
-              widget.product.description,
+              _currentProduct.description,
               maxLines: _isDescriptionExpanded ? null : 3,
               overflow: _isDescriptionExpanded
                   ? TextOverflow.visible
@@ -693,6 +913,71 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   /// Attributes / Specifications table.
   Widget _buildAttributesCard(bool isDark, Color cardBg, Color borderColor) {
+    if (_isLoadingLiveDetails && _currentProduct.attributes.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Specifications & Attributes',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : const Color(0xFF1B232D),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ShimmerLoading(
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderColor),
+              ),
+              child: const Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SkeletonBox(width: 90, height: 14),
+                      SkeletonBox(width: 120, height: 14),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SkeletonBox(width: 80, height: 14),
+                      SkeletonBox(width: 140, height: 14),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SkeletonBox(width: 100, height: 14),
+                      SkeletonBox(width: 90, height: 14),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SkeletonBox(width: 70, height: 14),
+                      SkeletonBox(width: 110, height: 14),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    int rowIndex = 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -715,42 +1000,33 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              _buildAttributeRow(
-                'Brand',
-                widget.product.brand.isNotEmpty ? widget.product.brand : 'Standard',
-                isDark,
-                isEven: false,
-              ),
-              _buildAttributeRow(
-                'Model',
-                widget.product.model,
-                isDark,
-                isEven: true,
-              ),
-              _buildAttributeRow(
-                'Category',
-                widget.product.category,
-                isDark,
-                isEven: false,
-              ),
-              _buildAttributeRow(
-                'Condition',
-                'Brand New (Original Pack)',
-                isDark,
-                isEven: true,
-              ),
-              _buildAttributeRow(
-                'Dispatched From',
-                'Kabul, Afghanistan (Next Day Delivery)',
-                isDark,
-                isEven: false,
-              ),
-              ...widget.product.attributes.entries.map((entry) {
+              if (_currentProduct.brand.isNotEmpty)
+                _buildAttributeRow(
+                  'Brand',
+                  _currentProduct.brand,
+                  isDark,
+                  isEven: (rowIndex++ % 2 == 1),
+                ),
+              if (_currentProduct.model.isNotEmpty)
+                _buildAttributeRow(
+                  'Model',
+                  _currentProduct.model,
+                  isDark,
+                  isEven: (rowIndex++ % 2 == 1),
+                ),
+              if (_currentProduct.category.isNotEmpty)
+                _buildAttributeRow(
+                  'Category',
+                  _currentProduct.category,
+                  isDark,
+                  isEven: (rowIndex++ % 2 == 1),
+                ),
+              ..._currentProduct.attributes.entries.map((entry) {
                 return _buildAttributeRow(
                   entry.key,
                   entry.value,
                   isDark,
-                  isEven: true,
+                  isEven: (rowIndex++ % 2 == 1),
                 );
               }),
             ],
@@ -782,7 +1058,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ),
             ),
             Text(
-              '${widget.product.reviewsCount > 0 ? widget.product.reviewsCount : 124} reviews',
+              '${_currentProduct.reviewsCount} reviews',
               style: TextStyle(fontSize: 12, color: subtextColor),
             ),
           ],
@@ -802,7 +1078,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               Column(
                 children: [
                   Text(
-                    '${widget.product.rating ?? 4.9}',
+                    _currentProduct.rating != null ? _currentProduct.rating!.toStringAsFixed(1) : '0.0',
                     style: const TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
@@ -840,39 +1116,86 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         ),
         const SizedBox(height: 12),
-        // Sample Reviews
-        _buildReviewCard(
-          author: 'Ahmad Wali Rahimi',
-          rating: 5,
-          date: '2 days ago',
-          comment:
-              'Exceptional quality! Exactly as described by the seller. Fast delivery in Kabul within 24 hours. Highly recommended!',
-          isDark: isDark,
-          borderColor: borderColor,
-          cardBg: cardBg,
-        ),
-        const SizedBox(height: 8),
-        _buildReviewCard(
-          author: 'Zabihullah Naderi',
-          rating: 5,
-          date: '1 week ago',
-          comment:
-              '100% genuine and verified product. Packaging was pristine and works flawlessly. Very satisfied with Layatanahi store!',
-          isDark: isDark,
-          borderColor: borderColor,
-          cardBg: cardBg,
-        ),
-        const SizedBox(height: 8),
-        _buildReviewCard(
-          author: 'Maryam Karimi',
-          rating: 4,
-          date: '2 weeks ago',
-          comment:
-              'Great build quality and very responsive customer service. Will definitely purchase again.',
-          isDark: isDark,
-          borderColor: borderColor,
-          cardBg: cardBg,
-        ),
+        // Customer Reviews List (live reviews from server) or Skeleton loading
+        if (_isLoadingLiveDetails && _liveReviews.isEmpty) ...[
+          ShimmerLoading(
+            child: Column(
+              children: List.generate(
+                2,
+                (index) => Container(
+                  margin: const EdgeInsets.only(bottom: 8.0),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          SkeletonBox(width: 110, height: 14),
+                          SkeletonBox(width: 60, height: 12),
+                        ],
+                      ),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 80, height: 12),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: double.infinity, height: 12),
+                      SizedBox(height: 4),
+                      SkeletonBox(width: 200, height: 12),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ] else if (_liveReviews.isNotEmpty) ...[
+          ..._liveReviews.map((rev) {
+            final author = rev['author_name']?.toString() ?? 'Customer';
+            final comment = rev['review']?.toString() ?? rev['comment']?.toString() ?? '';
+            final ratingVal = rev['rating'] is num ? (rev['rating'] as num).toInt() : 5;
+            final dateStr = rev['created_at']?.toString() ?? '';
+            final formattedDate = dateStr.isNotEmpty && dateStr.length >= 10 ? dateStr.substring(0, 10) : 'Recent';
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: _buildReviewCard(
+                author: author,
+                rating: ratingVal,
+                date: formattedDate,
+                comment: comment,
+                isDark: isDark,
+                borderColor: borderColor,
+                cardBg: cardBg,
+              ),
+            );
+          }),
+        ] else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20.0),
+            child: Center(
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.rate_review_outlined,
+                    size: 40,
+                    color: isDark ? Colors.grey.shade600 : Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'No customer reviews yet for this product',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: subtextColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1063,8 +1386,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ),
                       const SizedBox(height: 2),
                       PriceTag(
-                        price: widget.product.price,
-                        oldPrice: widget.product.oldPrice,
+                        price: _currentProduct.price,
+                        oldPrice: _currentProduct.oldPrice,
                         fontSize: 18,
                         brandColor: widget.brandColor,
                         priceColor: isDark ? Colors.white : const Color(0xFF1B232D),
@@ -1078,22 +1401,22 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 ListenableBuilder(
                   listenable: AppController.instance,
                   builder: (context, _) {
-                    final isInCart = AppController.instance.isInCart(widget.product.id);
+                    final isInCart = AppController.instance.isInCart(_currentProduct.id);
 
                     return Builder(
                       builder: (btnCtx) {
                         return FilledButton.icon(
                           onPressed: () {
                             if (!isInCart) {
-                              AppController.instance.addProductToCart(widget.product);
+                              AppController.instance.addProductToCart(_currentProduct);
                               flyProductToCart(
                                 context: btnCtx,
-                                product: widget.product,
+                                product: _currentProduct,
                                 brandColor: widget.brandColor,
                                 targetKey: _cartKey,
                               );
                             } else {
-                              AppController.instance.removeProductFromCart(widget.product.id);
+                              AppController.instance.removeProductFromCart(_currentProduct.id);
                             }
                           },
                           icon: Icon(

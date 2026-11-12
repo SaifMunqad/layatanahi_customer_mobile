@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
+import 'package:layatanahi_mobile/widgets/layatanahi_logo.dart';
 
 /// Animated Splash Screen shown when opening the app.
 ///
@@ -32,6 +34,8 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _scaleAnimation;
   late final Animation<double> _fadeAnimation;
   Timer? _timer;
+  Timer? _fallbackTimer;
+  bool _hasNavigated = false;
 
   static const Color brandColor = Colors.cyan;
 
@@ -63,27 +67,53 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
+    // Primary navigation timer
     _timer = Timer(widget.duration, _navigateToNext);
+    // Safety fallback: guarantee navigation even if the app was backgrounded or delayed
+    _fallbackTimer = Timer(widget.duration + const Duration(milliseconds: 1500), _navigateToNext);
   }
 
   void _navigateToNext() {
-    if (!mounted) return;
-    final target = widget.nextScreen ?? const AppLayout();
+    if (!mounted || _hasNavigated) return;
+    _hasNavigated = true;
+    _timer?.cancel();
+    _fallbackTimer?.cancel();
 
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (context, animation, secondaryAnimation) => target,
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
-      ),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = widget.nextScreen ?? const AppLayout();
+
+      try {
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder(
+            transitionDuration: const Duration(milliseconds: 400),
+            pageBuilder: (context, animation, secondaryAnimation) => target,
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        );
+      } catch (e) {
+        // Fallback to standard pushReplacement or push
+        try {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => target),
+          );
+        } catch (_) {
+          try {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => target),
+            );
+          } catch (_) {}
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _fallbackTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -91,7 +121,8 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = theme.brightness == Brightness.dark ||
+        AppController.instance.themeMode == ThemeMode.dark;
     final scaffoldBg = theme.scaffoldBackgroundColor;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -105,46 +136,25 @@ class _SplashScreenState extends State<SplashScreen>
       ),
       child: Scaffold(
         backgroundColor: scaffoldBg,
-        body: Center(
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              return Opacity(
-                opacity: _fadeAnimation.value,
-                child: Transform.scale(
-                  scale: _scaleAnimation.value,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Centered Animated Infinity Brand Mark (Icon Only)
-                      Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: brandColor.withValues(alpha: 0.15),
-                          boxShadow: [
-                            BoxShadow(
-                              color: brandColor.withValues(
-                                  alpha: isDark ? 0.35 : 0.2),
-                              blurRadius: 28,
-                              spreadRadius: 4,
-                            ),
-                          ],
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.all_inclusive_rounded,
-                            size: 52,
-                            color: brandColor,
-                          ),
-                        ),
-                      ),
-                    ],
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _navigateToNext,
+          child: Center(
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, child) {
+                return Opacity(
+                  opacity: _fadeAnimation.value,
+                  child: Transform.scale(
+                    scale: _scaleAnimation.value,
+                    child: LayatanahiLogo(
+                      size: 40,
+                      color: isDark ? Colors.white : brandColor,
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

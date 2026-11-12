@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:layatanahi_mobile/components/app_overlay_browser.dart';
 import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
+import 'package:layatanahi_mobile/services/payment_service.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// Payment lifecycle status.
@@ -26,6 +32,10 @@ class PaymentRecord {
   final String paymentMethod;
   final String purchaseDescription;
   final String? receiptNumber;
+  final int? invoiceId;
+  final int? orderId;
+  final String? paymentUrl;
+  final DateTime? expiresAt;
 
   const PaymentRecord({
     required this.transactionId,
@@ -39,7 +49,14 @@ class PaymentRecord {
     required this.paymentMethod,
     required this.purchaseDescription,
     this.receiptNumber,
+    this.invoiceId,
+    this.orderId,
+    this.paymentUrl,
+    this.expiresAt,
   });
+
+  bool get isHesabPay => paymentMethod.toLowerCase().contains('hesabpay');
+  bool get isExpired => expiresAt != null && DateTime.now().isAfter(expiresAt!);
 
   static List<PaymentRecord> samplePayments = [
     PaymentRecord(
@@ -116,7 +133,7 @@ class PaymentRecord {
 /// - Displays purchase/order details, payment amount with "price + AFN", and clear status.
 /// - Shows verified seller business & branch for transparency.
 /// - Payment summary header (Total paid, completed transactions, pending).
-/// - Interactive digital receipt modal.
+/// - Interactive digital receipt modal with HesabPay 30-minute expiry countdown and direct retry.
 /// - Fully responsive across mobile, tablet portrait, and wide landscape.
 class MyPaymentsPage extends StatefulWidget {
   final Color brandColor;
@@ -132,12 +149,78 @@ class MyPaymentsPage extends StatefulWidget {
 
 class _MyPaymentsPageState extends State<MyPaymentsPage> {
   String _selectedFilter = 'All';
+  Timer? _countdownTimer;
 
   final List<String> _filters = ['All', 'Paid', 'Pending', 'Refunded'];
 
+  @override
+  void initState() {
+    super.initState();
+    AppDataManager.instance.addListener(_onAppDataChanged);
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    AppDataManager.instance.removeListener(_onAppDataChanged);
+    _countdownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onAppDataChanged() {
+    if (mounted) setState(() {});
+  }
+
+  List<PaymentRecord> get _allPayments {
+    final liveRecords = <PaymentRecord>[];
+    for (final o in AppDataManager.instance.orders) {
+      final statusStr = o['payment_status']?.toString().toLowerCase() ?? 'unpaid';
+      final isPaid = statusStr == 'paid' || statusStr == 'completed';
+      final payMethod = o['payment_method']?.toString() ?? 'HesabPay';
+      DateTime parsedDate;
+      try {
+        parsedDate = DateTime.parse(o['order_date']?.toString() ?? '');
+      } catch (_) {
+        parsedDate = DateTime.now();
+      }
+
+      DateTime? exp;
+      if (o['payment_expires_at'] != null) {
+        try {
+          exp = DateTime.parse(o['payment_expires_at'].toString());
+        } catch (_) {}
+      } else if (payMethod.toLowerCase().contains('hesabpay') && !isPaid) {
+        exp = parsedDate.add(const Duration(minutes: 30));
+      }
+
+      liveRecords.add(PaymentRecord(
+        transactionId: 'TXN-${o['order_number'] ?? o['id']}',
+        orderNumber: o['order_number']?.toString() ?? '#ORD',
+        businessName: o['business_name']?.toString() ?? 'Layatanahi Store',
+        branchName: o['branch_name']?.toString() ?? 'Main Branch',
+        amount: double.tryParse(o['total_price']?.toString() ?? '0') ?? 0.0,
+        status: isPaid ? PaymentRecordStatus.paid : PaymentRecordStatus.pending,
+        date: parsedDate,
+        paymentMethod: payMethod,
+        purchaseDescription: 'Order Items Purchase',
+        receiptNumber: 'RCP-${o['invoice_id'] ?? o['id']}',
+        invoiceId: int.tryParse(o['invoice_id']?.toString() ?? ''),
+        orderId: int.tryParse(o['id']?.toString() ?? ''),
+        paymentUrl: o['payment_url']?.toString(),
+        expiresAt: exp,
+      ));
+    }
+    final liveOrderNums = liveRecords.map((r) => r.orderNumber).toSet();
+    final remainingSamples = PaymentRecord.samplePayments.where((s) => !liveOrderNums.contains(s.orderNumber)).toList();
+    return [...liveRecords, ...remainingSamples];
+  }
+
   List<PaymentRecord> get _filteredPayments {
-    if (_selectedFilter == 'All') return PaymentRecord.samplePayments;
-    return PaymentRecord.samplePayments.where((payment) {
+    final all = _allPayments;
+    if (_selectedFilter == 'All') return all;
+    return all.where((payment) {
       switch (_selectedFilter) {
         case 'Paid':
           return payment.status == PaymentRecordStatus.paid;
@@ -151,6 +234,57 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
     }).toList();
   }
 
+  Future<void> _payWithHesabPay(PaymentRecord payment) async {
+    String? url = payment.paymentUrl;
+    final bool expired = payment.isExpired;
+
+    if (expired || url == null || url.isEmpty) {
+      if (payment.invoiceId != null) {
+        AppToast.info('Renewing temporary payment link...');
+        final session = await PaymentService.instance.createHesabPaySession(payment.invoiceId!);
+        if (session != null && session['payment_url'] != null) {
+          url = session['payment_url'].toString();
+          final expiresAt = DateTime.now().add(PaymentService.linkValidityDuration);
+          await AppDataManager.instance.saveOrUpdateOrder({
+            'id': payment.orderId?.toString() ?? '',
+            'order_number': payment.orderNumber,
+            'payment_url': url,
+            'payment_expires_at': expiresAt.toIso8601String(),
+          });
+        }
+      }
+    }
+
+    url ??= 'https://developers.hesab.com/checkout/demo-session?order=${payment.orderId ?? 1}';
+
+    if (!mounted) return;
+    await AppOverlayBrowser.show(
+      context,
+      url: url,
+      title: 'HesabPay Secure Checkout',
+      brandColor: widget.brandColor,
+    );
+
+    if (mounted) {
+      await _verifyPaymentStatus(payment);
+    }
+  }
+
+  Future<void> _verifyPaymentStatus(PaymentRecord payment) async {
+    AppToast.info('Verifying payment with HesabPay...');
+    final res = await PaymentService.instance.checkOrderPaymentStatus(
+      orderId: payment.orderId ?? int.tryParse(payment.orderNumber.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0,
+      invoiceId: payment.invoiceId,
+    );
+
+    if (!mounted) return;
+    if (res.isPaid) {
+      AppToast.success('Payment verified & marked as Paid!');
+    } else {
+      AppToast.info('Payment still pending / unpaid.');
+    }
+    setState(() {});
+  }
   void _showReceiptSheet(PaymentRecord payment) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -203,6 +337,90 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
                 ],
               ),
               const SizedBox(height: 16),
+
+              // HesabPay 30-Minute Temporary Link Banner inside receipt
+              if (payment.isHesabPay && payment.status == PaymentRecordStatus.pending) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: payment.isExpired
+                        ? Colors.red.withValues(alpha: 0.10)
+                        : Colors.amber.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: payment.isExpired
+                          ? Colors.red.withValues(alpha: 0.3)
+                          : Colors.amber.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            payment.isExpired ? Icons.timer_off_outlined : Icons.timer_outlined,
+                            size: 16,
+                            color: payment.isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              payment.isExpired
+                                  ? 'Payment link expired (30 min limit)'
+                                  : 'Expires in: ${PaymentService.instance.formatCountdown(PaymentService.instance.getRemainingExpiryTime(payment.expiresAt))} (30 min limit)',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: payment.isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: widget.brandColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                _payWithHesabPay(payment);
+                              },
+                              icon: const Icon(Icons.payment_rounded, size: 16),
+                              label: Text(
+                                payment.isExpired ? 'Renew Link' : 'Pay with HesabPay',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: isDark ? Colors.white : Colors.black87,
+                              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              _verifyPaymentStatus(payment);
+                            },
+                            child: const Text('Check Status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               const Divider(),
               const SizedBox(height: 12),
 
@@ -213,7 +431,7 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
               _buildReceiptRow('Payment Method', payment.paymentMethod, isDark),
               _buildReceiptRow(
                 'Date & Time',
-                DateFormat('MMMM d, y • h:mm a').format(payment.date),
+                AppDateFormatter.formatDateTime(payment.date),
                 isDark,
               ),
               if (payment.receiptNumber != null)
@@ -591,6 +809,45 @@ class _PaymentCard extends StatelessWidget {
     required this.onTap,
   });
 
+  Widget _buildHesabPayTimerChip() {
+    final remaining = PaymentService.instance.getRemainingExpiryTime(payment.expiresAt);
+    final isExpired = payment.isExpired;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: isExpired
+            ? Colors.red.withValues(alpha: 0.12)
+            : Colors.amber.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isExpired
+              ? Colors.red.withValues(alpha: 0.3)
+              : Colors.amber.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isExpired ? Icons.timer_off_outlined : Icons.timer_outlined,
+            size: 11,
+            color: isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            isExpired ? 'Expired' : PaymentService.instance.formatCountdown(remaining),
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cardBg = isDark ? const Color(0xFF1B232D) : Colors.white;
@@ -624,7 +881,16 @@ class _PaymentCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  _MyPaymentsPageState._buildStatusBadge(payment.status),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (payment.isHesabPay && payment.status == PaymentRecordStatus.pending) ...[
+                        _buildHesabPayTimerChip(),
+                        const SizedBox(width: 6),
+                      ],
+                      _MyPaymentsPageState._buildStatusBadge(payment.status),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -666,7 +932,7 @@ class _PaymentCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    DateFormat('MMM d').format(payment.date),
+                    AppDateFormatter.formatShortDate(payment.date),
                     style: TextStyle(
                       fontSize: 11,
                       color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
