@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
@@ -81,6 +82,33 @@ class _MockHttpClientResponse extends Fake implements HttpClientResponse {
 void main() {
   setUpAll(() {
     HttpOverrides.global = _MockHttpOverrides();
+  });
+
+  setUp(() {
+    AppDataManager.instance.setTestData(products: [
+      const Product(
+        id: 'p1',
+        name: 'Sony WH-1000XM5 Wireless Headphones',
+        model: 'WH-1000XM5',
+        sellerBusiness: 'Sony Official Store',
+        brand: 'Sony',
+        category: 'Electronics',
+        price: '24,500 AFN',
+        oldPrice: '28,000 AFN',
+        attributes: {'Brand': 'Sony', 'Model': 'WH-1000XM5', 'Color': 'Matte Black'},
+        rating: 4.9,
+        reviewsCount: 142,
+      ),
+      const Product(
+        id: 'p2',
+        name: 'Nike Air Zoom Pegasus 40 Running Shoes',
+        model: 'DV3853-001',
+        sellerBusiness: 'Nike Kabul Store',
+        brand: 'Nike',
+        category: 'Fashion',
+        price: '8,500 AFN',
+      ),
+    ]);
   });
 
   group('CategoryCard & CategoryProductsPage Tests', () {
@@ -163,7 +191,31 @@ void main() {
   });
 
   group('ProductDetailPage Tests', () {
-    final testProduct = Product.sampleProducts.first; // Sony WH-1000XM5
+    const testProduct = Product(
+      id: 'p1',
+      name: 'Sony WH-1000XM5 Wireless Headphones',
+      model: 'WH-1000XM5 / Matte Black',
+      sellerBusiness: 'Sony Official Store',
+      brand: 'Sony',
+      category: 'Electronics',
+      sellerAvatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80',
+      price: '24,500 AFN',
+      oldPrice: '28,000 AFN',
+      imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=80',
+      images: [
+        'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=80',
+        'https://images.unsplash.com/photo-1484704849700-f032a568e944?w=700&q=80',
+        'https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=700&q=80',
+      ],
+      rating: 4.8,
+      reviewsCount: 124,
+      description: 'Industry-leading noise cancelling with two processors and 8 microphones.',
+      attributes: {
+        'Brand': 'Sony',
+        'Model': 'WH-1000XM5',
+        'Color': 'Matte Black',
+      },
+    );
 
     testWidgets('ProductDetailPage renders all required sections in order', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
@@ -195,7 +247,7 @@ void main() {
 
       // 4. Customer Reviews section
       expect(find.text('Customer Reviews'), findsOneWidget);
-      expect(find.text('Ahmad Wali Rahimi'), findsOneWidget);
+      expect(find.text('No customer reviews yet for this product'), findsOneWidget);
 
       // 5. Sticky Bottom Action Bar with Add to Cart
       expect(find.text('Total Price'), findsOneWidget);

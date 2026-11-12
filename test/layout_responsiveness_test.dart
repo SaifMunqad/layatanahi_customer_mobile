@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:layatanahi_mobile/components/app_chat_input.dart';
 import 'package:layatanahi_mobile/components/floating_cart_button.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
@@ -245,6 +246,38 @@ void main() {
 
       expect(find.byType(AppBottomNavBar), findsOneWidget);
       expect(find.byType(AppNavRail), findsNothing);
+    });
+
+    testWidgets('Portrait phone: AppChatInput on AI tab is visible and positioned above AppBottomNavBar', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: AppLayout()));
+      await tester.pumpAndSettle();
+
+      // Tap AI tab (by icon)
+      final aiTabFinder = find.byIcon(Icons.auto_awesome_outlined);
+      expect(aiTabFinder, findsOneWidget);
+      await tester.tap(aiTabFinder);
+      await tester.pumpAndSettle();
+
+      // Verify AppChatInput is mounted and not occluded by bottom nav
+      final chatInputFinder = find.byType(AppChatInput);
+      expect(chatInputFinder, findsOneWidget);
+
+      final navBarFinder = find.byType(AppBottomNavBar);
+      expect(navBarFinder, findsOneWidget);
+
+      final chatInputRect = tester.getRect(chatInputFinder);
+      final navBarRect = tester.getRect(navBarFinder);
+
+      // AppChatInput bottom edge must rest cleanly at or above the top of AppBottomNavBar
+      expect(chatInputRect.bottom, lessThanOrEqualTo(navBarRect.top + 1.0));
+      expect(chatInputRect.top, greaterThanOrEqualTo(0.0));
     });
   });
 }

@@ -291,5 +291,31 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
       expect(completed, isTrue);
     });
+
+    testWidgets('AppChatInput matches horizontalPadding when specified', (tester) async {
+      final controller = TextEditingController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AppChatInput(
+              controller: controller,
+              horizontalPadding: 42.0,
+              onSend: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.descendant(
+          of: find.byType(AppChatInput),
+          matching: find.byWidgetPredicate(
+            (w) => w is Padding && w.padding == const EdgeInsets.fromLTRB(42.0, 8, 42.0, 8),
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }

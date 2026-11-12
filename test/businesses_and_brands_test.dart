@@ -11,6 +11,7 @@ import 'package:layatanahi_mobile/layouts/brand_products_page.dart';
 import 'package:layatanahi_mobile/layouts/business_branch_page.dart';
 import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/home_layout.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
@@ -104,6 +105,13 @@ Widget _buildTestApp(Widget child) {
 void main() {
   setUpAll(() {
     HttpOverrides.global = _MockHttpOverrides();
+  });
+
+  setUp(() {
+    AppDataManager.instance.setTestData(
+      businesses: BusinessItem.sampleBusinesses,
+      brands: BrandItem.sampleBrands,
+    );
   });
 
   group('BusinessCard & BusinessDetailPage Tests', () {

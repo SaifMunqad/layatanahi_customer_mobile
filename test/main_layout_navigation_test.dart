@@ -12,7 +12,9 @@ import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/splash_screen.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
+import 'package:layatanahi_mobile/widgets/layatanahi_logo.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
@@ -105,9 +107,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Infinity icon is displayed in center of HomeLayout top bar
-      final infinityFinder = find.byIcon(Icons.all_inclusive_rounded);
-      expect(infinityFinder, findsAtLeastNWidgets(1));
+      // Layatanahi logo is displayed in center of HomeLayout top bar
+      final logoFinder = find.byType(LayatanahiLogo);
+      expect(logoFinder, findsAtLeastNWidgets(1));
 
       // Profile avatar on top start
       final profileAvatarFinder = find.descendant(
@@ -196,12 +198,12 @@ void main() {
       final railFinder = find.byType(AppNavRail);
       expect(railFinder, findsOneWidget);
 
-      // Infinity icon is in navigation rail at top
-      final infinityInRail = find.descendant(
+      // Layatanahi logo is in navigation rail at top
+      final logoInRail = find.descendant(
         of: railFinder,
-        matching: find.byIcon(Icons.all_inclusive_rounded),
+        matching: find.byType(LayatanahiLogo),
       );
-      expect(infinityInRail, findsOneWidget);
+      expect(logoInRail, findsOneWidget);
 
       // Profile avatar is in navigation rail at bottom
       final profileInRail = find.descendant(
@@ -336,8 +338,8 @@ void main() {
         ),
       );
 
-      // Immediately upon launch, centered infinity logo is shown with animation
-      expect(find.byIcon(Icons.all_inclusive_rounded), findsOneWidget);
+      // Immediately upon launch, centered Layatanahi logo is shown with animation
+      expect(find.byType(LayatanahiLogo), findsOneWidget);
 
       // Progress animation and transition to AppLayout
       await tester.pump(const Duration(milliseconds: 150));
@@ -374,7 +376,29 @@ void main() {
     });
 
     testWidgets('ProductDetailPage displays square image with rounded corners, sale tag, and 365h recommendation cards', (tester) async {
-      final sample = Product.sampleProducts.firstWhere((p) => p.oldPrice != null);
+      const sample = Product(
+        id: 'p1',
+        name: 'Sony WH-1000XM5 Wireless Headphones',
+        model: 'WH-1000XM5',
+        sellerBusiness: 'Sony Official Store',
+        brand: 'Sony',
+        category: 'Electronics',
+        price: '24,500 AFN',
+        oldPrice: '28,000 AFN',
+      );
+      AppDataManager.instance.setTestData(products: [
+        sample,
+        const Product(
+          id: 'p2',
+          name: 'Sony Alpha 7 IV Camera',
+          model: 'ILCE-7M4',
+          sellerBusiness: 'Sony Official Store',
+          brand: 'Sony',
+          category: 'Electronics',
+          price: '185,000 AFN',
+          oldPrice: '195,000 AFN',
+        ),
+      ]);
 
       await tester.pumpWidget(
         MaterialApp(
