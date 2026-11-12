@@ -820,4 +820,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openInSystemBrowser => 'Open in System Browser';
+
+  @override
+  String get twoFactorAuthentication => 'Two-Factor Authentication';
+
+  @override
+  String get twoFactorSubtitle =>
+      'Protect your account with an extra verification step';
+
+  @override
+  String get mfaSettings => 'Multi-Factor Authentication (MFA)';
+
+  @override
+  String get twoFactorStatusActive => 'Two-factor authentication is enabled';
+
+  @override
+  String get twoFactorStatusInactive =>
+      'Two-factor authentication is not enabled';
+
+  @override
+  String get authenticatorApp => 'Authenticator App (TOTP)';
+
+  @override
+  String get authenticatorAppDesc =>
+      'Use Google Authenticator, 1Password, or Authy';
+
+  @override
+  String get emailOtp => 'Email Verification Codes';
+
+  @override
+  String get emailOtpDesc => 'Receive one-time security codes via email';
+
+  @override
+  String get recoveryCodes => 'Recovery Codes';
+
+  @override
+  String get recoveryCodesDesc =>
+      'Emergency backup codes if you lose access to your device';
+
+  @override
+  String get disableTwoFactor => 'Disable Two-Factor Authentication';
+
+  @override
+  String get changePassword => 'Change Password';
+
+  @override
+  String get changePasswordSubtitle => 'Update your account password';
+
+  @override
+  String get activeDevices => 'Active Devices & Sessions';
+
+  @override
+  String get activeDevicesSubtitle =>
+      'Manage devices currently logged into your account';
+
+  @override
+  String get revokeAllOtherSessions => 'Log Out All Other Devices';
 }

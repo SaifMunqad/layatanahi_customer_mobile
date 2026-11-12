@@ -248,5 +248,22 @@
   "servicesAndAmenities": "خدمات او اسانتیاوې",
   "secureConnection": "۲۵۶-بټ خوندي انکریپټ شوی پیوستون",
   "verifiedDomain": "تایید شوې رسمي ډومین",
-  "openInSystemBrowser": "د سیسټم براوزر کې خلاصول"
+  "openInSystemBrowser": "د سیسټم براوزر کې خلاصول",
+  "twoFactorAuthentication": "دوه پړاوزه تایید",
+  "twoFactorSubtitle": "خپل حساب د اضافي تایید مرحلې سره خوندي کړئ",
+  "mfaSettings": "څو پړاوزه تایید (MFA)",
+  "twoFactorStatusActive": "دوه پړاوزه تایید فعال دی",
+  "twoFactorStatusInactive": "دوه پړاوزه تایید فعال نه دی",
+  "authenticatorApp": "د تایید اپلیکیشن (TOTP)",
+  "authenticatorAppDesc": "د ګوګل، مایکروسافټ، یا اوتي کارول",
+  "emailOtp": "د بریښنالیک تایید کوډونه",
+  "emailOtpDesc": "د بریښنالیک له لارې د یو ځل کارولو امنیتي کوډ ترلاسه کول",
+  "recoveryCodes": "د بیا رغونې کوډونه",
+  "recoveryCodesDesc": "بیړني کوډونه که تاسو خپل وسیلې ته لاسرسی له لاسه ورکړئ",
+  "disableTwoFactor": "دوه پړاوزه تایید غیر فعالول",
+  "changePassword": "د پټنوم بدلول",
+  "changePasswordSubtitle": "د خپل حساب پټنوم تازه کړئ",
+  "activeDevices": "فعال وسایل او ناستې",
+  "activeDevicesSubtitle": "هغه وسایل مدیریت کړئ چې ستاسو حساب ته ننوتلي",
+  "revokeAllOtherSessions": "له نورو ټولو وسایلو وتل"
 }

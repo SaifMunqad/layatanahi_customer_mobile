@@ -815,4 +815,58 @@ class AppLocalizationsPs extends AppLocalizations {
 
   @override
   String get openInSystemBrowser => 'د سیسټم براوزر کې خلاصول';
+
+  @override
+  String get twoFactorAuthentication => 'دوه پړاوزه تایید';
+
+  @override
+  String get twoFactorSubtitle => 'خپل حساب د اضافي تایید مرحلې سره خوندي کړئ';
+
+  @override
+  String get mfaSettings => 'څو پړاوزه تایید (MFA)';
+
+  @override
+  String get twoFactorStatusActive => 'دوه پړاوزه تایید فعال دی';
+
+  @override
+  String get twoFactorStatusInactive => 'دوه پړاوزه تایید فعال نه دی';
+
+  @override
+  String get authenticatorApp => 'د تایید اپلیکیشن (TOTP)';
+
+  @override
+  String get authenticatorAppDesc => 'د ګوګل، مایکروسافټ، یا اوتي کارول';
+
+  @override
+  String get emailOtp => 'د بریښنالیک تایید کوډونه';
+
+  @override
+  String get emailOtpDesc =>
+      'د بریښنالیک له لارې د یو ځل کارولو امنیتي کوډ ترلاسه کول';
+
+  @override
+  String get recoveryCodes => 'د بیا رغونې کوډونه';
+
+  @override
+  String get recoveryCodesDesc =>
+      'بیړني کوډونه که تاسو خپل وسیلې ته لاسرسی له لاسه ورکړئ';
+
+  @override
+  String get disableTwoFactor => 'دوه پړاوزه تایید غیر فعالول';
+
+  @override
+  String get changePassword => 'د پټنوم بدلول';
+
+  @override
+  String get changePasswordSubtitle => 'د خپل حساب پټنوم تازه کړئ';
+
+  @override
+  String get activeDevices => 'فعال وسایل او ناستې';
+
+  @override
+  String get activeDevicesSubtitle =>
+      'هغه وسایل مدیریت کړئ چې ستاسو حساب ته ننوتلي';
+
+  @override
+  String get revokeAllOtherSessions => 'له نورو ټولو وسایلو وتل';
 }

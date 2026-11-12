@@ -819,6 +819,60 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get openInSystemBrowser => 'باز کردن در مرورگر سیستم';
+
+  @override
+  String get twoFactorAuthentication => 'تایید هویت دو مرحله‌ای';
+
+  @override
+  String get twoFactorSubtitle => 'محافظت از حساب با مرحله تایید اضافی';
+
+  @override
+  String get mfaSettings => 'تایید هویت چند مرحله‌ای (MFA)';
+
+  @override
+  String get twoFactorStatusActive => 'تایید هویت دو مرحله‌ای فعال است';
+
+  @override
+  String get twoFactorStatusInactive => 'تایید هویت دو مرحله‌ای فعال نیست';
+
+  @override
+  String get authenticatorApp => 'برنامه احراز هویت (TOTP)';
+
+  @override
+  String get authenticatorAppDesc =>
+      'استفاده از گوگل، مایکروسافت، ۱پسورد یا اوتی';
+
+  @override
+  String get emailOtp => 'کدهای تایید ایمیل';
+
+  @override
+  String get emailOtpDesc => 'دریافت کدهای امنیتی یک‌بار مصرف از طریق ایمیل';
+
+  @override
+  String get recoveryCodes => 'کدهای بازیابی اضطراری';
+
+  @override
+  String get recoveryCodesDesc => 'کدهای پشتیبان در صورت عدم دسترسی به دستگاه';
+
+  @override
+  String get disableTwoFactor => 'غیرفعال‌سازی تایید هویت دو مرحله‌ای';
+
+  @override
+  String get changePassword => 'تغییر رمز عبور';
+
+  @override
+  String get changePasswordSubtitle =>
+      'رمز عبور حساب کاربری خود را به‌روزرسانی کنید';
+
+  @override
+  String get activeDevices => 'دستگاه‌ها و نشست‌های فعال';
+
+  @override
+  String get activeDevicesSubtitle =>
+      'مدیریت دستگاه‌هایی که به حساب شما وارد شده‌اند';
+
+  @override
+  String get revokeAllOtherSessions => 'خروج از تمام دستگاه‌های دیگر';
 }
 
 /// The translations for Persian, as used in Afghanistan (`fa_AF`).
@@ -1636,4 +1690,58 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
 
   @override
   String get openInSystemBrowser => 'باز کردن در مرورگر سیستم';
+
+  @override
+  String get twoFactorAuthentication => 'تایید هویت دو مرحله‌ای';
+
+  @override
+  String get twoFactorSubtitle => 'محافظت از حساب با مرحله تایید اضافی';
+
+  @override
+  String get mfaSettings => 'تایید هویت چند مرحله‌ای (MFA)';
+
+  @override
+  String get twoFactorStatusActive => 'تایید هویت دو مرحله‌ای فعال است';
+
+  @override
+  String get twoFactorStatusInactive => 'تایید هویت دو مرحله‌ای فعال نیست';
+
+  @override
+  String get authenticatorApp => 'برنامه احراز هویت (TOTP)';
+
+  @override
+  String get authenticatorAppDesc =>
+      'استفاده از گوگل، مایکروسافت، ۱پسورد یا اوتی';
+
+  @override
+  String get emailOtp => 'کدهای تایید ایمیل';
+
+  @override
+  String get emailOtpDesc => 'دریافت کدهای امنیتی یک‌بار مصرف از طریق ایمیل';
+
+  @override
+  String get recoveryCodes => 'کدهای بازیابی اضطراری';
+
+  @override
+  String get recoveryCodesDesc => 'کدهای پشتیبان در صورت عدم دسترسی به دستگاه';
+
+  @override
+  String get disableTwoFactor => 'غیرفعال‌سازی تایید هویت دو مرحله‌ای';
+
+  @override
+  String get changePassword => 'تغییر رمز عبور';
+
+  @override
+  String get changePasswordSubtitle =>
+      'رمز عبور حساب کاربری خود را به‌روزرسانی کنید';
+
+  @override
+  String get activeDevices => 'دستگاه‌ها و نشست‌های فعال';
+
+  @override
+  String get activeDevicesSubtitle =>
+      'مدیریت دستگاه‌هایی که به حساب شما وارد شده‌اند';
+
+  @override
+  String get revokeAllOtherSessions => 'خروج از تمام دستگاه‌های دیگر';
 }

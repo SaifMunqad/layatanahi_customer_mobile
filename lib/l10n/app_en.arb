@@ -1055,5 +1055,73 @@
   "openInSystemBrowser": "Open in System Browser",
   "@openInSystemBrowser": {
     "description": "Open in system external browser button"
+  },
+  "twoFactorAuthentication": "Two-Factor Authentication",
+  "@twoFactorAuthentication": {
+    "description": "Two-Factor Authentication title"
+  },
+  "twoFactorSubtitle": "Protect your account with an extra verification step",
+  "@twoFactorSubtitle": {
+    "description": "Two-Factor Authentication subtitle"
+  },
+  "mfaSettings": "Multi-Factor Authentication (MFA)",
+  "@mfaSettings": {
+    "description": "Multi-Factor Authentication title"
+  },
+  "twoFactorStatusActive": "Two-factor authentication is enabled",
+  "@twoFactorStatusActive": {
+    "description": "Two-factor authentication enabled message"
+  },
+  "twoFactorStatusInactive": "Two-factor authentication is not enabled",
+  "@twoFactorStatusInactive": {
+    "description": "Two-factor authentication disabled message"
+  },
+  "authenticatorApp": "Authenticator App (TOTP)",
+  "@authenticatorApp": {
+    "description": "Authenticator app title"
+  },
+  "authenticatorAppDesc": "Use Google Authenticator, 1Password, or Authy",
+  "@authenticatorAppDesc": {
+    "description": "Authenticator app description"
+  },
+  "emailOtp": "Email Verification Codes",
+  "@emailOtp": {
+    "description": "Email OTP title"
+  },
+  "emailOtpDesc": "Receive one-time security codes via email",
+  "@emailOtpDesc": {
+    "description": "Email OTP description"
+  },
+  "recoveryCodes": "Recovery Codes",
+  "@recoveryCodes": {
+    "description": "Recovery codes title"
+  },
+  "recoveryCodesDesc": "Emergency backup codes if you lose access to your device",
+  "@recoveryCodesDesc": {
+    "description": "Recovery codes description"
+  },
+  "disableTwoFactor": "Disable Two-Factor Authentication",
+  "@disableTwoFactor": {
+    "description": "Disable 2FA button"
+  },
+  "changePassword": "Change Password",
+  "@changePassword": {
+    "description": "Change password title"
+  },
+  "changePasswordSubtitle": "Update your account password",
+  "@changePasswordSubtitle": {
+    "description": "Change password subtitle"
+  },
+  "activeDevices": "Active Devices & Sessions",
+  "@activeDevices": {
+    "description": "Active devices title"
+  },
+  "activeDevicesSubtitle": "Manage devices currently logged into your account",
+  "@activeDevicesSubtitle": {
+    "description": "Active devices subtitle"
+  },
+  "revokeAllOtherSessions": "Log Out All Other Devices",
+  "@revokeAllOtherSessions": {
+    "description": "Revoke all other sessions button"
   }
 }

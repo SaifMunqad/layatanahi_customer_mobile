@@ -1594,6 +1594,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in System Browser'**
   String get openInSystemBrowser;
+
+  /// Two-Factor Authentication title
+  ///
+  /// In en, this message translates to:
+  /// **'Two-Factor Authentication'**
+  String get twoFactorAuthentication;
+
+  /// Two-Factor Authentication subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Protect your account with an extra verification step'**
+  String get twoFactorSubtitle;
+
+  /// Multi-Factor Authentication title
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-Factor Authentication (MFA)'**
+  String get mfaSettings;
+
+  /// Two-factor authentication enabled message
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication is enabled'**
+  String get twoFactorStatusActive;
+
+  /// Two-factor authentication disabled message
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication is not enabled'**
+  String get twoFactorStatusInactive;
+
+  /// Authenticator app title
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator App (TOTP)'**
+  String get authenticatorApp;
+
+  /// Authenticator app description
+  ///
+  /// In en, this message translates to:
+  /// **'Use Google Authenticator, 1Password, or Authy'**
+  String get authenticatorAppDesc;
+
+  /// Email OTP title
+  ///
+  /// In en, this message translates to:
+  /// **'Email Verification Codes'**
+  String get emailOtp;
+
+  /// Email OTP description
+  ///
+  /// In en, this message translates to:
+  /// **'Receive one-time security codes via email'**
+  String get emailOtpDesc;
+
+  /// Recovery codes title
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery Codes'**
+  String get recoveryCodes;
+
+  /// Recovery codes description
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency backup codes if you lose access to your device'**
+  String get recoveryCodesDesc;
+
+  /// Disable 2FA button
+  ///
+  /// In en, this message translates to:
+  /// **'Disable Two-Factor Authentication'**
+  String get disableTwoFactor;
+
+  /// Change password title
+  ///
+  /// In en, this message translates to:
+  /// **'Change Password'**
+  String get changePassword;
+
+  /// Change password subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Update your account password'**
+  String get changePasswordSubtitle;
+
+  /// Active devices title
+  ///
+  /// In en, this message translates to:
+  /// **'Active Devices & Sessions'**
+  String get activeDevices;
+
+  /// Active devices subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Manage devices currently logged into your account'**
+  String get activeDevicesSubtitle;
+
+  /// Revoke all other sessions button
+  ///
+  /// In en, this message translates to:
+  /// **'Log Out All Other Devices'**
+  String get revokeAllOtherSessions;
 }
 
 class _AppLocalizationsDelegate

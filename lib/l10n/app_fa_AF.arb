@@ -248,5 +248,22 @@
   "servicesAndAmenities": "خدمات و امکانات",
   "secureConnection": "اتصال امن رمزگذاری شده ۲۵۶ بیتی",
   "verifiedDomain": "دامنه تایید شده رسمی",
-  "openInSystemBrowser": "باز کردن در مرورگر سیستم"
+  "openInSystemBrowser": "باز کردن در مرورگر سیستم",
+  "twoFactorAuthentication": "تایید هویت دو مرحله‌ای",
+  "twoFactorSubtitle": "محافظت از حساب با مرحله تایید اضافی",
+  "mfaSettings": "تایید هویت چند مرحله‌ای (MFA)",
+  "twoFactorStatusActive": "تایید هویت دو مرحله‌ای فعال است",
+  "twoFactorStatusInactive": "تایید هویت دو مرحله‌ای فعال نیست",
+  "authenticatorApp": "برنامه احراز هویت (TOTP)",
+  "authenticatorAppDesc": "استفاده از گوگل، مایکروسافت، ۱پسورد یا اوتی",
+  "emailOtp": "کدهای تایید ایمیل",
+  "emailOtpDesc": "دریافت کدهای امنیتی یک‌بار مصرف از طریق ایمیل",
+  "recoveryCodes": "کدهای بازیابی اضطراری",
+  "recoveryCodesDesc": "کدهای پشتیبان در صورت عدم دسترسی به دستگاه",
+  "disableTwoFactor": "غیرفعال‌سازی تایید هویت دو مرحله‌ای",
+  "changePassword": "تغییر رمز عبور",
+  "changePasswordSubtitle": "رمز عبور حساب کاربری خود را به‌روزرسانی کنید",
+  "activeDevices": "دستگاه‌ها و نشست‌های فعال",
+  "activeDevicesSubtitle": "مدیریت دستگاه‌هایی که به حساب شما وارد شده‌اند",
+  "revokeAllOtherSessions": "خروج از تمام دستگاه‌های دیگر"
 }
