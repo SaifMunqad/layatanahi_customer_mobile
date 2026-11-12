@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
 
 /// Unified chat input component for AI Assistant and Business Branch chat screens.
 ///
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 /// - Sits flush on bottom zero without redundant stacked padding.
 /// - Pill-shaped text input with adaptive light/dark backgrounds and borders.
 /// - Brand-accented circular send button.
+/// - Automatically aligns horizontal size with responsive message list boundaries.
 /// - Supports both keyboard 'Enter/Send' action and button tap.
 class AppChatInput extends StatelessWidget {
   /// Controller managing the text being edited.
@@ -26,6 +28,12 @@ class AppChatInput extends StatelessWidget {
   /// Whether the input is active.
   final bool enabled;
 
+  /// Optional custom horizontal padding. If null, matches [AppResponsive.horizontalPadding].
+  final double? horizontalPadding;
+
+  /// Whether to apply bottom safe area padding. Defaults to true.
+  final bool bottomSafeArea;
+
   const AppChatInput({
     super.key,
     required this.controller,
@@ -34,6 +42,8 @@ class AppChatInput extends StatelessWidget {
     required this.onSend,
     this.brandColor = Colors.cyan,
     this.enabled = true,
+    this.horizontalPadding,
+    this.bottomSafeArea = true,
   });
 
   void _submit() {
@@ -47,9 +57,10 @@ class AppChatInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final hPadding = horizontalPadding ??
+        AppResponsive.horizontalPadding(context, defaultPadding: 16.0);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       decoration: BoxDecoration(
         color: theme.scaffoldBackgroundColor,
         border: Border(
@@ -60,9 +71,11 @@ class AppChatInput extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        bottom: true,
+        bottom: bottomSafeArea,
         minimum: EdgeInsets.zero,
-        child: Row(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(hPadding, 8, hPadding, 8),
+          child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
@@ -109,6 +122,7 @@ class AppChatInput extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

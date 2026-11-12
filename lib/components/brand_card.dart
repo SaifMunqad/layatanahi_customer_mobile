@@ -22,6 +22,19 @@ class BrandItem {
     required this.description,
   });
 
+  factory BrandItem.fromServerJson(Map<String, dynamic> json) {
+    return BrandItem(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? 'Brand').toString(),
+      tag: (json['tag'] ?? json['category'] ?? 'Official Brand').toString(),
+      country: (json['country'] ?? 'Global').toString(),
+      countryFlag: (json['country_flag'] ?? '🌐').toString(),
+      website: (json['website'] ?? '').toString(),
+      icon: Icons.verified_rounded,
+      description: (json['description'] ?? 'Verified official brand on Layatanahi.').toString(),
+    );
+  }
+
   /// Master list of official brands
   static const List<BrandItem> sampleBrands = [
     BrandItem(

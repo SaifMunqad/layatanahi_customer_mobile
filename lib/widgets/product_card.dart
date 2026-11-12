@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
@@ -21,6 +22,9 @@ class Product {
   final String category;
   final String description;
   final Map<String, String> attributes;
+  final int? stockId;
+  final String? encodedStockId;
+  final int? availableQuantity;
 
   const Product({
     required this.id,
@@ -39,6 +43,9 @@ class Product {
     this.category = 'Electronics',
     this.description = '',
     this.attributes = const {},
+    this.stockId,
+    this.encodedStockId,
+    this.availableQuantity,
   });
 
   /// Returns the complete list of images for gallery and selectors
@@ -54,547 +61,216 @@ class Product {
     return double.tryParse(clean) ?? 0.0;
   }
 
-  /// Master list of sample products distributed across all categories
-  static const List<Product> sampleProducts = [
-    // 1. Electronics
-    Product(
-      id: 'p1',
-      name: 'Sony WH-1000XM5 Wireless Headphones',
-      model: 'WH-1000XM5 / Matte Black',
-      sellerBusiness: 'Sony Official Store',
-      brand: 'Sony',
-      category: 'Electronics',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80',
-      price: '24,500 AFN',
-      oldPrice: '28,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=80',
-        'https://images.unsplash.com/photo-1484704849700-f032a568e944?w=700&q=80',
-        'https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=700&q=80',
-      ],
-      fallbackIcon: Icons.headphones_rounded,
-      rating: 4.9,
-      reviewsCount: 142,
-      description:
-          'Industry-leading noise canceling with two processors and 8 microphones. Exceptional sound quality with newly developed driver unit. Up to 30-hour battery life with quick charging.',
-      attributes: {
-        'Brand': 'Sony',
-        'Model': 'WH-1000XM5',
-        'Color': 'Matte Black',
-        'Connectivity': 'Bluetooth 5.2, 3.5mm Aux',
-        'Battery Life': '30 Hours (ANC on)',
-        'Condition': 'Brand New (Sealed)',
-        'Warranty': '1 Year Official Sony Warranty',
-      },
-    ),
-    Product(
-      id: 'p3',
-      name: 'Keychron Q1 Pro Wireless Mechanical Keyboard',
-      model: 'Q1P-M1 / Carbon Black',
-      sellerBusiness: 'Keychron Flagship',
-      brand: 'Keychron',
-      category: 'Electronics',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=80',
-      price: '14,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=700&q=80',
-        'https://images.unsplash.com/photo-1618384887929-16ec33fab9ef?w=700&q=80',
-      ],
-      fallbackIcon: Icons.keyboard_rounded,
-      rating: 4.8,
-      reviewsCount: 88,
-      description:
-          'A fully customizable 75% layout mechanical keyboard with full aluminum CNC machined body, QMK/VIA support, and Bluetooth 5.1 wireless connectivity.',
-      attributes: {
-        'Brand': 'Keychron',
-        'Model': 'Q1 Pro (ISO/ANSI)',
-        'Switches': 'Keychron K Pro Red',
-        'Material': 'Full CNC Aluminum',
-        'Connectivity': 'Bluetooth 5.1 / Type-C',
-        'Warranty': '1 Year Factory Warranty',
-      },
-    ),
-    Product(
-      id: 'p4',
-      name: 'Apple Watch Series 9 GPS + Cellular 45mm',
-      model: 'MR993LL/A / Midnight',
-      sellerBusiness: 'iStore Authorized Reseller',
-      brand: 'Apple',
-      category: 'Electronics',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=80',
-      price: '28,500 AFN',
-      oldPrice: '31,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700&q=80',
-        'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=700&q=80',
-      ],
-      fallbackIcon: Icons.watch_rounded,
-      rating: 4.9,
-      reviewsCount: 210,
-      description:
-          'S9 SiP enables a super-bright display and a magical new way to quickly and easily interact with your Apple Watch without touching the screen.',
-      attributes: {
-        'Brand': 'Apple',
-        'Model': 'Series 9 (45mm)',
-        'Connectivity': 'GPS + Cellular LTE',
-        'Case': 'Midnight Aluminum',
-        'Water Resistance': '50 meters',
-        'Warranty': '1 Year Apple Care Eligible',
-      },
-    ),
-    Product(
-      id: 'p5',
-      name: 'Logitech MX Master 3S Ergonomic Mouse',
-      model: '910-006557 / Graphite',
-      sellerBusiness: 'TechDepot Electronics',
-      brand: 'Logitech',
-      category: 'Electronics',
-      price: '7,100 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=700&q=80',
-      ],
-      fallbackIcon: Icons.mouse_rounded,
-      rating: 4.9,
-      reviewsCount: 95,
-      description:
-          'An iconic mouse remastered. Feel every single moment of your workflow with Quiet Clicks and an 8,000 DPI track-on-glass sensor.',
-      attributes: {
-        'Brand': 'Logitech',
-        'Model': 'MX Master 3S',
-        'Sensor': '8,000 DPI Darkfield',
-        'Battery Life': 'Up to 70 Days',
-        'Compatibility': 'Windows, macOS, Linux, iPadOS',
-      },
-    ),
-    Product(
-      id: 'p6',
-      name: 'Fujifilm X-T5 Mirrorless Digital Camera',
-      model: '16782345 / Silver Edition',
-      sellerBusiness: 'CamCenter Pro Imaging',
-      brand: 'Fujifilm',
-      category: 'Electronics',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=100&q=80',
-      price: '120,000 AFN',
-      oldPrice: '128,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=700&q=80',
-        'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=700&q=80',
-      ],
-      fallbackIcon: Icons.photo_camera_rounded,
-      rating: 5.0,
-      reviewsCount: 64,
-      description:
-          '40.2MP X-Trans CMOS 5 HR sensor in a compact, lightweight body that maximizes functionality and portability. 7-stop in-body image stabilization.',
-      attributes: {
-        'Brand': 'Fujifilm',
-        'Model': 'X-T5 Body',
-        'Resolution': '40.2 Megapixels',
-        'Video': '6.2K 30p / 4K 60p',
-        'Stabilization': '7.0 Stops 5-Axis IBIS',
-        'Warranty': '2 Years Official Warranty',
-      },
-    ),
+  static String _formatPriceValue(dynamic val) {
+    if (val == null) return '0';
+    if (val is String && val.contains(RegExp(r'[A-Za-z]'))) return val;
+    final numVal = num.tryParse(val.toString().replaceAll(',', '')) ?? 0;
+    return numVal.toStringAsFixed(0).replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]},',
+        );
+  }
 
-    // 2. Fashion & Apparel
-    Product(
-      id: 'p2',
-      name: 'Nike Air Zoom Pegasus 40 Running Shoes',
-      model: 'DV3853-100 / Size 42',
-      sellerBusiness: 'Nike Global Athletics',
-      brand: 'Nike',
-      category: 'Fashion & Apparel',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80',
-      price: '9,200 AFN',
-      oldPrice: '10,500 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=80',
-        'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=700&q=80',
-      ],
-      fallbackIcon: Icons.directions_run_rounded,
-      rating: 4.8,
-      reviewsCount: 310,
-      description:
-          'A springy ride for any run, the Peg’s familiar, just-for-you feel returns to help you accomplish your goals. This milestone edition has improved midfoot comfort.',
-      attributes: {
-        'Brand': 'Nike',
-        'Model': 'Air Zoom Pegasus 40',
-        'Size': 'EU 42 / US 8.5',
-        'Color': 'Sport Red / Pure White',
-        'Closure': 'Lace-up',
-        'Surface': 'Road / Track',
-      },
-    ),
-    Product(
-      id: 'p9',
-      name: 'Levi\'s 501 Original Fit Jeans',
-      model: '00501-0114 / Classic Blue',
-      sellerBusiness: 'Denim Lounge Kabul',
-      brand: 'Levi\'s',
-      category: 'Fashion & Apparel',
-      price: '4,800 AFN',
-      oldPrice: '5,500 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=700&q=80',
-      ],
-      fallbackIcon: Icons.checkroom_rounded,
-      rating: 4.7,
-      reviewsCount: 180,
-      description:
-          'Since 1873, the original blue jean with straight leg fit and iconic button fly. Crafted with premium 100% cotton denim.',
-      attributes: {
-        'Brand': 'Levi\'s',
-        'Model': '501 Original',
-        'Fit': 'Straight Leg',
-        'Material': '100% Cotton Denim',
-        'Wash': 'Classic Indigo Stone',
-      },
-    ),
-    Product(
-      id: 'p10',
-      name: 'Ray-Ban Aviator Classic Gold Frame',
-      model: 'RB3025-001/58 / Polarized G-15',
-      sellerBusiness: 'Pamir Optical Gallery',
-      brand: 'Ray-Ban',
-      category: 'Fashion & Apparel',
-      price: '11,500 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=700&q=80',
-      ],
-      fallbackIcon: Icons.visibility_rounded,
-      rating: 4.9,
-      reviewsCount: 92,
-      description:
-          'Originally designed for U.S. aviators in 1937, Ray-Ban Aviator Classic sunglasses are a timeless model that combines great aviator styling with exceptional quality.',
-      attributes: {
-        'Brand': 'Ray-Ban',
-        'Model': 'RB3025 Aviator',
-        'Frame': 'Polished Gold Metal',
-        'Lenses': 'Polarized G-15 Green',
-        'UV Protection': '100% UV400',
-      },
-    ),
+  factory Product.fromServerJson(Map<String, dynamic> json) {
+    final currency = json['currency_code']?.toString() ?? 'AFN';
+    final rawPrice = json['unit_price'] ?? json['price'];
+    final priceStr = '${_formatPriceValue(rawPrice)} $currency';
 
-    // 3. Home & Living
-    Product(
-      id: 'p12',
-      name: 'Dyson V15 Detect Cordless Vacuum',
-      model: '368340-01 / Yellow & Nickel',
-      sellerBusiness: 'Smart Home Appliances',
-      brand: 'Dyson',
-      category: 'Home & Living',
-      price: '54,000 AFN',
-      oldPrice: '59,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1558317374-067fb5f30001?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1558317374-067fb5f30001?w=700&q=80',
-      ],
-      fallbackIcon: Icons.cleaning_services_rounded,
-      rating: 4.9,
-      reviewsCount: 84,
-      description:
-          'Dyson’s most powerful, intelligent cordless vacuum. Laser reveals invisible dust. Automatically optimizes suction and run time based on floor type.',
-      attributes: {
-        'Brand': 'Dyson',
-        'Model': 'V15 Detect Absolute',
-        'Run Time': 'Up to 60 Minutes',
-        'Filtration': 'Whole-machine HEPA',
-        'Weight': '3.1 kg',
-      },
-    ),
-    Product(
-      id: 'p14',
-      name: 'Ariana Traditional Handwoven Herat Carpet',
-      model: 'AR-HRT-2024 / 2m x 3m',
-      sellerBusiness: 'Herat Heritage Carpets',
-      brand: 'Ariana Heritage',
-      category: 'Home & Living',
-      price: '38,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1600121848594-d8644e57abab?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1600121848594-d8644e57abab?w=700&q=80',
-      ],
-      fallbackIcon: Icons.chair_rounded,
-      rating: 5.0,
-      reviewsCount: 52,
-      description:
-          'Authentic Afghan hand-knotted wool rug crafted by master artisans in Herat. Rich natural vegetable dyes, intricate floral geometry, and lifetime durability.',
-      attributes: {
-        'Material': '100% Ghazni Mountain Wool',
-        'Dyes': 'Organic Vegetable Pigments',
-        'Dimensions': '2.0m x 3.0m',
-        'Knot Density': '350,000 knots/m²',
-        'Origin': 'Herat, Afghanistan',
-      },
-    ),
+    final rawOldPrice = json['old_unit_price'] ?? json['compare_unit_price'] ?? json['oldPrice'];
+    final oldPriceStr = rawOldPrice != null ? '${_formatPriceValue(rawOldPrice)} $currency' : null;
 
-    // 4. Beauty & Health
-    Product(
-      id: 'p15',
-      name: 'Dyson Supersonic Hair Dryer',
-      model: 'HD08 / Iron & Fuchsia',
-      sellerBusiness: 'Glow Beauty Lounge',
-      brand: 'Dyson',
-      category: 'Beauty & Health',
-      price: '32,000 AFN',
-      oldPrice: '35,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=700&q=80',
-      ],
-      fallbackIcon: Icons.spa_rounded,
-      rating: 4.9,
-      reviewsCount: 118,
-      description:
-          'Engineered for different hair types. Fast drying with intelligent heat control to protect hair from extreme heat damage and maintain natural shine.',
-      attributes: {
-        'Brand': 'Dyson',
-        'Model': 'Supersonic HD08',
-        'Power': '1600W Air Multiplier',
-        'Attachments': 'Flyaway, Styling Concentrator, Diffuser',
-        'Warranty': '2 Years Official Warranty',
-      },
-    ),
-    Product(
-      id: 'p16',
-      name: 'Oral-B iO Series 9 Electric Toothbrush',
-      model: 'iO9 / Black Onyx',
-      sellerBusiness: 'MedCare Health Supplies',
-      brand: 'Oral-B',
-      category: 'Beauty & Health',
-      price: '16,500 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1559591937-e10693a18a56?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1559591937-e10693a18a56?w=700&q=80',
-      ],
-      fallbackIcon: Icons.medical_services_rounded,
-      rating: 4.8,
-      reviewsCount: 76,
-      description:
-          'Revolutionary magnetic iO technology for a professional clean feeling and gentle brushing experience. 3D teeth tracking with AI to monitor brushing coverage.',
-      attributes: {
-        'Brand': 'Oral-B',
-        'Model': 'iO Series 9',
-        'Modes': '7 Smart Brushing Modes',
-        'Display': 'Interactive Color OLED',
-        'Charging': 'Magnetic Fast Charger (3 hrs)',
-      },
-    ),
+    final img = json['image_path']?.toString() ?? json['image']?.toString() ?? json['imageUrl']?.toString();
+    List<String> imgList = [];
+    if (json['images'] is List) {
+      imgList = (json['images'] as List).map((e) => e.toString()).toList();
+    } else if (img != null && img.isNotEmpty) {
+      imgList = [img];
+    }
 
-    // 5. Sports & Fitness
-    Product(
-      id: 'p18',
-      name: 'Garmin Forerunner 265 Running Smartwatch',
-      model: '010-02810-00 / Black & Aqua',
-      sellerBusiness: 'Kabul Sports Pro',
-      brand: 'Garmin',
-      category: 'Sports & Fitness',
-      price: '34,000 AFN',
-      oldPrice: '37,500 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1510017803434-a899398421b3?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1510017803434-a899398421b3?w=700&q=80',
-      ],
-      fallbackIcon: Icons.fitness_center_rounded,
-      rating: 4.9,
-      reviewsCount: 104,
-      description:
-          'Brilliant AMOLED touchscreen display with traditional button controls. Advanced training metrics, recovery insights, and multi-band GNSS with SatIQ technology.',
-      attributes: {
-        'Brand': 'Garmin',
-        'Model': 'Forerunner 265 (46mm)',
-        'Screen': '1.3" AMOLED Display',
-        'Battery Life': 'Up to 13 Days in Smartwatch Mode',
-        'Water Rating': '5 ATM',
-      },
-    ),
-    Product(
-      id: 'p19',
-      name: 'Bowflex SelectTech 552 Adjustable Dumbbells',
-      model: 'Pair / 5 to 52.5 lbs',
-      sellerBusiness: 'IronFit Equipment',
-      brand: 'Bowflex',
-      category: 'Sports & Fitness',
-      price: '29,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=700&q=80',
-      ],
-      fallbackIcon: Icons.sports_gymnastics_rounded,
-      rating: 4.8,
-      reviewsCount: 65,
-      description:
-          'Combines 15 sets of weights into one using a unique dial system. Easily switch from 5 to 52.5 lbs with the turn of a dial.',
-      attributes: {
-        'Brand': 'Bowflex',
-        'Model': 'SelectTech 552',
-        'Weight Range': '5 to 52.5 lbs per dumbbell',
-        'Settings': '15 Weight Settings',
-      },
-    ),
+    final stockIdVal = json['stock_id'] is num
+        ? (json['stock_id'] as num).toInt()
+        : (json['id'] is num ? (json['id'] as num).toInt() : int.tryParse(json['stock_id']?.toString() ?? json['id']?.toString() ?? ''));
+    final encodedStockIdVal = json['encoded_stock_id']?.toString() ?? (stockIdVal?.toString() ?? '');
+    final qty = json['available_quantity'] is num
+        ? (json['available_quantity'] as num).toInt()
+        : int.tryParse(json['available_quantity']?.toString() ?? '');
 
-    // 6. Food & Groceries
-    Product(
-      id: 'p21',
-      name: 'Herat Royal Grade A+ Pure Saffron (10g)',
-      model: 'HRT-SF-10G / Organic Certified',
-      sellerBusiness: 'Hindukush Organic Goods',
-      brand: 'Hindukush Organics',
-      category: 'Food & Groceries',
-      sellerAvatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&q=80',
-      price: '3,200 AFN',
-      oldPrice: '3,800 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=700&q=80',
-      ],
-      fallbackIcon: Icons.shopping_basket_rounded,
-      rating: 5.0,
-      reviewsCount: 240,
-      description:
-          'World-renowned Grade A+ Super Negin Saffron harvested by hand in Herat, Afghanistan. ISO 3632 certified purity with rich aroma and intense natural coloring.',
-      attributes: {
-        'Weight': '10 Grams',
-        'Grade': 'Super Negin (Grade A+)',
-        'Harvest': 'Late 2024 Crop',
-        'Origin': 'Ghurian, Herat, Afghanistan',
-        'Purity': '100% All-Red Filaments',
-      },
-    ),
-    Product(
-      id: 'p22',
-      name: 'Kandahar Sun-Dried Figs & Dry Fruits Mix (1kg)',
-      model: 'KND-DFM-1KG / Luxury Gift Box',
-      sellerBusiness: 'Hindukush Organic Goods',
-      brand: 'Hindukush Organics',
-      category: 'Food & Groceries',
-      price: '1,850 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1595247064243-7f2495b5fc0e?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1595247064243-7f2495b5fc0e?w=700&q=80',
-      ],
-      fallbackIcon: Icons.eco_rounded,
-      rating: 4.9,
-      reviewsCount: 160,
-      description:
-          'Premium assortment of Kandahar black figs, Samangan almonds, Herat raisins, and Kunduz walnuts. 100% natural and sun-dried without preservatives.',
-      attributes: {
-        'Weight': '1.0 kg (Net)',
-        'Contents': 'Figs, Almonds, Pistachios, Walnuts',
-        'Origin': 'Kandahar & Mazar-i-Sharif',
-      },
-    ),
+    // Parse attributes map if present
+    Map<String, String> attrMap = {};
+    if (json['attributes_map'] is Map) {
+      (json['attributes_map'] as Map).forEach((k, v) {
+        if (v is Map) {
+          final aName = v['attribute_name']?.toString() ?? v['name']?.toString() ?? k.toString();
+          final rawVal = v['value']?.toString() ?? '';
+          final rawUnit = (v['unit_symbol'] != null && v['unit_symbol'].toString() != 'null')
+              ? v['unit_symbol'].toString()
+              : ((v['unit'] != null && v['unit'].toString() != 'null') ? v['unit'].toString() : '');
+          final aVal = '$rawVal $rawUnit'.trim();
+          if (aName.isNotEmpty && aVal.isNotEmpty) {
+            attrMap[aName] = aVal;
+          }
+        } else if (v != null) {
+          attrMap[k.toString()] = v.toString();
+        }
+      });
+    }
 
-    // 7. Automotive
-    Product(
-      id: 'p24',
-      name: 'Michelin High Power Digital Tyre Inflator',
-      model: '12266 / 12V Programmable DC',
-      sellerBusiness: 'AutoPro Parts & Accessories',
-      brand: 'Michelin',
-      category: 'Automotive',
-      price: '4,200 AFN',
-      oldPrice: '4,800 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1486006920555-c77dce18193b?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1486006920555-c77dce18193b?w=700&q=80',
-      ],
-      fallbackIcon: Icons.directions_car_rounded,
-      rating: 4.8,
-      reviewsCount: 72,
-      description:
-          'Fast inflation from flat to 35 PSI in under 3 minutes. Digital gauge with automatic preset shut-off and high-intensity white LED light for night use.',
-      attributes: {
-        'Brand': 'Michelin',
-        'Model': '12266',
-        'Power': '12V DC Vehicle Socket',
-        'Max Pressure': '50 PSI',
-      },
-    ),
-    Product(
-      id: 'p25',
-      name: 'Garmin Dash Cam 67W 1440p Ultra-Wide',
-      model: '010-02505-05 / 180-Degree FOV',
-      sellerBusiness: 'AutoPro Parts & Accessories',
-      brand: 'Garmin',
-      category: 'Automotive',
-      price: '19,500 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=700&q=80',
-      ],
-      fallbackIcon: Icons.videocam_rounded,
-      rating: 4.7,
-      reviewsCount: 48,
-      description:
-          'Pocket-sized dash camera captures extra-wide 180-degree field of view in crisp 1440p HD. Voice control allows hands-free recording and snapshots.',
-      attributes: {
-        'Brand': 'Garmin',
-        'Model': 'Dash Cam 67W',
-        'Resolution': '1440p HDR @ 60fps',
-        'Field of View': '180 Degrees',
-      },
-    ),
+    if (json['attributes'] is List) {
+      for (final attr in json['attributes']) {
+        if (attr is Map) {
+          final aName = attr['name']?.toString() ?? attr['attribute_name']?.toString() ?? attr['slug']?.toString() ?? '';
+          final rawVal = attr['value']?.toString() ?? '';
+          final rawUnit = (attr['unit'] != null && attr['unit'].toString() != 'null')
+              ? attr['unit'].toString()
+              : ((attr['unit_symbol'] != null && attr['unit_symbol'].toString() != 'null')
+                  ? attr['unit_symbol'].toString()
+                  : '');
+          final aVal = '$rawVal $rawUnit'.trim();
+          if (aName.isNotEmpty && aVal.isNotEmpty) {
+            attrMap[aName] = aVal;
+          }
+        }
+      }
+    } else if (json['attributes'] is Map) {
+      json['attributes'].forEach((k, v) {
+        if (v != null) attrMap[k.toString()] = v.toString();
+      });
+    }
 
-    // 8. Books & Stationery
-    Product(
-      id: 'p27',
-      name: 'Moleskine Classic Hardcover Notebook',
-      model: 'QP060 / Sapphire Blue / Ruled',
-      sellerBusiness: 'Kabul Books & Art',
-      brand: 'Moleskine',
-      category: 'Books & Stationery',
-      price: '1,950 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=700&q=80',
-      ],
-      fallbackIcon: Icons.menu_book_rounded,
-      rating: 4.9,
-      reviewsCount: 130,
-      description:
-          'The legendary notebook with rounded corners, ribbon bookmark, and elastic closure band. 240 acid-free ivory pages for fountain pens, pencils, and gel ink.',
-      attributes: {
-        'Brand': 'Moleskine',
-        'Size': 'Large (13 x 21 cm)',
-        'Cover': 'Sapphire Blue Hardcover',
-        'Pages': '240 Ruled Pages (70 gsm)',
-      },
-    ),
-    Product(
-      id: 'p29',
-      name: 'Amazon Kindle Paperwhite 16GB (11th Gen)',
-      model: 'B08KTZ8249 / 6.8" 300 ppi',
-      sellerBusiness: 'Kabul Books & Art',
-      brand: 'Amazon',
-      category: 'Books & Stationery',
-      price: '13,500 AFN',
-      oldPrice: '15,000 AFN',
-      imageUrl: 'https://images.unsplash.com/photo-1592496431122-2349e0fbc666?w=700&q=80',
-      images: [
-        'https://images.unsplash.com/photo-1592496431122-2349e0fbc666?w=700&q=80',
-      ],
-      fallbackIcon: Icons.tablet_rounded,
-      rating: 4.9,
-      reviewsCount: 220,
-      description:
-          'Now with a 6.8” glare-free display and thinner borders, adjustable warm light, up to 10 weeks of battery life, and 20% faster page turns.',
-      attributes: {
-        'Brand': 'Amazon',
-        'Model': 'Kindle Paperwhite (11th Gen)',
-        'Storage': '16 GB',
-        'Display': '6.8" Glare-free 300 ppi',
-        'Waterproofing': 'IPX8 (Submersion in water)',
-      },
-    ),
-  ];
+    return Product(
+      id: (json['id'] ?? json['stock_id'] ?? json['product_variant_id'] ?? '').toString(),
+      name: (json['product_name'] ?? json['name'] ?? 'Product').toString(),
+      model: (json['product_variant_model'] ?? json['product_model'] ?? json['model'] ?? '').toString(),
+      sellerBusiness: (json['business_branch_name'] ?? json['business_name'] ?? json['sellerBusiness'] ?? 'Layatanahi Store').toString(),
+      brand: (json['brand_name'] ?? json['brand'] ?? '').toString(),
+      sellerAvatarUrl: json['business_image']?.toString() ?? json['sellerAvatarUrl']?.toString(),
+      price: priceStr,
+      oldPrice: oldPriceStr,
+      imageUrl: img,
+      images: imgList,
+      category: (json['category_name'] ?? json['category'] ?? 'General').toString(),
+      description: (json['description'] ?? '').toString(),
+      rating: json['rating'] != null ? (json['rating'] as num).toDouble() : 4.8,
+      reviewsCount: json['reviews_count'] != null
+          ? (json['reviews_count'] as num).toInt()
+          : (json['reviewsCount'] != null ? (json['reviewsCount'] as num).toInt() : 14),
+      stockId: stockIdVal,
+      encodedStockId: encodedStockIdVal,
+      availableQuantity: qty,
+      attributes: attrMap,
+    );
+  }
+
+  Product copyWith({
+    String? id,
+    String? name,
+    String? model,
+    String? sellerBusiness,
+    String? brand,
+    String? sellerAvatarUrl,
+    String? price,
+    String? oldPrice,
+    String? imageUrl,
+    List<String>? images,
+    IconData? fallbackIcon,
+    double? rating,
+    int? reviewsCount,
+    String? category,
+    String? description,
+    Map<String, String>? attributes,
+    int? stockId,
+    String? encodedStockId,
+    int? availableQuantity,
+  }) {
+    return Product(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      model: model ?? this.model,
+      sellerBusiness: sellerBusiness ?? this.sellerBusiness,
+      brand: brand ?? this.brand,
+      sellerAvatarUrl: sellerAvatarUrl ?? this.sellerAvatarUrl,
+      price: price ?? this.price,
+      oldPrice: oldPrice ?? this.oldPrice,
+      imageUrl: imageUrl ?? this.imageUrl,
+      images: images ?? this.images,
+      fallbackIcon: fallbackIcon ?? this.fallbackIcon,
+      rating: rating ?? this.rating,
+      reviewsCount: reviewsCount ?? this.reviewsCount,
+      category: category ?? this.category,
+      description: description ?? this.description,
+      attributes: attributes ?? this.attributes,
+      stockId: stockId ?? this.stockId,
+      encodedStockId: encodedStockId ?? this.encodedStockId,
+      availableQuantity: availableQuantity ?? this.availableQuantity,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'model': model,
+        'sellerBusiness': sellerBusiness,
+        'brand': brand,
+        'sellerAvatarUrl': sellerAvatarUrl,
+        'price': price,
+        'oldPrice': oldPrice,
+        'imageUrl': imageUrl,
+        'images': images,
+        'category': category,
+        'description': description,
+        'attributes': attributes,
+        'rating': rating,
+        'reviewsCount': reviewsCount,
+        'stock_id': stockId,
+        'encoded_stock_id': encodedStockId,
+        'available_quantity': availableQuantity,
+      };
+
+  factory Product.fromDbMap(Map<String, dynamic> map) {
+    List<String> imgList = [];
+    if (map['images_json'] != null) {
+      try {
+        final decoded = jsonDecode(map['images_json']);
+        if (decoded is List) {
+          imgList = decoded.map((e) => e.toString()).toList();
+        }
+      } catch (_) {}
+    }
+    Map<String, String> attrMap = {};
+    if (map['attributes_json'] != null) {
+      try {
+        final decoded = jsonDecode(map['attributes_json']);
+        if (decoded is Map) {
+          decoded.forEach((k, v) {
+            if (v != null) attrMap[k.toString()] = v.toString();
+          });
+        }
+      } catch (_) {}
+    }
+    return Product(
+      id: (map['id'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      model: (map['model'] ?? '').toString(),
+      sellerBusiness: (map['seller_business'] ?? '').toString(),
+      brand: (map['brand'] ?? '').toString(),
+      sellerAvatarUrl: map['seller_avatar_url']?.toString(),
+      price: (map['price'] ?? '0 AFN').toString(),
+      oldPrice: map['old_price']?.toString(),
+      imageUrl: map['image_url']?.toString(),
+      images: imgList,
+      category: (map['category'] ?? '').toString(),
+      description: (map['description'] ?? '').toString(),
+      rating: (map['rating'] as num?)?.toDouble(),
+      reviewsCount: (map['reviews_count'] as num?)?.toInt() ?? 0,
+      stockId: map['stock_id'] is num ? (map['stock_id'] as num).toInt() : int.tryParse(map['stock_id']?.toString() ?? ''),
+      encodedStockId: map['encoded_stock_id']?.toString(),
+      availableQuantity: map['available_quantity'] is num ? (map['available_quantity'] as num).toInt() : int.tryParse(map['available_quantity']?.toString() ?? ''),
+      attributes: attrMap,
+    );
+  }
+
+  /// Sample products list is empty; all product data strictly originates from server endpoints.
+  static const List<Product> sampleProducts = [];
 }
 
 /// Represents an item stored in the user's shopping cart.
@@ -637,54 +313,58 @@ class PriceTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final clean = cleanPrice(price);
     final cleanOld = oldPrice != null ? cleanPrice(oldPrice!) : null;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     // Neutral AFN color (removed cyan color)
     final afnColor = priceColor != null
         ? priceColor!.withValues(alpha: 0.75)
         : (isDark ? Colors.grey.shade400 : Colors.grey.shade600);
 
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            // Price number ALWAYS on the left
-            Text(
-              clean,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.bold,
-                color: priceColor ?? (isDark ? Colors.white : const Color(0xFF1B232D)),
-              ),
-            ),
-            const SizedBox(width: 3),
-            // AFN ALWAYS on the right (neutral color, no cyan)
-            Text(
-              'AFN',
-              style: TextStyle(
-                fontSize: (fontSize * 0.75).clamp(9.0, 14.0),
-                fontWeight: FontWeight.w600,
-                color: afnColor,
-              ),
-            ),
-            if (cleanOld != null && cleanOld.isNotEmpty) ...[
-              const SizedBox(width: 6),
+    return Align(
+      alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              // Price number ALWAYS on the left
               Text(
-                '$cleanOld AFN',
+                clean,
                 style: TextStyle(
-                  fontSize: (fontSize * 0.75).clamp(9.0, 14.0),
-                  color: Colors.grey.shade500,
-                  decoration: TextDecoration.lineThrough,
-                  decorationColor: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.bold,
+                  color: priceColor ?? (isDark ? Colors.white : const Color(0xFF1B232D)),
                 ),
               ),
+              const SizedBox(width: 3),
+              // AFN ALWAYS on the right (neutral color, no cyan)
+              Text(
+                'AFN',
+                style: TextStyle(
+                  fontSize: (fontSize * 0.75).clamp(9.0, 14.0),
+                  fontWeight: FontWeight.w600,
+                  color: afnColor,
+                ),
+              ),
+              if (cleanOld != null && cleanOld.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '$cleanOld AFN',
+                  style: TextStyle(
+                    fontSize: (fontSize * 0.75).clamp(9.0, 14.0),
+                    color: Colors.grey.shade500,
+                    decoration: TextDecoration.lineThrough,
+                    decorationColor: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -737,119 +417,98 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          // 1. Square Product Image (with inset padding from card border and smaller rounded corners)
-          AspectRatio(
-            aspectRatio: 1.0,
-            child: Padding(
-              padding: const EdgeInsets.all(6.0),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ProductImageThumbnail(
-                    imageUrl: product.imageUrl,
-                    fallbackIcon: product.fallbackIcon,
-                    brandColor: brandColor,
-                    borderRadius: 10,
-                    iconSize: 44,
-                  ),
-                  // Optional Sale/Discount Badge if oldPrice is present
-                  if (product.oldPrice != null && product.oldPrice!.isNotEmpty)
-                    PositionedDirectional(
-                      top: 6,
-                      start: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.redAccent,
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
+            // 1. Square Product Image (with inset padding from card border and smaller rounded corners)
+            AspectRatio(
+              aspectRatio: 1.0,
+              child: Padding(
+                padding: const EdgeInsets.all(6.0),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ProductImageThumbnail(
+                      imageUrl: product.imageUrl,
+                      fallbackIcon: product.fallbackIcon,
+                      brandColor: brandColor,
+                      borderRadius: 10,
+                      iconSize: 44,
+                    ),
+                    // Optional Sale/Discount Badge if oldPrice is present
+                    if (product.oldPrice != null && product.oldPrice!.isNotEmpty)
+                      PositionedDirectional(
+                        top: 6,
+                        start: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.circular(6),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.2),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            l10n?.saleTag ?? 'SALE',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          l10n?.saleTag ?? 'SALE',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // Details section
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8.0, 0.0, 8.0, 8.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const NeverScrollableScrollPhysics(),
+            // Details section
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8.0, 2.0, 8.0, 6.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Upper block: Seller, Title, Model (flexible to prevent overflow)
+                    Flexible(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           // 2. Seller Section: centered vertically between the product image and product name
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4.0),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                SellerAvatar(
-                                  imageUrl: product.sellerAvatarUrl,
-                                  sellerBusiness: product.sellerBusiness,
-                                  radius: 10,
-                                  brandColor: brandColor,
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        product.sellerBusiness,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: isDark ? Colors.white : const Color(0xFF1B232D),
-                                          letterSpacing: 0.1,
-                                        ),
-                                      ),
-                                      if (product.brand.isNotEmpty)
-                                        Text(
-                                          product.brand,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                                          ),
-                                        ),
-                                    ],
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SellerAvatar(
+                                imageUrl: product.sellerAvatarUrl,
+                                sellerBusiness: product.sellerBusiness,
+                                radius: 9,
+                                brandColor: brandColor,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  product.sellerBusiness,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? Colors.white : const Color(0xFF1B232D),
+                                    letterSpacing: 0.1,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
 
-                          // 3. Product Name (scaled to a more balanced compact size)
+                          // 3. Product Name (up to 2 lines)
                           Text(
                             product.name,
                             maxLines: 2,
@@ -857,118 +516,125 @@ class ProductCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              height: 1.2,
+                              height: 1.15,
                             ),
                           ),
-                          const SizedBox(height: 2),
-
-                          // 4. Product Model
-                          Text(
-                            product.model,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: subtextColor,
+                          if (product.model.isNotEmpty) ...[
+                            const SizedBox(height: 1),
+                            // 4. Product Model
+                            Text(
+                              product.model,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                color: subtextColor,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-
-                          // 5. Price & Strike-through Old Price (price on left and AFN on right in both LTR and RTL)
-                          PriceTag(
-                            price: product.price,
-                            oldPrice: product.oldPrice,
-                            fontSize: 13,
-                            brandColor: brandColor,
-                            isDark: isDark,
-                          ),
+                          ],
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
 
-                  // 6. Action Row: "View Product" button and "Add to Cart" icon button
-                  Row(
-                    children: [
-                      // View Product Button
-                      Expanded(
-                        child: SizedBox(
-                          height: 32,
-                          child: OutlinedButton(
-                            onPressed: onViewProduct,
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              side: BorderSide(
-                                color: isDark ? Colors.white24 : Colors.grey.shade300,
-                              ),
-                              foregroundColor: isDark ? Colors.white : const Color(0xFF1B232D),
-                            ),
-                            child: Text(
-                              l10n?.viewProduct ?? 'View Product',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                    // Lower block: Price & Action Row (always pinned to bottom)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // 5. Price & Strike-through Old Price (guaranteed visibility on portrait & landscape)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4.0),
+                          child: PriceTag(
+                            price: product.price,
+                            oldPrice: product.oldPrice,
+                            fontSize: 13.0,
+                            brandColor: brandColor,
+                            isDark: isDark,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      // Add to Cart Icon Button (no bg color unless product is in cart)
-                      Builder(
-                        builder: (btnCtx) {
-                          return Material(
-                            color: isInCart ? brandColor : Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              side: BorderSide(
-                                color: isInCart
-                                    ? brandColor
-                                    : (isDark ? Colors.white24 : Colors.grey.shade300),
-                                width: 1,
-                              ),
-                            ),
-                            child: Tooltip(
-                              message: isInCart
-                                  ? (l10n?.addedToCart ?? 'Added to Cart')
-                                  : (l10n?.addToCart ?? 'Add to Cart'),
-                              child: InkWell(
-                                onTap: onAddToCart != null ? () => onAddToCart!(btnCtx) : null,
-                                borderRadius: BorderRadius.circular(8),
-                                child: SizedBox(
-                                  width: 32,
-                                  height: 32,
-                                  child: Icon(
-                                    isInCart
-                                        ? Icons.shopping_cart_rounded
-                                        : Icons.add_shopping_cart_rounded,
-                                    size: 16,
-                                    color: isInCart
-                                        ? Colors.white
-                                        : (isDark ? Colors.grey.shade300 : const Color(0xFF1B232D)),
+
+                        // 6. Action Row: "View Product" button and "Add to Cart" icon button
+                        Row(
+                          children: [
+                            // View Product Button
+                            Expanded(
+                              child: SizedBox(
+                                height: 30,
+                                child: OutlinedButton(
+                                  onPressed: onViewProduct,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    side: BorderSide(
+                                      color: isDark ? Colors.white24 : Colors.grey.shade300,
+                                    ),
+                                    foregroundColor: isDark ? Colors.white : const Color(0xFF1B232D),
+                                  ),
+                                  child: Text(
+                                    l10n?.viewProduct ?? 'View Product',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ],
+                            const SizedBox(width: 6),
+                            // Add to Cart Icon Button (no bg color unless product is in cart)
+                            Builder(
+                              builder: (btnCtx) {
+                                return Material(
+                                  color: isInCart ? brandColor : Colors.transparent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(
+                                      color: isInCart
+                                          ? brandColor
+                                          : (isDark ? Colors.white24 : Colors.grey.shade300),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Tooltip(
+                                    message: isInCart
+                                        ? (l10n?.addedToCart ?? 'Added to Cart')
+                                        : (l10n?.addToCart ?? 'Add to Cart'),
+                                    child: InkWell(
+                                      onTap: onAddToCart != null ? () => onAddToCart!(btnCtx) : null,
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: SizedBox(
+                                        width: 30,
+                                        height: 30,
+                                        child: Icon(
+                                          isInCart
+                                              ? Icons.shopping_cart_rounded
+                                              : Icons.add_shopping_cart_rounded,
+                                          size: 16,
+                                          color: isInCart
+                                              ? Colors.white
+                                              : (isDark ? Colors.grey.shade300 : const Color(0xFF1B232D)),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }
-

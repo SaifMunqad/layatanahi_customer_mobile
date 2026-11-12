@@ -69,6 +69,55 @@ class BusinessItem {
     required this.branches,
   });
 
+  factory BusinessItem.fromServerJson(Map<String, dynamic> json) {
+    final rawBranches = json['branches'];
+    List<BusinessBranch> branchesList = [];
+    if (rawBranches is List) {
+      branchesList = rawBranches.map((br) {
+        if (br is Map<String, dynamic>) {
+          return BusinessBranch(
+            id: (br['id'] ?? '').toString(),
+            name: (br['name'] ?? 'Branch').toString(),
+            address: (br['address'] ?? '').toString(),
+            phone: (br['phone'] ?? '').toString(),
+            workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
+            city: br['city']?.toString() ?? 'Kabul',
+          );
+        }
+        return const BusinessBranch(
+          name: 'Main Branch',
+          address: 'Kabul, Afghanistan',
+          phone: '',
+          workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
+        );
+      }).toList();
+    }
+
+    final img = json['image']?.toString();
+    final name = (json['name'] ?? json['business_name'] ?? 'Business').toString();
+    final phone = (json['phone'] ?? '').toString();
+    final address = (json['address'] ?? '').toString();
+    final city = (json['city'] ?? 'Kabul').toString();
+    final website = (json['website'] ?? '').toString();
+
+    return BusinessItem(
+      id: (json['id'] ?? '').toString(),
+      name: name,
+      category: (json['category'] ?? 'Official Merchant').toString(),
+      address: address.isNotEmpty ? address : 'Central City, Afghanistan',
+      city: city,
+      icon: Icons.storefront_rounded,
+      logoUrl: img,
+      coverUrl: img,
+      website: website,
+      phone: phone,
+      whatsapp: phone,
+      description: (json['full_name'] ?? json['description'] ?? name).toString(),
+      isVerified: json['is_verified'] == true || json['is_verified'] == 1,
+      branches: branchesList,
+    );
+  }
+
   /// Master list of verified businesses
   static const List<BusinessItem> sampleBusinesses = [
     BusinessItem(

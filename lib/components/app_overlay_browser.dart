@@ -378,6 +378,31 @@ class _AppOverlayBrowserState extends State<AppOverlayBrowser>
                       ),
                       const SizedBox(height: 10),
 
+                      // Completed Payment / Done Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.15),
+                            foregroundColor: const Color(0xFF10B981),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
+                          label: const Text(
+                            'I Have Paid • Verify Payment',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
                       // Secondary Copy Button
                       SizedBox(
                         width: double.infinity,

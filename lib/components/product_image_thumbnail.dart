@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 
 /// Reusable product thumbnail and image preview component.
 ///
@@ -9,7 +10,7 @@ import 'package:flutter/material.dart';
 /// - Product Details bottom sheets
 ///
 /// Features:
-/// - Smooth image loading with error resilience.
+/// - Smooth image loading with persistent on-device photo caching.
 /// - Fallback icon presentation with brand accent color when no URL is provided or loading fails.
 /// - Dark/light adaptive placeholder background container (`#131920` in dark mode, `#F3F4F6` in light mode).
 /// - Consistent corner rounding with anti-aliasing.
@@ -63,12 +64,15 @@ class ProductImageThumbnail extends StatelessWidget {
         height: height,
         color: bgColor,
         child: hasValidUrl
-            ? Image.network(
-                imageUrl!.trim(),
+            ? AppCachedImage(
+                imageUrl: imageUrl!.trim(),
                 fit: fit,
                 width: width,
                 height: height,
-                errorBuilder: (context, error, stackTrace) => Center(
+                placeholder: Center(
+                  child: Icon(fallbackIcon, size: iconSize, color: brandColor.withValues(alpha: 0.4)),
+                ),
+                errorWidget: Center(
                   child: Icon(fallbackIcon, size: iconSize, color: brandColor),
                 ),
               )

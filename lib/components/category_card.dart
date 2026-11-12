@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 
 /// Data model representing an e-commerce category.
 class CategoryItem {
@@ -13,6 +14,32 @@ class CategoryItem {
     required this.count,
     this.imageUrl,
   });
+
+  factory CategoryItem.fromServerJson(Map<String, dynamic> json) {
+    final countVal = json['items_count'] ?? json['products_count'] ?? json['count'];
+    return CategoryItem(
+      id: (json['id'] ?? '').toString(),
+      title: (json['name'] ?? json['title'] ?? 'Category').toString(),
+      count: countVal != null ? '$countVal items' : 'Explore items',
+      imageUrl: json['image']?.toString() ?? json['imageUrl']?.toString() ?? json['image_url']?.toString(),
+    );
+  }
+
+  factory CategoryItem.fromDbMap(Map<String, dynamic> map) {
+    return CategoryItem(
+      id: (map['id'] ?? '').toString(),
+      title: (map['title'] ?? map['name'] ?? 'Category').toString(),
+      count: (map['count'] ?? 'Explore items').toString(),
+      imageUrl: map['image_url']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toDbMap() => {
+        'id': id,
+        'title': title,
+        'count': count,
+        'image_url': imageUrl,
+      };
 
   /// Master list of sample categories
   static const List<CategoryItem> sampleCategories = [
@@ -103,12 +130,24 @@ class CategoryCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Background Cover Image
+              // Background Cover Image cached permanently on device storage
               if (category.imageUrl != null && category.imageUrl!.isNotEmpty)
-                Image.network(
-                  category.imageUrl!,
+                AppCachedImage(
+                  imageUrl: category.imageUrl!,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+                  placeholder: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          brandColor.withValues(alpha: 0.25),
+                          isDark ? const Color(0xFF1B232D) : Colors.grey.shade300,
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                  errorWidget: Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
