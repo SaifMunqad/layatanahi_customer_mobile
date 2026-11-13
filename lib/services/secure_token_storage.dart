@@ -1,13 +1,15 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:layatanahi_mobile/services/app_database.dart';
 
 /// Platform secure storage wrapper for persisting the Laravel Sanctum
 /// `personal_access_tokens` Bearer token and stable device identifier.
 ///
 /// Uses [FlutterSecureStorage] (Android Keystore / EncryptedSharedPreferences,
-/// iOS Keychain, Linux libsecret) in production and falls back cleanly in
-/// headless or widget-test environments.
+/// iOS Keychain, Linux libsecret) in production and falls back cleanly to
+/// [AppDatabase] preferences or in-memory storage on Linux hosts without
+/// `libsecret-1` or in widget-test environments.
 class SecureTokenStorage {
   SecureTokenStorage._();
   static final SecureTokenStorage instance = SecureTokenStorage._();
@@ -43,7 +45,14 @@ class SecureTokenStorage {
     _memoryStore[_tokenKey] = clean;
     if (_isFlutterTest) return;
     try {
-      await _storage.write(key: _tokenKey, value: clean);
+      await _storage.write(key: _tokenKey, value: clean).timeout(
+            const Duration(milliseconds: 500),
+          );
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.savePreference(_tokenKey, clean);
+      }
     } catch (_) {}
   }
 
@@ -55,11 +64,23 @@ class SecureTokenStorage {
     }
     if (_isFlutterTest) return null;
     try {
-      final stored = await _storage.read(key: _tokenKey);
+      final stored = await _storage.read(key: _tokenKey).timeout(
+            const Duration(milliseconds: 500),
+          );
       if (stored != null && stored.trim().isNotEmpty) {
         final clean = stored.trim();
         _memoryStore[_tokenKey] = clean;
         return clean;
+      }
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        final dbToken = await AppDatabase.instance.getPreference(_tokenKey);
+        if (dbToken != null && dbToken.trim().isNotEmpty) {
+          final clean = dbToken.trim();
+          _memoryStore[_tokenKey] = clean;
+          return clean;
+        }
       }
     } catch (_) {}
     return null;
@@ -70,7 +91,14 @@ class SecureTokenStorage {
     _memoryStore.remove(_tokenKey);
     if (_isFlutterTest) return;
     try {
-      await _storage.delete(key: _tokenKey);
+      await _storage.delete(key: _tokenKey).timeout(
+            const Duration(milliseconds: 500),
+          );
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.savePreference(_tokenKey, '');
+      }
     } catch (_) {}
   }
 
@@ -81,7 +109,14 @@ class SecureTokenStorage {
     _memoryStore[_deviceNameKey] = clean;
     if (_isFlutterTest) return;
     try {
-      await _storage.write(key: _deviceNameKey, value: clean);
+      await _storage.write(key: _deviceNameKey, value: clean).timeout(
+            const Duration(milliseconds: 500),
+          );
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.savePreference(_deviceNameKey, clean);
+      }
     } catch (_) {}
   }
 
@@ -93,11 +128,23 @@ class SecureTokenStorage {
     }
     if (_isFlutterTest) return null;
     try {
-      final stored = await _storage.read(key: _deviceNameKey);
+      final stored = await _storage.read(key: _deviceNameKey).timeout(
+            const Duration(milliseconds: 500),
+          );
       if (stored != null && stored.trim().isNotEmpty) {
         final clean = stored.trim();
         _memoryStore[_deviceNameKey] = clean;
         return clean;
+      }
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        final dbName = await AppDatabase.instance.getPreference(_deviceNameKey);
+        if (dbName != null && dbName.trim().isNotEmpty) {
+          final clean = dbName.trim();
+          _memoryStore[_deviceNameKey] = clean;
+          return clean;
+        }
       }
     } catch (_) {}
     return null;

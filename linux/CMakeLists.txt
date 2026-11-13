@@ -72,7 +72,27 @@ set_target_properties(${BINARY_NAME}
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
-include(flutter/generated_plugins.cmake)
+pkg_check_modules(LIBSECRET_CHECK QUIET libsecret-1>=0.18.4)
+if(NOT LIBSECRET_CHECK_FOUND)
+  message(STATUS "libsecret-1 not found on host; using stub for flutter_secure_storage_linux_plugin")
+  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/flutter/generated_plugins.cmake" _GEN_PLUGINS_CONTENT)
+  string(REPLACE "flutter_secure_storage_linux" "" _PATCHED_PLUGINS_CONTENT "${_GEN_PLUGINS_CONTENT}")
+  file(WRITE "${CMAKE_BINARY_DIR}/generated_plugins_patched.cmake" "${_PATCHED_PLUGINS_CONTENT}")
+  include("${CMAKE_BINARY_DIR}/generated_plugins_patched.cmake")
+
+  add_library(flutter_secure_storage_linux_plugin SHARED
+    "runner/secure_storage_linux_stub.cc"
+  )
+  apply_standard_settings(flutter_secure_storage_linux_plugin)
+  target_include_directories(flutter_secure_storage_linux_plugin INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/.plugin_symlinks/flutter_secure_storage_linux/linux/include"
+  )
+  target_link_libraries(flutter_secure_storage_linux_plugin PRIVATE flutter PkgConfig::GTK)
+  target_link_libraries(${BINARY_NAME} PRIVATE flutter_secure_storage_linux_plugin)
+  list(APPEND PLUGIN_BUNDLED_LIBRARIES $<TARGET_FILE:flutter_secure_storage_linux_plugin>)
+else()
+  include(flutter/generated_plugins.cmake)
+endif()
 
 
 # === Installation ===
