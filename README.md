@@ -357,7 +357,7 @@ flutter test
 | `http` | ^1.6.0 | HTTP client for API calls |
 | `qr_flutter` | ^4.1.0 | QR code generation for 2FA |
 | `device_info_plus` | ^13.3.0 | Device information |
-| `flutter_markdown` | ^0.7.7+1 | Markdown rendering in AI chat |
+| `flutter_markdown_plus` | ^1.0.3 | Markdown rendering in AI chat |
 
 ### Development Dependencies
 
