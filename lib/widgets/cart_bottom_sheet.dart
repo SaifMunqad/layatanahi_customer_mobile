@@ -3,6 +3,7 @@ import 'package:layatanahi_mobile/components/bottom_sheet_handle.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/auth_guard.dart';
 import 'package:layatanahi_mobile/layouts/checkout_page.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
@@ -166,9 +167,12 @@ void showCartBottomSheet(BuildContext context, Color brandColor) {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             elevation: 2,
                           ),
-                          onPressed: () {
+                          onPressed: () async {
+                            final navigator = Navigator.of(context);
                             Navigator.of(ctx).pop();
-                            Navigator.of(context).push(
+                            // Checkout requires a signed-in account.
+                            if (!await requireSignIn(context)) return;
+                            navigator.push(
                               MaterialPageRoute(
                                 builder: (_) => CheckoutPage(brandColor: brandColor),
                               ),

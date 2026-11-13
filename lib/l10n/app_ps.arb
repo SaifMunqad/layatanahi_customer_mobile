@@ -265,5 +265,15 @@
   "changePasswordSubtitle": "د خپل حساب پټنوم تازه کړئ",
   "activeDevices": "فعال وسایل او ناستې",
   "activeDevicesSubtitle": "هغه وسایل مدیریت کړئ چې ستاسو حساب ته ننوتلي",
-  "revokeAllOtherSessions": "له نورو ټولو وسایلو وتل"
+  "revokeAllOtherSessions": "له نورو ټولو وسایلو وتل",
+  "accountSection": "حساب",
+  "signInOrRegisterSubtitle": "د سپارښتنو لپاره ننوځئ او خپل پروفایل همغږی کړئ",
+  "signInOrRegister": "ننوتل / حساب جوړول",
+  "signOutSubtitle": "پدې وسیله کې له خپل حساب څخه وتل",
+  "signOutConfirmTitle": "له حساب څخه وتل؟",
+  "signOutConfirmMessage": "خپلو سپارښتنو، تادیاتو او پیغامونو ته د رسیدو لپاره باید بیا ننوځئ.",
+  "signedOutToast": "تاسو له حساب څخه ووتلئ.",
+  "signInRequiredToast": "مهرباني وکړئ د دوام لپاره ننوځئ یا حساب جوړ کړئ.",
+  "suggestStrongPassword": "قوي پټنوم وړاندیز کړئ",
+  "strongPasswordGenerated": "قوي پټنوم جوړ شو. خپل د پټنوم مدیر ته یې د خوندي کولو اجازه ورکړئ."
 }

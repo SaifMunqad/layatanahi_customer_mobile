@@ -265,5 +265,15 @@
   "changePasswordSubtitle": "رمز عبور حساب کاربری خود را به‌روزرسانی کنید",
   "activeDevices": "دستگاه‌ها و نشست‌های فعال",
   "activeDevicesSubtitle": "مدیریت دستگاه‌هایی که به حساب شما وارد شده‌اند",
-  "revokeAllOtherSessions": "خروج از تمام دستگاه‌های دیگر"
+  "revokeAllOtherSessions": "خروج از تمام دستگاه‌های دیگر",
+  "accountSection": "حساب کاربری",
+  "signInOrRegister": "ورود / ایجاد حساب",
+  "signInOrRegisterSubtitle": "برای ثبت سفارش و همگام‌سازی پروفایل وارد شوید",
+  "signOutSubtitle": "خروج از حساب کاربری در این دستگاه",
+  "signOutConfirmTitle": "خروج از حساب؟",
+  "signOutConfirmMessage": "برای دسترسی به سفارش‌ها، پرداخت‌ها و پیام‌ها باید دوباره وارد شوید.",
+  "signedOutToast": "از حساب خود خارج شدید.",
+  "signInRequiredToast": "لطفاً برای ادامه وارد شوید یا حساب بسازید.",
+  "suggestStrongPassword": "پیشنهاد رمز عبور قوی",
+  "strongPasswordGenerated": "رمز عبور قوی ساخته شد. اجازه دهید مدیر رمز عبور آن را ذخیره کند."
 }

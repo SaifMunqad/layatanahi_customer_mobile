@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/layouts/ai_layout.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
 import 'package:layatanahi_mobile/layouts/discover_layout.dart';
 import 'package:layatanahi_mobile/layouts/message_layout.dart';
 import 'package:layatanahi_mobile/layouts/notification_layout.dart';
@@ -231,11 +233,32 @@ void main() {
       expect(find.byType(ProfileLayout), findsOneWidget);
     });
 
+    testWidgets('Guests tapping the Messages tab are sent to Sign In', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      AppController.instance.debugSetLoggedIn(false);
+
+      await tester.pumpWidget(const MaterialApp(home: AppLayout()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.chat_bubble_outline_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AuthDialog), findsOneWidget);
+    });
+
     testWidgets('5 Navigations: Home, Discover, AI, Notification, Message with business branches', (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+
+      // Messages require a signed-in user.
+      AppController.instance.debugSetLoggedIn(true);
+      addTearDown(() => AppController.instance.debugSetLoggedIn(false));
 
       await tester.pumpWidget(
         const MaterialApp(

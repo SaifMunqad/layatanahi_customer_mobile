@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/account_auth_tile.dart';
 import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/app_dialogs.dart';
 import 'package:layatanahi_mobile/components/app_menu_tile.dart';
@@ -7,6 +8,7 @@ import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
+import 'package:layatanahi_mobile/layouts/auth_guard.dart';
 import 'package:layatanahi_mobile/layouts/edit_profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
 import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
@@ -14,7 +16,6 @@ import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/layouts/shipment_info_page.dart';
 import 'package:layatanahi_mobile/services/system_notification_service.dart';
-import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
 /// Independent Profile Page Layout.
@@ -22,7 +23,7 @@ import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 /// Organized into distinct categories:
 /// 1. Profile Info (Avatar, Name, Edit Profile)
 /// 2. Orders & Purchases (My Orders, My Payments, Shipment Info)
-/// 3. General Settings (Settings, Notifications, Help & Support, Guest Mode)
+/// 3. General Settings (Settings, Notifications, Help & Support, Sign In / Sign Out)
 class ProfileLayout extends StatelessWidget {
   final Color brandColor;
 
@@ -232,11 +233,10 @@ class ProfileLayout extends StatelessWidget {
                   title: l10n?.myOrders ?? 'My Orders',
                   subtitle: l10n?.ordersSubtitle ?? 'Track active, completed & cancelled orders',
                   brandColor: brandColor,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      RtlSlideRoute(page: MyOrdersPage(brandColor: brandColor)),
-                    );
-                  },
+                  onTap: () => pushSignedIn<void>(
+                    context,
+                    MyOrdersPage(brandColor: brandColor),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
@@ -244,11 +244,10 @@ class ProfileLayout extends StatelessWidget {
                   title: l10n?.myPayments ?? 'My Payments',
                   subtitle: l10n?.paymentsSubtitle ?? 'Saved cards, wallet & billing receipts',
                   brandColor: brandColor,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      RtlSlideRoute(page: MyPaymentsPage(brandColor: brandColor)),
-                    );
-                  },
+                  onTap: () => pushSignedIn<void>(
+                    context,
+                    MyPaymentsPage(brandColor: brandColor),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 AppMenuTile(
@@ -256,11 +255,10 @@ class ProfileLayout extends StatelessWidget {
                   title: l10n?.shipmentInfo ?? 'Shipment Info',
                   subtitle: l10n?.shipmentSubtitle ?? 'Delivery addresses & shipping preferences',
                   brandColor: brandColor,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      RtlSlideRoute(page: ShipmentInfoPage(brandColor: brandColor)),
-                    );
-                  },
+                  onTap: () => pushSignedIn<void>(
+                    context,
+                    ShipmentInfoPage(brandColor: brandColor),
+                  ),
                 ),
                 const SizedBox(height: 20),
 
@@ -307,22 +305,7 @@ class ProfileLayout extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                AppMenuTile(
-                  icon: isGuest ? Icons.login_rounded : Icons.logout_rounded,
-                  title: isGuest ? (l10n?.login ?? 'Sign In / Register') : (l10n?.switchGuestMode ?? 'Switch to Guest Mode'),
-                  subtitle: isGuest ? (l10n?.signInToSync ?? 'Sign in to sync your profile') : (l10n?.simulateGuest ?? 'Simulate guest experience'),
-                  brandColor: isGuest ? Colors.green : Colors.grey,
-                  onTap: () {
-                    if (isGuest) {
-                      Navigator.of(context).push(
-                        RtlSlideRoute(page: const AuthDialog()),
-                      );
-                    } else {
-                      AppController.instance.setGuest(true);
-                      AppToast.info(l10n?.switchedToGuestToast ?? 'Switched to Guest Mode. Tap avatar to sign in!');
-                    }
-                  },
-                ),
+                AccountAuthTile(brandColor: brandColor),
                 const SizedBox(height: 100),
               ],
             ),

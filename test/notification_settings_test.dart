@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
@@ -12,6 +15,7 @@ import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
 import 'package:layatanahi_mobile/layouts/notification_layout.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/layouts/shipment_info_page.dart';
+import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
@@ -274,6 +278,69 @@ void main() {
     });
 
     testWidgets('ShipmentInfoPage lists addresses, allows adding new, and allows deleting', (tester) async {
+      AppController.instance.debugSetLoggedIn(true);
+      addTearDown(() {
+        AppController.instance.debugSetLoggedIn(false);
+        AppController.instance.replaceShipmentAddresses(const []);
+        ApiService.instance.setClientForTesting(http.Client());
+      });
+
+      final serverAddresses = <Map<String, dynamic>>[
+        {
+          'id': 1,
+          'customer_city_id': 1,
+          'recipient_name': 'Ahmadullah Popal',
+          'phone': '+93 700 123 456',
+          'customer_city': {'id': 1, 'name': 'Kabul'},
+          'district': 'Shahr-e Naw',
+          'address_one': 'Street 4, House 12',
+          'label': 'Home',
+          'is_default': true,
+          'latitude': 34.5333,
+          'longitude': 69.1667,
+        },
+        {
+          'id': 2,
+          'customer_city_id': 1,
+          'recipient_name': 'Farhad Ahmadi',
+          'phone': '+93 799 654 321',
+          'customer_city': {'id': 1, 'name': 'Kabul'},
+          'district': 'Karte Parwan',
+          'address_one': 'Main Road, Plaza 3',
+          'label': 'Office',
+          'is_default': false,
+          'latitude': 34.5400,
+          'longitude': 69.1500,
+        },
+      ];
+
+      ApiService.instance.setClientForTesting(
+        MockClient((request) async {
+          if (request.method == 'GET' &&
+              request.url.path.endsWith('/shipment-info')) {
+            return http.Response(
+              jsonEncode({'success': true, 'data': serverAddresses}),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.method == 'DELETE' &&
+              request.url.path.contains('/shipment-info/')) {
+            final id = int.tryParse(request.url.pathSegments.last);
+            serverAddresses.removeWhere((a) => a['id'] == id);
+            if (serverAddresses.isNotEmpty) {
+              serverAddresses.first['is_default'] = true;
+            }
+            return http.Response(
+              jsonEncode({'success': true, 'message': 'Address removed'}),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('{}', 404);
+        }),
+      );
+
       await tester.pumpWidget(createTestApp(child: const ShipmentInfoPage()));
       await tester.pumpAndSettle();
 

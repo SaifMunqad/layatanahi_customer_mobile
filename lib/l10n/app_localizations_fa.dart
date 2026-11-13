@@ -873,6 +873,40 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get revokeAllOtherSessions => 'خروج از تمام دستگاه‌های دیگر';
+
+  @override
+  String get accountSection => 'حساب کاربری';
+
+  @override
+  String get signInOrRegister => 'ورود / ایجاد حساب';
+
+  @override
+  String get signInOrRegisterSubtitle =>
+      'برای ثبت سفارش و همگام‌سازی پروفایل وارد شوید';
+
+  @override
+  String get signOutSubtitle => 'خروج از حساب کاربری در این دستگاه';
+
+  @override
+  String get signOutConfirmTitle => 'خروج از حساب؟';
+
+  @override
+  String get signOutConfirmMessage =>
+      'برای دسترسی به سفارش‌ها، پرداخت‌ها و پیام‌ها باید دوباره وارد شوید.';
+
+  @override
+  String get signedOutToast => 'از حساب خود خارج شدید.';
+
+  @override
+  String get signInRequiredToast =>
+      'لطفاً برای ادامه وارد شوید یا حساب بسازید.';
+
+  @override
+  String get suggestStrongPassword => 'پیشنهاد رمز عبور قوی';
+
+  @override
+  String get strongPasswordGenerated =>
+      'رمز عبور قوی ساخته شد. اجازه دهید مدیر رمز عبور آن را ذخیره کند.';
 }
 
 /// The translations for Persian, as used in Afghanistan (`fa_AF`).
@@ -1744,4 +1778,38 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
 
   @override
   String get revokeAllOtherSessions => 'خروج از تمام دستگاه‌های دیگر';
+
+  @override
+  String get accountSection => 'حساب کاربری';
+
+  @override
+  String get signInOrRegister => 'ورود / ایجاد حساب';
+
+  @override
+  String get signInOrRegisterSubtitle =>
+      'برای ثبت سفارش و همگام‌سازی پروفایل وارد شوید';
+
+  @override
+  String get signOutSubtitle => 'خروج از حساب کاربری در این دستگاه';
+
+  @override
+  String get signOutConfirmTitle => 'خروج از حساب؟';
+
+  @override
+  String get signOutConfirmMessage =>
+      'برای دسترسی به سفارش‌ها، پرداخت‌ها و پیام‌ها باید دوباره وارد شوید.';
+
+  @override
+  String get signedOutToast => 'از حساب خود خارج شدید.';
+
+  @override
+  String get signInRequiredToast =>
+      'لطفاً برای ادامه وارد شوید یا حساب بسازید.';
+
+  @override
+  String get suggestStrongPassword => 'پیشنهاد رمز عبور قوی';
+
+  @override
+  String get strongPasswordGenerated =>
+      'رمز عبور قوی ساخته شد. اجازه دهید مدیر رمز عبور آن را ذخیره کند.';
 }

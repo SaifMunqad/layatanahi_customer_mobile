@@ -876,4 +876,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get revokeAllOtherSessions => 'Log Out All Other Devices';
+
+  @override
+  String get accountSection => 'Account';
+
+  @override
+  String get signInOrRegister => 'Sign In / Create Account';
+
+  @override
+  String get signInOrRegisterSubtitle =>
+      'Sign in to place orders and sync your profile';
+
+  @override
+  String get signOutSubtitle => 'Sign out of your account on this device';
+
+  @override
+  String get signOutConfirmTitle => 'Sign out?';
+
+  @override
+  String get signOutConfirmMessage =>
+      'You will need to sign in again to access your orders, payments and messages.';
+
+  @override
+  String get signedOutToast => 'You have been signed out.';
+
+  @override
+  String get signInRequiredToast =>
+      'Please sign in or create an account to continue.';
+
+  @override
+  String get suggestStrongPassword => 'Suggest a strong password';
+
+  @override
+  String get strongPasswordGenerated =>
+      'Strong password generated. Let your password manager save it.';
 }

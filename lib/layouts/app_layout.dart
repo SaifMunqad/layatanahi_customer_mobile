@@ -6,6 +6,7 @@ import 'package:layatanahi_mobile/components/floating_cart_button.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/ai_layout.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/auth_guard.dart';
 import 'package:layatanahi_mobile/layouts/discover_layout.dart';
 import 'package:layatanahi_mobile/layouts/home_layout.dart';
 import 'package:layatanahi_mobile/layouts/message_layout.dart';
@@ -44,7 +45,10 @@ class _AppLayoutState extends State<AppLayout> {
     super.dispose();
   }
 
-  void _onBottomNavTapped(int index) {
+  Future<void> _onBottomNavTapped(int index) async {
+    // Messages (index 4) are tied to the user's account.
+    if (index == 4 && !await requireSignIn(context)) return;
+    if (!mounted) return;
     if (_currentIndex != index) {
       setState(() {
         _currentIndex = index;

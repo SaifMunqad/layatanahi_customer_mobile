@@ -1696,6 +1696,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log Out All Other Devices'**
   String get revokeAllOtherSessions;
+
+  /// Settings section header for sign in / sign out
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSection;
+
+  /// Tile title shown to signed-out users
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In / Create Account'**
+  String get signInOrRegister;
+
+  /// Tile subtitle shown to signed-out users
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to place orders and sync your profile'**
+  String get signInOrRegisterSubtitle;
+
+  /// Tile subtitle for the sign out action
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of your account on this device'**
+  String get signOutSubtitle;
+
+  /// Sign out confirmation dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutConfirmTitle;
+
+  /// Sign out confirmation dialog message
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again to access your orders, payments and messages.'**
+  String get signOutConfirmMessage;
+
+  /// Toast shown after signing out
+  ///
+  /// In en, this message translates to:
+  /// **'You have been signed out.'**
+  String get signedOutToast;
+
+  /// Toast shown when a guest opens an account-only feature
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in or create an account to continue.'**
+  String get signInRequiredToast;
+
+  /// Button that generates a strong random password
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a strong password'**
+  String get suggestStrongPassword;
+
+  /// Toast after generating a strong password
+  ///
+  /// In en, this message translates to:
+  /// **'Strong password generated. Let your password manager save it.'**
+  String get strongPasswordGenerated;
 }
 
 class _AppLocalizationsDelegate

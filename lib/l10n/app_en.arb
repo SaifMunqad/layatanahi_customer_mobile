@@ -1123,5 +1123,45 @@
   "revokeAllOtherSessions": "Log Out All Other Devices",
   "@revokeAllOtherSessions": {
     "description": "Revoke all other sessions button"
+  },
+  "accountSection": "Account",
+  "@accountSection": {
+    "description": "Settings section header for sign in / sign out"
+  },
+  "signInOrRegister": "Sign In / Create Account",
+  "@signInOrRegister": {
+    "description": "Tile title shown to signed-out users"
+  },
+  "signInOrRegisterSubtitle": "Sign in to place orders and sync your profile",
+  "@signInOrRegisterSubtitle": {
+    "description": "Tile subtitle shown to signed-out users"
+  },
+  "signOutSubtitle": "Sign out of your account on this device",
+  "@signOutSubtitle": {
+    "description": "Tile subtitle for the sign out action"
+  },
+  "signOutConfirmTitle": "Sign out?",
+  "@signOutConfirmTitle": {
+    "description": "Sign out confirmation dialog title"
+  },
+  "signOutConfirmMessage": "You will need to sign in again to access your orders, payments and messages.",
+  "@signOutConfirmMessage": {
+    "description": "Sign out confirmation dialog message"
+  },
+  "signedOutToast": "You have been signed out.",
+  "@signedOutToast": {
+    "description": "Toast shown after signing out"
+  },
+  "signInRequiredToast": "Please sign in or create an account to continue.",
+  "@signInRequiredToast": {
+    "description": "Toast shown when a guest opens an account-only feature"
+  },
+  "suggestStrongPassword": "Suggest a strong password",
+  "@suggestStrongPassword": {
+    "description": "Button that generates a strong random password"
+  },
+  "strongPasswordGenerated": "Strong password generated. Let your password manager save it.",
+  "@strongPasswordGenerated": {
+    "description": "Toast after generating a strong password"
   }
 }

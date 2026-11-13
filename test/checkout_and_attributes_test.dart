@@ -111,9 +111,28 @@ void main() {
   });
 
   group('Checkout Page & HesabPay Payment Tests', () {
+    setUp(() {
+      // Placing an order requires a signed-in user and a saved delivery address.
+      AppController.instance.debugSetLoggedIn(true);
+      AppController.instance.replaceShipmentAddresses(const [
+        ShipmentAddress(
+          id: '1',
+          customerCityId: 1,
+          recipientName: 'Ahmadullah Popal',
+          phoneNumber: '+93 700 123 456',
+          city: 'Kabul',
+          district: 'Shahr-e Naw',
+          streetAddress: 'Street 4, House 12',
+          isDefault: true,
+        ),
+      ]);
+    });
+
     tearDown(() {
       ApiService.instance.setClientForTesting(http.Client());
       AppController.instance.clearCart();
+      AppController.instance.replaceShipmentAddresses(const []);
+      AppController.instance.debugSetLoggedIn(false);
     });
 
     testWidgets('CheckoutPage renders empty cart state when no items', (tester) async {

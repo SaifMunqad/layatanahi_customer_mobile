@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -5,6 +6,8 @@ import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/image_cropper_dialog.dart';
+import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Full Profile Edit Screen.
@@ -166,7 +169,8 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
   void _saveProfile() {
     final l10n = AppLocalizations.of(context);
     if (_formKey.currentState?.validate() ?? false) {
-      final updated = UserProfile(
+      final current = AppController.instance.userProfile;
+      final updated = current.copyWith(
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         username: _usernameController.text.trim(),
@@ -176,6 +180,17 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
       );
 
       AppController.instance.updateUserProfile(updated);
+      unawaited(
+        TwoFactorService.instance
+            .updateProfile(
+              firstName: updated.firstName,
+              lastName: updated.lastName,
+              username: updated.username,
+              email: updated.email,
+              phone: updated.phone,
+            )
+            .catchError((_) => ApiResponse.error(0, '')),
+      );
       Navigator.of(context).pop();
 
       AppToast.success(l10n?.profileUpdatedSuccess ?? 'Profile updated successfully!');

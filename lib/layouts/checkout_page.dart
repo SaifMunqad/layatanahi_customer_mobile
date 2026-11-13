@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_overlay_browser.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/auth_guard.dart';
 import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
+import 'package:layatanahi_mobile/layouts/shipment_info_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/payment_service.dart';
@@ -39,7 +41,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
   @override
   void initState() {
     super.initState();
-    _initDefaultAddress();
+    final existing = AppController.instance.shipmentAddresses;
+    if (existing.isNotEmpty) {
+      final defaults = existing.where((a) => a.isDefault);
+      _selectedAddressId = defaults.isNotEmpty
+          ? defaults.first.id
+          : existing.first.id;
+    }
+    _refreshShipmentAddresses();
   }
 
   @override
@@ -48,14 +57,52 @@ class _CheckoutPageState extends State<CheckoutPage> {
     super.dispose();
   }
 
-  void _initDefaultAddress() {
-    final addresses = AppController.instance.shipmentAddresses;
-    if (addresses.isNotEmpty) {
-      final defaultAddr = addresses.firstWhere(
-        (a) => a.isDefault,
-        orElse: () => addresses.first,
+  Future<void> _refreshShipmentAddresses() async {
+    final controller = AppController.instance;
+    if (!controller.isLoggedIn) {
+      controller.replaceShipmentAddresses([]);
+      return;
+    }
+    var response = await ApiService.instance.get(
+      '/v1/mobile/customer/shipment-info',
+    );
+    if (!response.isSuccess && response.statusCode == 404) {
+      response = await ApiService.instance.get('/v1/customer/shipment-info');
+    }
+    if (!mounted) return;
+    if (!response.isSuccess || response.data is! Map) {
+      if (controller.shipmentAddresses.isEmpty) {
+        setState(() => _selectedAddressId = null);
+      }
+      return;
+    }
+    final responseData = response.data;
+    final rawList = responseData is Map ? responseData['data'] : null;
+    if (rawList is! List) {
+      if (controller.shipmentAddresses.isNotEmpty && _selectedAddressId == null) {
+        final defaults = controller.shipmentAddresses.where((a) => a.isDefault);
+        setState(
+          () => _selectedAddressId = defaults.isNotEmpty
+              ? defaults.first.id
+              : controller.shipmentAddresses.first.id,
+        );
+      }
+      return;
+    }
+    final addresses = rawList
+        .whereType<Map>()
+        .map(
+          (item) => ShipmentAddress.fromApi(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+    controller.replaceShipmentAddresses(addresses);
+    if (!addresses.any((address) => address.id == _selectedAddressId)) {
+      final defaults = addresses.where((address) => address.isDefault);
+      setState(
+        () => _selectedAddressId = defaults.isNotEmpty
+            ? defaults.first.id
+            : addresses.firstOrNull?.id,
       );
-      _selectedAddressId = defaultAddr.id;
     }
   }
 
@@ -70,7 +117,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   String _formatAmount(double amount) {
-    return amount.toStringAsFixed(0).replaceAllMapped(
+    return amount
+        .toStringAsFixed(0)
+        .replaceAllMapped(
           RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
           (m) => '${m[1]},',
         );
@@ -122,7 +171,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
         _isPaid = res.isPaid;
         if (_completedOrderData != null) {
           _completedOrderData!['is_paid'] = res.isPaid;
-          _completedOrderData!['payment_status'] = res.isPaid ? 'paid' : 'unpaid';
+          _completedOrderData!['payment_status'] = res.isPaid
+              ? 'paid'
+              : 'unpaid';
         }
       });
 
@@ -139,15 +190,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   Future<void> _handleResumePayment() async {
-    if (_paymentExpiresAt != null && PaymentService.instance.isLinkExpired(_paymentExpiresAt)) {
+    if (_paymentExpiresAt != null &&
+        PaymentService.instance.isLinkExpired(_paymentExpiresAt)) {
       // 30 minutes expired: generate fresh payment session
       if (_activeInvoiceId != null) {
         setState(() => _isVerifyingPayment = true);
-        final session = await PaymentService.instance.createHesabPaySession(_activeInvoiceId!);
+        final session = await PaymentService.instance.createHesabPaySession(
+          _activeInvoiceId!,
+        );
         setState(() => _isVerifyingPayment = false);
         if (session != null && session['payment_url'] != null) {
           _activePaymentUrl = session['payment_url'].toString();
-          _paymentExpiresAt = DateTime.now().add(PaymentService.linkValidityDuration);
+          _paymentExpiresAt = DateTime.now().add(
+            PaymentService.linkValidityDuration,
+          );
           _startExpiryTimer();
           await AppDataManager.instance.saveOrUpdateOrder({
             'id': _activeOrderId?.toString() ?? '',
@@ -182,6 +238,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
       return;
     }
 
+    // Placing an order always requires a signed-in account.
+    if (!await requireSignIn(context)) return;
+    if (!mounted) return;
+
     setState(() => _isSubmitting = true);
 
     try {
@@ -191,11 +251,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
       final quantitiesMap = <String, int>{
         for (final item in cartItems)
-          (item.product.stockId ?? int.tryParse(item.product.id) ?? 1).toString(): item.quantity,
+          (item.product.stockId ?? int.tryParse(item.product.id) ?? 1)
+                  .toString():
+              item.quantity,
       };
 
+      final addressId = int.tryParse(_selectedAddressId!);
+      if (addressId == null) {
+        setState(() => _isSubmitting = false);
+        AppToast.error('Select a valid saved delivery address.');
+        return;
+      }
       final body = {
-        'shipment_info_id': int.tryParse(_selectedAddressId!) ?? 1,
+        'shipment_info_id': addressId,
         'payment_method_id': _selectedPaymentMethodId,
         'stock_ids': stockIds,
         'quantities': quantitiesMap,
@@ -212,9 +280,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
         AppController.instance.clearCart();
 
         final orderIds = (data['order_ids'] as List?)?.cast<dynamic>() ?? [];
-        final invoiceIds = (data['invoice_ids'] as List?)?.cast<dynamic>() ?? [];
-        final int? orderId = orderIds.isNotEmpty ? (int.tryParse(orderIds.first.toString()) ?? 1) : null;
-        final int? invoiceId = invoiceIds.isNotEmpty ? (int.tryParse(invoiceIds.first.toString()) ?? 1) : null;
+        final invoiceIds =
+            (data['invoice_ids'] as List?)?.cast<dynamic>() ?? [];
+        final int? orderId = orderIds.isNotEmpty
+            ? (int.tryParse(orderIds.first.toString()) ?? 1)
+            : null;
+        final int? invoiceId = invoiceIds.isNotEmpty
+            ? (int.tryParse(invoiceIds.first.toString()) ?? 1)
+            : null;
         String? paymentUrl = data['payment_url']?.toString();
 
         _activeOrderId = orderId;
@@ -226,7 +299,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         if (isHesabPay) {
           if (paymentUrl == null || paymentUrl.isEmpty) {
             if (invoiceId != null) {
-              final sessionData = await PaymentService.instance.createHesabPaySession(invoiceId);
+              final sessionData = await PaymentService.instance
+                  .createHesabPaySession(invoiceId);
               if (sessionData != null) {
                 paymentUrl = sessionData['payment_url']?.toString();
               }
@@ -234,7 +308,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
           }
 
           // Fallback simulation URL for test environment if gateway unconfigured
-          paymentUrl ??= 'https://developers.hesab.com/checkout/demo-session?order=${orderId ?? 1}';
+          paymentUrl ??=
+              'https://developers.hesab.com/checkout/demo-session?order=${orderId ?? 1}';
           _activePaymentUrl = paymentUrl;
 
           // Temporary payment links are valid for maximum 30 minutes
@@ -245,8 +320,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
         // Save order locally in AppDataManager and SQLite
         await AppDataManager.instance.saveOrUpdateOrder({
-          'id': orderId?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
-          'order_number': data['checkout_reference']?.toString() ?? 'CHK-${DateTime.now().millisecondsSinceEpoch}',
+          'id':
+              orderId?.toString() ??
+              DateTime.now().millisecondsSinceEpoch.toString(),
+          'order_number':
+              data['checkout_reference']?.toString() ??
+              'CHK-${DateTime.now().millisecondsSinceEpoch}',
           'business_name': 'Layatanahi Store',
           'branch_name': 'Main Branch',
           'order_status': 'processing',
@@ -255,14 +334,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
           'payment_url': paymentUrl,
           'payment_expires_at': expiresAt?.toIso8601String(),
           'invoice_id': invoiceId?.toString(),
-          'total_price': (data['grand_total'] ?? _calculateSubtotal(cartItems)).toString(),
+          'total_price': (data['grand_total'] ?? _calculateSubtotal(cartItems))
+              .toString(),
           'order_date': DateTime.now().toIso8601String(),
-          'items': cartItems.map((c) => {
-            'product_name': c.product.name,
-            'quantity': c.quantity,
-            'price': c.product.price,
-            'total_price': c.totalPrice,
-          }).toList(),
+          'items': cartItems
+              .map(
+                (c) => {
+                  'product_name': c.product.name,
+                  'quantity': c.quantity,
+                  'price': c.product.price,
+                  'total_price': c.totalPrice,
+                },
+              )
+              .toList(),
         });
 
         setState(() {
@@ -294,7 +378,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
         }
       } else {
         setState(() => _isSubmitting = false);
-        final errMsg = res.message ?? (res.data is Map ? res.data['message']?.toString() : null) ?? 'Checkout failed';
+        final errMsg =
+            res.message ??
+            (res.data is Map ? res.data['message']?.toString() : null) ??
+            'Checkout failed';
         AppToast.error(errMsg);
       }
     } catch (e, stack) {
@@ -306,226 +393,32 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   void _showAddAddressDialog() {
-    final nameCtrl = TextEditingController(
-      text: '${AppController.instance.userProfile.firstName} ${AppController.instance.userProfile.lastName}'.trim(),
-    );
-    final phoneCtrl = TextEditingController(
-      text: AppController.instance.userProfile.phone,
-    );
-    final streetCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
-    String selectedCity = 'Kabul';
-    int selectedCityId = 1;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final bg = isDark ? const Color(0xFF1E293B) : Colors.white;
-        final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
-
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                padding: const EdgeInsets.all(24),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Add Delivery Address',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: textColor,
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () => Navigator.of(ctx).pop(),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Recipient Name
-                      TextField(
-                        controller: nameCtrl,
-                        decoration: InputDecoration(
-                          labelText: 'Recipient Full Name',
-                          prefixIcon: const Icon(Icons.person_outline_rounded),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Phone Number
-                      TextField(
-                        controller: phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: InputDecoration(
-                          labelText: 'Phone Number',
-                          prefixIcon: const Icon(Icons.phone_outlined),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // City Dropdown
-                      DropdownButtonFormField<int>(
-                        initialValue: selectedCityId,
-                        decoration: InputDecoration(
-                          labelText: 'City',
-                          prefixIcon: const Icon(Icons.location_city_rounded),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: 1, child: Text('Kabul')),
-                          DropdownMenuItem(value: 2, child: Text('Kandahar')),
-                          DropdownMenuItem(value: 3, child: Text('Herat')),
-                          DropdownMenuItem(value: 4, child: Text('Mazar-e-Sharif')),
-                          DropdownMenuItem(value: 5, child: Text('Jalalabad')),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) {
-                            setModalState(() {
-                              selectedCityId = val;
-                              selectedCity = val == 1
-                                  ? 'Kabul'
-                                  : (val == 2
-                                      ? 'Kandahar'
-                                      : (val == 3
-                                          ? 'Herat'
-                                          : (val == 4 ? 'Mazar-e-Sharif' : 'Jalalabad')));
-                            });
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Street Address
-                      TextField(
-                        controller: streetCtrl,
-                        decoration: InputDecoration(
-                          labelText: 'Street Address & District',
-                          prefixIcon: const Icon(Icons.home_outlined),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Delivery Instructions
-                      TextField(
-                        controller: notesCtrl,
-                        maxLines: 2,
-                        decoration: InputDecoration(
-                          labelText: 'Delivery Instructions (Optional)',
-                          prefixIcon: const Icon(Icons.note_alt_outlined),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Save Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _brandColor,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: () async {
-                            final street = streetCtrl.text.trim();
-                            if (street.isEmpty) {
-                              AppToast.error('Please enter street address');
-                              return;
-                            }
-
-                            Navigator.of(ctx).pop();
-
-                            // Submit to backend
-                            final payload = {
-                              'customer_city_id': selectedCityId,
-                              'address_one': street,
-                              'delivery_instructions': notesCtrl.text.trim(),
-                              'latitude': 34.53,
-                              'longitude': 69.17,
-                              'is_default': true,
-                            };
-
-                            final res = await ApiService.instance.post(
-                              '/v1/customer/shipment-info',
-                              body: payload,
-                            );
-
-                            String newId = DateTime.now().millisecondsSinceEpoch.toString();
-                            if (res.isSuccess && res.data is Map) {
-                              final d = res.data['data'] as Map<String, dynamic>? ?? {};
-                              if (d['id'] != null) newId = d['id'].toString();
-                            }
-
-                            final newAddr = ShipmentAddress(
-                              id: newId,
-                              recipientName: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Recipient',
-                              phoneNumber: phoneCtrl.text.trim(),
-                              province: selectedCity,
-                              city: selectedCity,
-                              district: '',
-                              streetAddress: street,
-                              deliveryNotes: notesCtrl.text.trim(),
-                              label: 'Delivery Address',
-                              isDefault: true,
-                            );
-
-                            AppController.instance.addShipmentAddress(newAddr);
-                            setState(() {
-                              _selectedAddressId = newId;
-                            });
-
-                            AppToast.success('Address saved successfully');
-                          },
-                          child: const Text('Save & Use Address', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ShipmentInfoPage()))
+        .then((_) => _refreshShipmentAddresses());
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final borderColor = isDark
+        ? const Color(0xFF334155)
+        : const Color(0xFFE2E8F0);
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
-    final textSecondary = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final textSecondary = isDark
+        ? const Color(0xFF94A3B8)
+        : const Color(0xFF64748B);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark
+          ? const Color(0xFF0F172A)
+          : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Checkout', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text(
+          'Checkout',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
         elevation: 0,
         backgroundColor: cardBg,
         foregroundColor: textPrimary,
@@ -543,25 +436,41 @@ class _CheckoutPageState extends State<CheckoutPage> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.shopping_cart_outlined, size: 72, color: textSecondary),
+                          Icon(
+                            Icons.shopping_cart_outlined,
+                            size: 72,
+                            color: textSecondary,
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             'Your Cart is Empty',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textPrimary),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: textPrimary,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Add items from catalog before proceeding to checkout.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: textSecondary, fontSize: 14),
+                            style: TextStyle(
+                              color: textSecondary,
+                              fontSize: 14,
+                            ),
                           ),
                           const SizedBox(height: 24),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _brandColor,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             onPressed: () => Navigator.of(context).pop(),
                             child: const Text('Explore Products'),
@@ -573,7 +482,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 }
 
                 final subtotal = _calculateSubtotal(cartItems);
-                final currency = cartItems.first.product.price.split(' ').length > 1
+                final currency =
+                    cartItems.first.product.price.split(' ').length > 1
                     ? cartItems.first.product.price.split(' ').last
                     : 'AFN';
 
@@ -586,19 +496,46 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // 1. Delivery Address Card
-                            _buildAddressSection(isDark, cardBg, borderColor, textPrimary, textSecondary),
+                            _buildAddressSection(
+                              isDark,
+                              cardBg,
+                              borderColor,
+                              textPrimary,
+                              textSecondary,
+                            ),
                             const SizedBox(height: 16),
 
                             // 2. Payment Method Card
-                            _buildPaymentMethodSection(isDark, cardBg, borderColor, textPrimary, textSecondary),
+                            _buildPaymentMethodSection(
+                              isDark,
+                              cardBg,
+                              borderColor,
+                              textPrimary,
+                              textSecondary,
+                            ),
                             const SizedBox(height: 16),
 
                             // 3. Order Items Summary
-                            _buildOrderItemsSection(cartItems, isDark, cardBg, borderColor, textPrimary, textSecondary),
+                            _buildOrderItemsSection(
+                              cartItems,
+                              isDark,
+                              cardBg,
+                              borderColor,
+                              textPrimary,
+                              textSecondary,
+                            ),
                             const SizedBox(height: 16),
 
                             // 4. Price Breakdown
-                            _buildPriceBreakdownSection(subtotal, currency, isDark, cardBg, borderColor, textPrimary, textSecondary),
+                            _buildPriceBreakdownSection(
+                              subtotal,
+                              currency,
+                              isDark,
+                              cardBg,
+                              borderColor,
+                              textPrimary,
+                              textSecondary,
+                            ),
                             const SizedBox(height: 24),
                           ],
                         ),
@@ -628,24 +565,37 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _brandColor,
                               foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                               elevation: 2,
                             ),
-                            onPressed: _isSubmitting ? null : () => _handlePlaceOrder(cartItems),
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _handlePlaceOrder(cartItems),
                             child: _isSubmitting
                                 ? const SizedBox(
                                     width: 24,
                                     height: 24,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.5,
+                                    ),
                                   )
                                 : Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      const Icon(Icons.lock_outline_rounded, size: 20),
+                                      const Icon(
+                                        Icons.lock_outline_rounded,
+                                        size: 20,
+                                      ),
                                       const SizedBox(width: 8),
                                       Text(
                                         'Place Order • ${_formatAmount(subtotal)} $currency',
-                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -685,17 +635,28 @@ class _CheckoutPageState extends State<CheckoutPage> {
             children: [
               Row(
                 children: [
-                  Icon(Icons.location_on_outlined, size: 20, color: _brandColor),
+                  Icon(
+                    Icons.location_on_outlined,
+                    size: 20,
+                    color: _brandColor,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Delivery Address',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: textPrimary,
+                    ),
                   ),
                 ],
               ),
               TextButton.icon(
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add New', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Add New',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
                 style: TextButton.styleFrom(foregroundColor: _brandColor),
                 onPressed: _showAddAddressDialog,
               ),
@@ -711,7 +672,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  border: Border.all(color: _brandColor.withValues(alpha: 0.4), style: BorderStyle.solid),
+                  border: Border.all(
+                    color: _brandColor.withValues(alpha: 0.4),
+                    style: BorderStyle.solid,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                   color: _brandColor.withValues(alpha: 0.05),
                 ),
@@ -722,7 +686,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     Expanded(
                       child: Text(
                         'No address saved. Tap to add delivery address.',
-                        style: TextStyle(fontSize: 13, color: textPrimary, fontWeight: FontWeight.w500),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: textPrimary,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -739,7 +707,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   margin: const EdgeInsets.only(bottom: 8),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isSelected ? _brandColor.withValues(alpha: 0.08) : Colors.transparent,
+                    color: isSelected
+                        ? _brandColor.withValues(alpha: 0.08)
+                        : Colors.transparent,
                     border: Border.all(
                       color: isSelected ? _brandColor : borderColor,
                       width: isSelected ? 1.5 : 1,
@@ -755,7 +725,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         groupValue: _selectedAddressId,
                         activeColor: _brandColor,
                         // ignore: deprecated_member_use
-                        onChanged: (val) => setState(() => _selectedAddressId = val),
+                        onChanged: (val) =>
+                            setState(() => _selectedAddressId = val),
                       ),
                       Expanded(
                         child: Column(
@@ -765,19 +736,32 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               children: [
                                 Text(
                                   addr.recipientName,
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textPrimary),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: textPrimary,
+                                  ),
                                 ),
                                 if (addr.isDefault) ...[
                                   const SizedBox(width: 8),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: _brandColor.withValues(alpha: 0.15),
+                                      color: _brandColor.withValues(
+                                        alpha: 0.15,
+                                      ),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
                                       'Default',
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: _brandColor),
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: _brandColor,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -786,13 +770,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             const SizedBox(height: 4),
                             Text(
                               '${addr.streetAddress}, ${addr.city}',
-                              style: TextStyle(fontSize: 13, color: textSecondary),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: textSecondary,
+                              ),
                             ),
                             if (addr.phoneNumber.isNotEmpty) ...[
                               const SizedBox(height: 2),
                               Text(
                                 addr.phoneNumber,
-                                style: TextStyle(fontSize: 12, color: textSecondary),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: textSecondary,
+                                ),
                               ),
                             ],
                           ],
@@ -832,7 +822,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
               const SizedBox(width: 8),
               Text(
                 'Payment Method',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: textPrimary,
+                ),
               ),
             ],
           ),
@@ -885,7 +879,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: isSelected ? _brandColor.withValues(alpha: 0.08) : Colors.transparent,
+          color: isSelected
+              ? _brandColor.withValues(alpha: 0.08)
+              : Colors.transparent,
           border: Border.all(
             color: isSelected ? _brandColor : borderColor,
             width: isSelected ? 1.5 : 1,
@@ -905,7 +901,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 if (val != null) setState(() => _selectedPaymentMethodId = val);
               },
             ),
-            Icon(icon, color: isSelected ? _brandColor : textSecondary, size: 24),
+            Icon(
+              icon,
+              color: isSelected ? _brandColor : textSecondary,
+              size: 24,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -913,7 +913,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textPrimary),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -954,7 +958,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
               const SizedBox(width: 8),
               Text(
                 'Order Items (${cartItems.length})',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: textPrimary,
+                ),
               ),
             ],
           ),
@@ -983,7 +991,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           p.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -995,7 +1007,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ),
                   Text(
                     '${_formatAmount(item.totalPrice)} AFN',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: textPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -1028,26 +1044,53 @@ class _CheckoutPageState extends State<CheckoutPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Items Subtotal', style: TextStyle(fontSize: 13, color: textSecondary)),
-              Text('${_formatAmount(subtotal)} $currency', style: TextStyle(fontSize: 13, color: textPrimary)),
+              Text(
+                'Items Subtotal',
+                style: TextStyle(fontSize: 13, color: textSecondary),
+              ),
+              Text(
+                '${_formatAmount(subtotal)} $currency',
+                style: TextStyle(fontSize: 13, color: textPrimary),
+              ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Standard Delivery', style: TextStyle(fontSize: 13, color: textSecondary)),
-              Text('FREE', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.green.shade600)),
+              Text(
+                'Standard Delivery',
+                style: TextStyle(fontSize: 13, color: textSecondary),
+              ),
+              Text(
+                'FREE',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green.shade600,
+                ),
+              ),
             ],
           ),
           const Divider(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Total Payable', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: textPrimary)),
+              Text(
+                'Total Payable',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: textPrimary,
+                ),
+              ),
               Text(
                 '${_formatAmount(subtotal)} $currency',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _brandColor),
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: _brandColor,
+                ),
               ),
             ],
           ),
@@ -1062,10 +1105,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
     Color textPrimary,
     Color textSecondary,
   ) {
-    final ref = _completedOrderData?['checkout_reference']?.toString() ?? 'Reference Pending';
+    final ref =
+        _completedOrderData?['checkout_reference']?.toString() ??
+        'Reference Pending';
     final total = _completedOrderData?['grand_total']?.toString() ?? '0';
     final isHesabPay = _selectedPaymentMethodId == 2;
-    final isExpired = _paymentExpiresAt != null && PaymentService.instance.isLinkExpired(_paymentExpiresAt);
+    final isExpired =
+        _paymentExpiresAt != null &&
+        PaymentService.instance.isLinkExpired(_paymentExpiresAt);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -1086,10 +1133,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
             child: Icon(
               _isPaid
                   ? Icons.check_circle_rounded
-                  : (isHesabPay ? Icons.pending_actions_rounded : Icons.check_circle_rounded),
+                  : (isHesabPay
+                        ? Icons.pending_actions_rounded
+                        : Icons.check_circle_rounded),
               color: _isPaid
                   ? Colors.green.shade600
-                  : (isHesabPay ? Colors.amber.shade700 : Colors.green.shade600),
+                  : (isHesabPay
+                        ? Colors.amber.shade700
+                        : Colors.green.shade600),
               size: 52,
             ),
           ),
@@ -1099,9 +1150,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
           Text(
             _isPaid
                 ? 'Payment Verified & Confirmed!'
-                : (isHesabPay ? 'Order Placed • Payment Pending' : 'Order Placed Successfully!'),
+                : (isHesabPay
+                      ? 'Order Placed • Payment Pending'
+                      : 'Order Placed Successfully!'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textPrimary),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: textPrimary,
+            ),
           ),
           const SizedBox(height: 8),
 
@@ -1110,8 +1167,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
             _isPaid
                 ? 'Thank you! Your order has been marked as Paid and is being processed.'
                 : (isHesabPay
-                    ? 'Your order has been registered as Not Paid. Complete your HesabPay payment to start delivery.'
-                    : 'Your order has been registered and will be collected on delivery.'),
+                      ? 'Your order has been registered as Not Paid. Complete your HesabPay payment to start delivery.'
+                      : 'Your order has been registered and will be collected on delivery.'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: textSecondary, height: 1.4),
           ),
@@ -1138,8 +1195,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   Row(
                     children: [
                       Icon(
-                        isExpired ? Icons.timer_off_outlined : Icons.timer_outlined,
-                        color: isExpired ? Colors.red.shade700 : Colors.amber.shade800,
+                        isExpired
+                            ? Icons.timer_off_outlined
+                            : Icons.timer_outlined,
+                        color: isExpired
+                            ? Colors.red.shade700
+                            : Colors.amber.shade800,
                         size: 22,
                       ),
                       const SizedBox(width: 10),
@@ -1154,7 +1215,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: isExpired ? Colors.red.shade700 : Colors.amber.shade900,
+                                color: isExpired
+                                    ? Colors.red.shade700
+                                    : Colors.amber.shade900,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -1165,7 +1228,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: isExpired ? Colors.red.shade600 : Colors.amber.shade800,
+                                color: isExpired
+                                    ? Colors.red.shade600
+                                    : Colors.amber.shade800,
                               ),
                             ),
                           ],
@@ -1187,13 +1252,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             backgroundColor: _brandColor,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           onPressed: _handleResumePayment,
                           icon: const Icon(Icons.payment_rounded, size: 18),
                           label: Text(
                             isExpired ? 'Renew & Pay' : 'Pay with HesabPay',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ),
@@ -1207,19 +1277,32 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: textPrimary,
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            side: BorderSide(color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            side: BorderSide(
+                              color: isDark
+                                  ? const Color(0xFF475569)
+                                  : const Color(0xFFCBD5E1),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
-                          onPressed: _isVerifyingPayment ? null : _verifyPayment,
+                          onPressed: _isVerifyingPayment
+                              ? null
+                              : _verifyPayment,
                           child: _isVerifyingPayment
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : const Text(
                                   'Check Status',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                         ),
                       ),
@@ -1238,21 +1321,32 @@ class _CheckoutPageState extends State<CheckoutPage> {
             decoration: BoxDecoration(
               color: cardBg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFF334155)
+                    : const Color(0xFFE2E8F0),
+              ),
             ),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Order Reference:', style: TextStyle(fontSize: 13, color: textSecondary)),
+                    Text(
+                      'Order Reference:',
+                      style: TextStyle(fontSize: 13, color: textSecondary),
+                    ),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         ref,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: textPrimary,
+                        ),
                       ),
                     ),
                   ],
@@ -1261,13 +1355,20 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Total Amount:', style: TextStyle(fontSize: 13, color: textSecondary)),
+                    Text(
+                      'Total Amount:',
+                      style: TextStyle(fontSize: 13, color: textSecondary),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '$total AFN',
                         textAlign: TextAlign.end,
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _brandColor),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: _brandColor,
+                        ),
                       ),
                     ),
                   ],
@@ -1276,13 +1377,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Payment Method:', style: TextStyle(fontSize: 13, color: textSecondary)),
+                    Text(
+                      'Payment Method:',
+                      style: TextStyle(fontSize: 13, color: textSecondary),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        isHesabPay ? 'HesabPay Digital Wallet' : 'Cash on Delivery (COD)',
+                        isHesabPay
+                            ? 'HesabPay Digital Wallet'
+                            : 'Cash on Delivery (COD)',
                         textAlign: TextAlign.end,
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: textPrimary,
+                        ),
                       ),
                     ),
                   ],
@@ -1291,9 +1401,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Payment Status:', style: TextStyle(fontSize: 13, color: textSecondary)),
+                    Text(
+                      'Payment Status:',
+                      style: TextStyle(fontSize: 13, color: textSecondary),
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: _isPaid
                             ? Colors.green.withValues(alpha: 0.15)
@@ -1309,9 +1425,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            _isPaid ? Icons.check_circle_rounded : Icons.pending_rounded,
+                            _isPaid
+                                ? Icons.check_circle_rounded
+                                : Icons.pending_rounded,
                             size: 14,
-                            color: _isPaid ? Colors.green.shade600 : Colors.amber.shade800,
+                            color: _isPaid
+                                ? Colors.green.shade600
+                                : Colors.amber.shade800,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -1319,7 +1439,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: _isPaid ? Colors.green.shade600 : Colors.amber.shade800,
+                              color: _isPaid
+                                  ? Colors.green.shade600
+                                  : Colors.amber.shade800,
                             ),
                           ),
                         ],
@@ -1340,15 +1462,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: _brandColor,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               onPressed: () {
                 Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => MyOrdersPage(brandColor: _brandColor)),
+                  MaterialPageRoute(
+                    builder: (_) => MyOrdersPage(brandColor: _brandColor),
+                  ),
                 );
               },
               icon: const Icon(Icons.receipt_long_rounded, size: 20),
-              label: const Text('View in My Orders', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text(
+                'View in My Orders',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -1360,13 +1489,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
                 foregroundColor: textPrimary,
-                side: BorderSide(color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                side: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFCBD5E1),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: const Text('Continue Shopping', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text(
+                'Continue Shopping',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ),
           const SizedBox(height: 20),

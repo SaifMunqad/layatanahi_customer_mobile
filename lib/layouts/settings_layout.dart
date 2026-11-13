@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:layatanahi_mobile/components/account_auth_tile.dart';
 import 'package:layatanahi_mobile/components/app_dialogs.dart';
 import 'package:layatanahi_mobile/components/app_menu_tile.dart';
 import 'package:layatanahi_mobile/components/app_segmented_tabs.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/auth_guard.dart';
 import 'package:layatanahi_mobile/layouts/language_page.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
@@ -417,6 +419,20 @@ class _SettingsLayoutState extends State<SettingsLayout> {
           body: ListView(
             padding: const EdgeInsets.symmetric(vertical: 16),
             children: [
+              // Section: Account (Sign In / Sign Out)
+              SectionHeader(
+                title: l10n?.accountSection ?? 'Account',
+                isCategoryDivider: true,
+                brandColor: brandColor,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+              ),
+              const SizedBox(height: 8),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: AccountAuthTile(brandColor: brandColor),
+              ),
+              const SizedBox(height: 24),
+
               // Section: Appearance & Theme
               SectionHeader(
                 title: l10n?.appearanceAndTheme ?? 'Appearance & Theme',
@@ -552,11 +568,7 @@ class _SettingsLayoutState extends State<SettingsLayout> {
                   title: l10n?.security ?? 'Security',
                   subtitle: l10n?.securitySubtitle ?? 'Two-factor authentication, Biometrics, Password',
                   brandColor: brandColor,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      RtlSlideRoute(page: const SecuritySettingsPage()),
-                    );
-                  },
+                  onTap: () => pushSignedIn<void>(context, const SecuritySettingsPage()),
                 ),
               ),
               const SizedBox(height: 8),

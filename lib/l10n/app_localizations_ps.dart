@@ -869,4 +869,38 @@ class AppLocalizationsPs extends AppLocalizations {
 
   @override
   String get revokeAllOtherSessions => 'له نورو ټولو وسایلو وتل';
+
+  @override
+  String get accountSection => 'حساب';
+
+  @override
+  String get signInOrRegister => 'ننوتل / حساب جوړول';
+
+  @override
+  String get signInOrRegisterSubtitle =>
+      'د سپارښتنو لپاره ننوځئ او خپل پروفایل همغږی کړئ';
+
+  @override
+  String get signOutSubtitle => 'پدې وسیله کې له خپل حساب څخه وتل';
+
+  @override
+  String get signOutConfirmTitle => 'له حساب څخه وتل؟';
+
+  @override
+  String get signOutConfirmMessage =>
+      'خپلو سپارښتنو، تادیاتو او پیغامونو ته د رسیدو لپاره باید بیا ننوځئ.';
+
+  @override
+  String get signedOutToast => 'تاسو له حساب څخه ووتلئ.';
+
+  @override
+  String get signInRequiredToast =>
+      'مهرباني وکړئ د دوام لپاره ننوځئ یا حساب جوړ کړئ.';
+
+  @override
+  String get suggestStrongPassword => 'قوي پټنوم وړاندیز کړئ';
+
+  @override
+  String get strongPasswordGenerated =>
+      'قوي پټنوم جوړ شو. خپل د پټنوم مدیر ته یې د خوندي کولو اجازه ورکړئ.';
 }
