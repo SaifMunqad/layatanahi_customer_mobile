@@ -3,8 +3,10 @@ import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/models/catalog.dart';
 import 'package:layatanahi_mobile/services/discover_search_service.dart';
+import 'package:layatanahi_mobile/widgets/product_card.dart';
 import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
 /// Full detail screen for a single product variant.
@@ -50,7 +52,9 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
       _errorMessage = null;
     });
 
-    final result = await DiscoverSearchService.instance.fetchVariantDetails(widget.variantId);
+    final result = await DiscoverSearchService.instance.fetchVariantDetails(
+      widget.variantId,
+    );
     if (!mounted) return;
 
     setState(() {
@@ -68,12 +72,42 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
     final details = _details;
     if (details == null) return;
 
+    final product = _productFromStock(stock, details);
+    AppController.instance.addProductToCart(product);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${details.title} added from ${stock.effectiveStoreName}',
+        ),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  /// Opens the full product detail page for this seller's specific stock lot.
+  void _openStockProduct(AvailableStock stock, VariantDetails details) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductDetailPage(
+          product: _productFromStock(stock, details),
+          brandColor: widget.brandColor,
+        ),
+      ),
+    );
+  }
+
+  Product _productFromStock(AvailableStock stock, VariantDetails details) {
     final photo = details.photos.isNotEmpty
         ? details.photos.first
         : widget.initialResult?.primaryPhoto;
-    final modelLine = details.specifications.take(2).map((spec) => spec.value).join(' • ');
+    final modelLine = details.specifications
+        .take(2)
+        .map((spec) => spec.value)
+        .join(' • ');
 
-    final product = stock.toProduct(
+    return stock.toProduct(
       title: details.title,
       brand: details.brandName,
       image: photo,
@@ -85,22 +119,16 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
       rating: details.reviews.hasReviews ? details.reviews.averageRating : null,
       reviewsCount: details.reviews.totalReviews,
     );
-
-    AppController.instance.addProductToCart(product);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${details.title} added from ${stock.effectiveStoreName}'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? const Color(0xFF10151C) : const Color(0xFFF7F9FB);
-    final title = _details?.title ?? widget.initialResult?.title ?? 'Product Details';
+    final scaffoldBg = isDark
+        ? const Color(0xFF10151C)
+        : const Color(0xFFF7F9FB);
+    final title =
+        _details?.title ?? widget.initialResult?.title ?? 'Product Details';
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -117,8 +145,10 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
         onRefresh: _loadDetails,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: AppResponsive.padding(context, defaultHorizontal: 16.0)
-              .copyWith(top: 12, bottom: 32),
+          padding: AppResponsive.padding(
+            context,
+            defaultHorizontal: 16.0,
+          ).copyWith(top: 12, bottom: 32),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -178,9 +208,7 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
         ShimmerLoading(
           child: Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18)),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -275,7 +303,9 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                       border: Border.all(
                         color: isSelected
                             ? ringColor
-                            : (isDark ? const Color(0xFF2C394A) : Colors.grey.shade200),
+                            : (isDark
+                                  ? const Color(0xFF2C394A)
+                                  : Colors.grey.shade200),
                         width: isSelected ? 2.5 : 1,
                       ),
                     ),
@@ -297,7 +327,8 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
 
   Widget _buildSummaryCard(VariantDetails details, bool isDark) {
     final subtextColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
-    final priceRange = details.maxPrice != null && details.maxPrice! > details.startingPrice
+    final priceRange =
+        details.maxPrice != null && details.maxPrice! > details.startingPrice
         ? '${details.startingPriceLabel} – ${formatCatalogMoney(details.maxPrice, details.currency)}'
         : details.startingPriceLabel;
 
@@ -309,7 +340,11 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
           if (details.brandName.isNotEmpty) ...[
             Row(
               children: [
-                Icon(Icons.verified_rounded, size: 15, color: widget.brandColor),
+                Icon(
+                  Icons.verified_rounded,
+                  size: 15,
+                  color: widget.brandColor,
+                ),
                 const SizedBox(width: 5),
                 Text(
                   details.brandName,
@@ -326,14 +361,21 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
           ],
           Text(
             details.title,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, height: 1.3),
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              height: 1.3,
+            ),
           ),
           if (details.reviews.hasReviews) ...[
             const SizedBox(height: 10),
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.amber.shade700,
                     borderRadius: BorderRadius.circular(6),
@@ -341,7 +383,11 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.star_rounded, size: 13, color: Colors.white),
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
                       const SizedBox(width: 2),
                       Text(
                         details.reviews.averageRating.toStringAsFixed(1),
@@ -380,8 +426,11 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: (details.totalQuantity > 0 ? Colors.green : Colors.redAccent)
-                      .withValues(alpha: 0.12),
+                  color:
+                      (details.totalQuantity > 0
+                              ? Colors.green
+                              : Colors.redAccent)
+                          .withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
@@ -392,7 +441,9 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                           ? Icons.check_circle_rounded
                           : Icons.remove_circle_outline_rounded,
                       size: 13,
-                      color: details.totalQuantity > 0 ? Colors.green : Colors.redAccent,
+                      color: details.totalQuantity > 0
+                          ? Colors.green
+                          : Colors.redAccent,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -400,7 +451,9 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                           ? '${details.totalQuantity} in stock'
                           : 'Out of stock',
                       style: TextStyle(
-                        color: details.totalQuantity > 0 ? Colors.green : Colors.redAccent,
+                        color: details.totalQuantity > 0
+                            ? Colors.green
+                            : Colors.redAccent,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -415,7 +468,8 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
             '${details.stocksCount} ${details.stocksCount == 1 ? "seller offers" : "sellers offer"} this variant',
             style: TextStyle(fontSize: 12, color: subtextColor),
           ),
-          if (details.description != null && details.description!.isNotEmpty) ...[
+          if (details.description != null &&
+              details.description!.isNotEmpty) ...[
             const Divider(height: 26),
             Text(
               details.description!,
@@ -439,7 +493,9 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
     if (details.category != null && details.category!.isNotEmpty) {
       rows.add(MapEntry('Category', details.category!));
     }
-    rows.addAll(details.specifications.map((spec) => MapEntry(spec.name, spec.value)));
+    rows.addAll(
+      details.specifications.map((spec) => MapEntry(spec.name, spec.value)),
+    );
 
     if (rows.isEmpty) return const SizedBox.shrink();
 
@@ -457,9 +513,14 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
             children: [
               for (var i = 0; i < rows.length; i++)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   color: i.isOdd
-                      ? (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.grey.shade50)
+                      ? (isDark
+                            ? Colors.white.withValues(alpha: 0.02)
+                            : Colors.grey.shade50)
                       : Colors.transparent,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,7 +530,9 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                           rows[i].key,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                            color: isDark
+                                ? Colors.grey.shade400
+                                : Colors.grey.shade600,
                           ),
                         ),
                       ),
@@ -549,12 +612,17 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
     );
   }
 
-  Widget _buildStockRow(AvailableStock stock, VariantDetails details, bool isDark) {
+  Widget _buildStockRow(
+    AvailableStock stock,
+    VariantDetails details,
+    bool isDark,
+  ) {
     final subtextColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
     final canAdd = stock.availableQuantity > 0;
 
     return AppCard(
       padding: const EdgeInsets.all(12),
+      onTap: () => _openStockProduct(stock, details),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -562,7 +630,7 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
             imageUrl: stock.storeLogo,
             width: 46,
             height: 46,
-            borderRadius: 12,
+            borderRadius: 23,
             fallbackIcon: Icons.storefront_rounded,
             brandColor: widget.brandColor,
             iconSize: 22,
@@ -576,7 +644,10 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                   stock.effectiveStoreName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -642,15 +713,21 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
         ),
         const SizedBox(height: 10),
         ...details.reviews.reviews.take(5).map((review) {
-          final author = review['author_name']?.toString() ??
+          final author =
+              review['author_name']?.toString() ??
               review['user_name']?.toString() ??
               'Customer';
           final comment =
-              review['review']?.toString() ?? review['comment']?.toString() ?? '';
-          final rating = review['rating'] is num ? (review['rating'] as num).toInt() : 5;
+              review['review']?.toString() ??
+              review['comment']?.toString() ??
+              '';
+          final rating = review['rating'] is num
+              ? (review['rating'] as num).toInt()
+              : 5;
           final date = review['created_at']?.toString() ?? '';
-          final formattedDate =
-              date.isNotEmpty && date.length >= 10 ? date.substring(0, 10) : 'Recent';
+          final formattedDate = date.isNotEmpty && date.length >= 10
+              ? date.substring(0, 10)
+              : 'Recent';
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -666,7 +743,10 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                           author,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                       Text(
@@ -692,7 +772,11 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                     const SizedBox(height: 6),
                     Text(
                       comment,
-                      style: TextStyle(fontSize: 12.5, height: 1.4, color: subtextColor),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: subtextColor,
+                      ),
                     ),
                   ],
                 ],

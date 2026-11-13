@@ -312,5 +312,44 @@ void main() {
       });
       expect(selectedThumbnail, isNotNull);
     });
+
+    testWidgets('More from this seller renders using standard ProductCard widgets same as Similar Products', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      // Ensure AppDataManager has products with the same seller
+      const sellerProduct2 = Product(
+        id: 'p_sony_2',
+        name: 'Sony DualSense Controller',
+        model: 'CFI-ZCT1W',
+        sellerBusiness: 'Sony Official Store',
+        category: 'Gaming',
+        price: '5,500 AFN',
+        imageUrl: 'https://images.unsplash.com/sample.jpg',
+      );
+
+      AppDataManager.instance.setTestData(products: [
+        testProduct,
+        sellerProduct2,
+      ]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductDetailPage(product: testProduct),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify "More from this seller" header is rendered
+      expect(find.text('More from this seller'), findsOneWidget);
+
+      // Verify ProductCard is rendered for the seller's product (same as similar products)
+      expect(find.byType(ProductCard), findsWidgets);
+      expect(find.text('Sony DualSense Controller'), findsAtLeastNWidgets(1));
+    });
   });
 }
