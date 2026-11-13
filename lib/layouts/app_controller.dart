@@ -1,13 +1,19 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:layatanahi_mobile/layouts/notification_preferences.dart';
+import 'package:layatanahi_mobile/services/ai_chat_service.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
+import 'package:layatanahi_mobile/services/connected_account_service.dart';
+import 'package:layatanahi_mobile/services/secure_token_storage.dart';
+import 'package:layatanahi_mobile/services/social_auth_service.dart';
+import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// User profile model for storing and editing user details.
@@ -75,18 +81,39 @@ class AppController extends ChangeNotifier {
   bool _isManualLocale = false;
   bool get isManualLocale => _isManualLocale;
 
-  // Guest status: if true, user is browsing as a guest
-  bool _isGuest = false;
-  bool get isGuest => _isGuest;
+  // Authentication status. The app starts signed out; a user becomes signed in
+  // through [login] (or by restoring a persisted session in [initStorage]) and
+  // returns to the signed-out state through [logout].
+  bool _isLoggedIn = false;
+  bool get isLoggedIn => _isLoggedIn;
 
-  // Current logged in user profile
-  UserProfile _userProfile = UserProfile(
-    firstName: 'Saif',
-    lastName: 'Munqad',
-    username: 'saifmunqad',
-    phone: '+93 700 123 456',
-    email: 'user@layatanahi.com',
+  String? _authToken;
+  String? get authToken => _authToken;
+
+  /// True while nobody is signed in (browsing without an account).
+  bool get isGuest => !_isLoggedIn;
+
+  /// Test hook to force the authentication state without touching storage.
+  @visibleForTesting
+  void debugSetLoggedIn(bool value) {
+    _isLoggedIn = value;
+    if (!value) {
+      _authToken = null;
+      SecureTokenStorage.instance.clearMemoryForTesting();
+    }
+    notifyListeners();
+  }
+
+  static UserProfile _emptyProfile() => UserProfile(
+    firstName: '',
+    lastName: '',
+    username: '',
+    phone: '',
+    email: '',
   );
+
+  // Current logged in user profile (empty while signed out)
+  UserProfile _userProfile = _emptyProfile();
   UserProfile get userProfile => _userProfile;
 
   /// Determines if a given locale uses a Right-to-Left (RTL) text direction.
@@ -95,15 +122,40 @@ class AppController extends ChangeNotifier {
     final script = locale.scriptCode?.toLowerCase();
 
     // Check known RTL scripts
-    const rtlScripts = {'arab', 'hebr', 'syrc', 'thaa', 'mand', 'samr', 'nkoo', 'adlm', 'rohg'};
+    const rtlScripts = {
+      'arab',
+      'hebr',
+      'syrc',
+      'thaa',
+      'mand',
+      'samr',
+      'nkoo',
+      'adlm',
+      'rohg',
+    };
     if (script != null && rtlScripts.contains(script)) {
       return true;
     }
 
     // Comprehensive check of RTL language codes
     const rtlLanguages = {
-      'ar', 'fa', 'prs', 'ps', 'ur', 'he', 'iw', 'yi', 'ji',
-      'ug', 'sd', 'ku', 'ckb', 'bal', 'dv', 'ks', 'pnb',
+      'ar',
+      'fa',
+      'prs',
+      'ps',
+      'ur',
+      'he',
+      'iw',
+      'yi',
+      'ji',
+      'ug',
+      'sd',
+      'ku',
+      'ckb',
+      'bal',
+      'dv',
+      'ks',
+      'pnb',
     };
     if (rtlLanguages.contains(lang)) {
       return true;
@@ -178,13 +230,7 @@ class AppController extends ChangeNotifier {
   /// Reloads cached entities for the newly active language or user partition.
   Future<void> _reloadPartitionData() async {
     try {
-      final dbAddresses = await AppDatabase.instance.getShipmentAddresses();
-      if (dbAddresses.isNotEmpty) {
-        _shipmentAddresses.clear();
-        for (final m in dbAddresses) {
-          _shipmentAddresses.add(ShipmentAddress.fromMap(m));
-        }
-      }
+      _shipmentAddresses.clear();
       final settings = await AppDatabase.instance.getUserSettings();
       if (settings != null && settings['notification_prefs_json'] != null) {
         // Can reload notification preferences if desired
@@ -219,17 +265,20 @@ class AppController extends ChangeNotifier {
   /// Update user profile details
   void updateUserProfile(UserProfile updated) {
     _userProfile = updated;
-    _isGuest = false;
+    _isLoggedIn = true;
     AppDatabase.instance.setSession(userId: updated.username);
-    AppDatabase.instance.saveUserSession(UserSession(
-      userId: updated.username,
-      userName: updated.fullName,
-      userEmail: updated.email,
-      userPhone: updated.phone,
-      isActive: true,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-    ));
+    AppDatabase.instance.saveUserSession(
+      UserSession(
+        userId: updated.username,
+        authToken: _authToken,
+        userName: updated.fullName,
+        userEmail: updated.email,
+        userPhone: updated.phone,
+        isActive: true,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
     _reloadPartitionData();
     notifyListeners();
   }
@@ -242,19 +291,13 @@ class AppController extends ChangeNotifier {
 
   /// Update connected social accounts flags without full partition reload
   void updateConnectedAccounts({
-    required bool isGoogleConnected,
-    required bool isFacebookConnected,
+    bool? isGoogleConnected,
+    bool? isFacebookConnected,
   }) {
     _userProfile = _userProfile.copyWith(
-      isGoogleConnected: isGoogleConnected,
-      isFacebookConnected: isFacebookConnected,
+      isGoogleConnected: isGoogleConnected ?? _userProfile.isGoogleConnected,
+      isFacebookConnected: isFacebookConnected ?? _userProfile.isFacebookConnected,
     );
-    notifyListeners();
-  }
-
-  /// Toggle guest state for testing & authentication flows
-  void setGuest(bool guest) {
-    _isGuest = guest;
     notifyListeners();
   }
 
@@ -267,7 +310,18 @@ class AppController extends ChangeNotifier {
     String? lastName,
     String? phone,
   }) {
-    _isGuest = false;
+    final previousUserId = _userProfile.username;
+    _isLoggedIn = true;
+    if (authToken != null && authToken.trim().isNotEmpty) {
+      _authToken = authToken.trim();
+      unawaited(SecureTokenStorage.instance.writeToken(_authToken!));
+    }
+    if (previousUserId != username) {
+      _shipmentAddresses.clear();
+      AppDataManager.instance.clearUserSessionData();
+      AiChatService.instance.setActiveSessionUuid(null);
+      ConnectedAccountService.instance.reset();
+    }
     _userProfile = _userProfile.copyWith(
       email: email,
       username: username,
@@ -276,23 +330,54 @@ class AppController extends ChangeNotifier {
       phone: phone ?? _userProfile.phone,
     );
     AppDatabase.instance.setSession(userId: username);
-    AppDatabase.instance.saveUserSession(UserSession(
-      userId: username,
-      authToken: authToken,
-      userName: _userProfile.fullName,
-      userEmail: email,
-      userPhone: _userProfile.phone,
-      isActive: true,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-    ));
+    AppDatabase.instance.saveUserSession(
+      UserSession(
+        userId: username,
+        authToken: _authToken,
+        userName: _userProfile.fullName,
+        userEmail: email,
+        userPhone: _userProfile.phone,
+        isActive: true,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
     _reloadPartitionData();
     notifyListeners();
   }
 
-  /// Logout and switch to guest mode
-  void logoutToGuest() {
-    _isGuest = true;
+  /// Signs the current user out: revokes the stored session/token on server,
+  /// SecureTokenStorage, & SQLite, clears all user-specific state, and returns
+  /// to the signed-out state.
+  Future<void> logout() async {
+    final tokenToRevoke = _authToken ?? SecureTokenStorage.instance.cachedToken;
+    _isLoggedIn = false;
+    _authToken = null;
+    await SecureTokenStorage.instance.deleteToken();
+    _shipmentAddresses.clear();
+    _userProfile = _emptyProfile();
+    _cartItems.clear();
+    _notificationPreferences = const NotificationPreferences();
+    AppDataManager.instance.clearUserSessionData();
+    AiChatService.instance.setActiveSessionUuid(null);
+    ConnectedAccountService.instance.reset();
+    unawaited(SocialAuthService.instance.signOutNativeProviders());
+    notifyListeners();
+
+    if (tokenToRevoke != null && tokenToRevoke.isNotEmpty) {
+      unawaited(
+        TwoFactorService.instance
+            .logout(token: tokenToRevoke)
+            .catchError((_) => ApiResponse.error(0, '')),
+      );
+    }
+
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.signOutAllSessions();
+        await _reloadPartitionData();
+      }
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -303,20 +388,25 @@ class AppController extends ChangeNotifier {
 
   List<CartItem> get cartItems => _cartItems.values.toList();
 
-  int get cartItemCount => _cartItems.values.fold(0, (sum, item) => sum + item.quantity);
+  int get cartItemCount =>
+      _cartItems.values.fold(0, (sum, item) => sum + item.quantity);
 
   bool isInCart(String productId) => _cartItems.containsKey(productId);
 
-  int getProductQuantity(String productId) => _cartItems[productId]?.quantity ?? 0;
+  int getProductQuantity(String productId) =>
+      _cartItems[productId]?.quantity ?? 0;
 
-  double get cartTotalPrice => _cartItems.values.fold(0.0, (sum, item) => sum + item.totalPrice);
+  double get cartTotalPrice =>
+      _cartItems.values.fold(0.0, (sum, item) => sum + item.totalPrice);
 
   String get cartFormattedTotal {
     final total = cartTotalPrice;
-    final formatted = total.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]},',
-    );
+    final formatted = total
+        .toStringAsFixed(0)
+        .replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]},',
+        );
     return '$formatted AFN';
   }
 
@@ -442,8 +532,10 @@ class AppController extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Notification Preferences Management
   // ---------------------------------------------------------------------------
-  NotificationPreferences _notificationPreferences = const NotificationPreferences();
-  NotificationPreferences get notificationPreferences => _notificationPreferences;
+  NotificationPreferences _notificationPreferences =
+      const NotificationPreferences();
+  NotificationPreferences get notificationPreferences =>
+      _notificationPreferences;
 
   void updateNotificationPreferences(NotificationPreferences prefs) {
     _notificationPreferences = prefs;
@@ -452,74 +544,102 @@ class AppController extends ChangeNotifier {
 
   void setMasterNotification(bool enabled) {
     if (_notificationPreferences.masterEnabled == enabled) return;
-    _notificationPreferences = _notificationPreferences.copyWith(masterEnabled: enabled);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      masterEnabled: enabled,
+    );
     notifyListeners();
   }
 
   void setNotificationSound(bool enabled) {
     if (_notificationPreferences.soundEnabled == enabled) return;
-    _notificationPreferences = _notificationPreferences.copyWith(soundEnabled: enabled);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      soundEnabled: enabled,
+    );
     notifyListeners();
   }
 
   void setNotificationSoundTone(String tone) {
     if (_notificationPreferences.soundTone == tone) return;
-    _notificationPreferences = _notificationPreferences.copyWith(soundTone: tone);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      soundTone: tone,
+    );
     notifyListeners();
   }
 
   void setNotificationVibrate(bool enabled) {
     if (_notificationPreferences.vibrateEnabled == enabled) return;
-    _notificationPreferences = _notificationPreferences.copyWith(vibrateEnabled: enabled);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      vibrateEnabled: enabled,
+    );
     notifyListeners();
   }
 
   void setNotificationVibrationPattern(String pattern) {
     if (_notificationPreferences.vibrationPattern == pattern) return;
-    _notificationPreferences = _notificationPreferences.copyWith(vibrationPattern: pattern);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      vibrationPattern: pattern,
+    );
     notifyListeners();
   }
 
   void setNotificationBanners(bool enabled) {
     if (_notificationPreferences.bannersEnabled == enabled) return;
-    _notificationPreferences = _notificationPreferences.copyWith(bannersEnabled: enabled);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      bannersEnabled: enabled,
+    );
     notifyListeners();
   }
 
   void setNotificationBannerStyle(String style) {
     if (_notificationPreferences.bannerStyle == style) return;
-    _notificationPreferences = _notificationPreferences.copyWith(bannerStyle: style);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      bannerStyle: style,
+    );
     notifyListeners();
   }
 
   void setNotificationLockScreen(String visibility) {
     if (_notificationPreferences.lockScreenVisibility == visibility) return;
-    _notificationPreferences = _notificationPreferences.copyWith(lockScreenVisibility: visibility);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      lockScreenVisibility: visibility,
+    );
     notifyListeners();
   }
 
   void setNotificationBadges(bool enabled) {
     if (_notificationPreferences.badgesEnabled == enabled) return;
-    _notificationPreferences = _notificationPreferences.copyWith(badgesEnabled: enabled);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      badgesEnabled: enabled,
+    );
     notifyListeners();
   }
 
   void setCategoryNotification(String category, bool enabled) {
     switch (category) {
       case 'orderUpdates':
-        _notificationPreferences = _notificationPreferences.copyWith(orderUpdates: enabled);
+        _notificationPreferences = _notificationPreferences.copyWith(
+          orderUpdates: enabled,
+        );
         break;
       case 'promotions':
-        _notificationPreferences = _notificationPreferences.copyWith(promotions: enabled);
+        _notificationPreferences = _notificationPreferences.copyWith(
+          promotions: enabled,
+        );
         break;
       case 'securityAlerts':
-        _notificationPreferences = _notificationPreferences.copyWith(securityAlerts: enabled);
+        _notificationPreferences = _notificationPreferences.copyWith(
+          securityAlerts: enabled,
+        );
         break;
       case 'platformUpdates':
-        _notificationPreferences = _notificationPreferences.copyWith(platformUpdates: enabled);
+        _notificationPreferences = _notificationPreferences.copyWith(
+          platformUpdates: enabled,
+        );
         break;
       case 'chatMessages':
-        _notificationPreferences = _notificationPreferences.copyWith(chatMessages: enabled);
+        _notificationPreferences = _notificationPreferences.copyWith(
+          chatMessages: enabled,
+        );
         break;
     }
     notifyListeners();
@@ -527,7 +647,9 @@ class AppController extends ChangeNotifier {
 
   void setQuietHoursEnabled(bool enabled) {
     if (_notificationPreferences.quietHoursEnabled == enabled) return;
-    _notificationPreferences = _notificationPreferences.copyWith(quietHoursEnabled: enabled);
+    _notificationPreferences = _notificationPreferences.copyWith(
+      quietHoursEnabled: enabled,
+    );
     notifyListeners();
   }
 
@@ -547,45 +669,29 @@ class AppController extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   // Shipment / Delivery Addresses Management
   // ---------------------------------------------------------------------------
-  final List<ShipmentAddress> _shipmentAddresses = [
-    const ShipmentAddress(
-      id: 'addr-1',
-      recipientName: 'Ahmadullah Popal',
-      phoneNumber: '+93 79 123 4567',
-      province: 'Kabul',
-      city: 'Kabul',
-      district: 'District 10 (Shahr-e Naw)',
-      streetAddress: 'Street 4, House 18, near Ansari Square',
-      deliveryNotes: 'Near Safi Landmark Hotel, 2nd floor',
-      label: 'Home',
-      isDefault: true,
-    ),
-    const ShipmentAddress(
-      id: 'addr-2',
-      recipientName: 'Ahmadullah Popal (Office)',
-      phoneNumber: '+93 70 987 6543',
-      province: 'Kabul',
-      city: 'Kabul',
-      district: 'District 4 (Karte Parwan)',
-      streetAddress: 'Main Square Commercial Tower, Floor 5, Suite 502',
-      deliveryNotes: 'Reception desk accepts deliveries 8 AM - 5 PM',
-      label: 'Office',
-      isDefault: false,
-    ),
-  ];
+  final List<ShipmentAddress> _shipmentAddresses = [];
 
-  List<ShipmentAddress> get shipmentAddresses => List.unmodifiable(_shipmentAddresses);
+  List<ShipmentAddress> get shipmentAddresses =>
+      List.unmodifiable(_shipmentAddresses);
+
+  void replaceShipmentAddresses(List<ShipmentAddress> addresses) {
+    _shipmentAddresses
+      ..clear()
+      ..addAll(addresses);
+    notifyListeners();
+  }
 
   void addShipmentAddress(ShipmentAddress address) {
     if (address.isDefault) {
       for (int i = 0; i < _shipmentAddresses.length; i++) {
         if (_shipmentAddresses[i].isDefault) {
-          _shipmentAddresses[i] = _shipmentAddresses[i].copyWith(isDefault: false);
+          _shipmentAddresses[i] = _shipmentAddresses[i].copyWith(
+            isDefault: false,
+          );
         }
       }
     }
     _shipmentAddresses.add(address);
-    AppDatabase.instance.saveShipmentAddress(address.toMap());
     notifyListeners();
   }
 
@@ -595,12 +701,13 @@ class AppController extends ChangeNotifier {
       if (address.isDefault) {
         for (int i = 0; i < _shipmentAddresses.length; i++) {
           if (_shipmentAddresses[i].isDefault && i != index) {
-            _shipmentAddresses[i] = _shipmentAddresses[i].copyWith(isDefault: false);
+            _shipmentAddresses[i] = _shipmentAddresses[i].copyWith(
+              isDefault: false,
+            );
           }
         }
       }
       _shipmentAddresses[index] = address;
-      AppDatabase.instance.saveShipmentAddress(address.toMap());
       notifyListeners();
     }
   }
@@ -608,13 +715,7 @@ class AppController extends ChangeNotifier {
   void deleteShipmentAddress(String id) {
     final removed = _shipmentAddresses.indexWhere((a) => a.id == id);
     if (removed != -1) {
-      final wasDefault = _shipmentAddresses[removed].isDefault;
       _shipmentAddresses.removeAt(removed);
-      AppDatabase.instance.deleteShipmentAddress(id);
-      if (wasDefault && _shipmentAddresses.isNotEmpty) {
-        _shipmentAddresses[0] = _shipmentAddresses[0].copyWith(isDefault: true);
-        AppDatabase.instance.setDefaultShipmentAddress(_shipmentAddresses[0].id);
-      }
       notifyListeners();
     }
   }
@@ -628,7 +729,6 @@ class AppController extends ChangeNotifier {
         _shipmentAddresses[i] = a.copyWith(isDefault: false);
       }
     }
-    AppDatabase.instance.setDefaultShipmentAddress(id);
     notifyListeners();
   }
 
@@ -639,7 +739,9 @@ class AppController extends ChangeNotifier {
       await AppImageCacheService.instance.init();
 
       // Restore user's preferred language saved in local storage (if any)
-      final savedLang = await AppDatabase.instance.getPreference('app_language');
+      final savedLang = await AppDatabase.instance.getPreference(
+        'app_language',
+      );
       if (savedLang != null && savedLang.isNotEmpty) {
         _isManualLocale = true;
         if (savedLang == 'en') {
@@ -652,24 +754,36 @@ class AppController extends ChangeNotifier {
       }
 
       // Restore saved server endpoint override if any
-      final savedEndpoint = await AppDatabase.instance.getPreference('custom_server_endpoint');
+      final savedEndpoint = await AppDatabase.instance.getPreference(
+        'custom_server_endpoint',
+      );
       if (savedEndpoint != null && savedEndpoint.isNotEmpty) {
         ApiConfig.setCustomBaseUrl(savedEndpoint);
       }
 
       // Restore user's preferred calendar type (default: system)
-      final savedCalendar = await AppDatabase.instance.getPreference('app_calendar_type');
+      final savedCalendar = await AppDatabase.instance.getPreference(
+        'app_calendar_type',
+      );
       if (savedCalendar != null && savedCalendar.isNotEmpty) {
         _calendarType = AppCalendarTypeExtension.fromString(savedCalendar);
       }
 
-      AppDatabase.instance.setSession(
-        userId: _userProfile.username,
-        languageCode: _locale.languageCode,
-      );
+      AppDatabase.instance.setSession(languageCode: _locale.languageCode);
 
       final activeSession = await AppDatabase.instance.getActiveUserSession();
-      if (activeSession != null) {
+      final secureToken = await SecureTokenStorage.instance.readToken();
+      final resolvedToken = (secureToken != null && secureToken.isNotEmpty)
+          ? secureToken
+          : activeSession?.authToken?.trim();
+
+      if (activeSession != null &&
+          resolvedToken != null &&
+          resolvedToken.isNotEmpty) {
+        _isLoggedIn = true;
+        _authToken = resolvedToken;
+        await SecureTokenStorage.instance.writeToken(resolvedToken);
+        AppDatabase.instance.setSession(userId: activeSession.userId);
         _userProfile = _userProfile.copyWith(
           username: activeSession.userId,
           email: activeSession.userEmail,
@@ -679,20 +793,12 @@ class AppController extends ChangeNotifier {
               ? activeSession.userName.split(' ').sublist(1).join(' ')
               : '',
         );
+      } else if (activeSession != null) {
+        await SecureTokenStorage.instance.deleteToken();
+        await AppDatabase.instance.signOutAllSessions();
       }
 
-      final dbAddresses = await AppDatabase.instance.getShipmentAddresses();
-      if (dbAddresses.isNotEmpty) {
-        _shipmentAddresses.clear();
-        for (final m in dbAddresses) {
-          _shipmentAddresses.add(ShipmentAddress.fromMap(m));
-        }
-      } else {
-        // Seed initial shipment addresses to SQLite
-        for (final a in _shipmentAddresses) {
-          await AppDatabase.instance.saveShipmentAddress(a.toMap());
-        }
-      }
+      _shipmentAddresses.clear();
 
       notifyListeners();
     } catch (_) {}
@@ -702,6 +808,7 @@ class AppController extends ChangeNotifier {
 /// Model representing a user's delivery/shipment address.
 class ShipmentAddress {
   final String id;
+  final int customerCityId;
   final String recipientName;
   final String phoneNumber;
   final String province;
@@ -711,9 +818,12 @@ class ShipmentAddress {
   final String? deliveryNotes;
   final String label; // 'Home', 'Office', 'Other'
   final bool isDefault;
+  final double latitude;
+  final double longitude;
 
   const ShipmentAddress({
     required this.id,
+    this.customerCityId = 0,
     required this.recipientName,
     required this.phoneNumber,
     this.province = 'Kabul',
@@ -723,10 +833,13 @@ class ShipmentAddress {
     this.deliveryNotes,
     this.label = 'Home',
     this.isDefault = false,
+    this.latitude = 0,
+    this.longitude = 0,
   });
 
   ShipmentAddress copyWith({
     String? id,
+    int? customerCityId,
     String? recipientName,
     String? phoneNumber,
     String? province,
@@ -736,9 +849,12 @@ class ShipmentAddress {
     String? deliveryNotes,
     String? label,
     bool? isDefault,
+    double? latitude,
+    double? longitude,
   }) {
     return ShipmentAddress(
       id: id ?? this.id,
+      customerCityId: customerCityId ?? this.customerCityId,
       recipientName: recipientName ?? this.recipientName,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       province: province ?? this.province,
@@ -748,25 +864,62 @@ class ShipmentAddress {
       deliveryNotes: deliveryNotes ?? this.deliveryNotes,
       label: label ?? this.label,
       isDefault: isDefault ?? this.isDefault,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'recipient_name': recipientName,
-        'phone_number': phoneNumber,
-        'province': province,
-        'city': city,
-        'street_address': district.isNotEmpty ? '$district, $streetAddress' : streetAddress,
-        'tag': label,
-        'is_default': isDefault ? 1 : 0,
-      };
+    'id': id,
+    'recipient_name': recipientName,
+    'phone_number': phoneNumber,
+    'province': province,
+    'city': city,
+    'street_address': district.isNotEmpty
+        ? '$district, $streetAddress'
+        : streetAddress,
+    'tag': label,
+    'is_default': isDefault ? 1 : 0,
+  };
+
+  factory ShipmentAddress.fromApi(Map<String, dynamic> map) {
+    final city = map['customer_city'] is Map
+        ? Map<String, dynamic>.from(map['customer_city'] as Map)
+        : <String, dynamic>{};
+    return ShipmentAddress(
+      id: map['id']?.toString() ?? '',
+      customerCityId:
+          int.tryParse(map['customer_city_id']?.toString() ?? '') ?? 0,
+      recipientName: map['recipient_name']?.toString() ?? '',
+      phoneNumber:
+          map['phone']?.toString() ?? map['phone_number']?.toString() ?? '',
+      province: map['province']?.toString() ?? 'Kabul',
+      city: city['name']?.toString() ??
+          city['title']?.toString() ??
+          city['code']?.toString() ??
+          map['city']?.toString() ??
+          '',
+      district: map['district']?.toString() ?? '',
+      streetAddress: map['address_one']?.toString() ??
+          map['street_address']?.toString() ??
+          map['address']?.toString() ??
+          '',
+      deliveryNotes: map['delivery_instructions']?.toString() ??
+          map['notes']?.toString(),
+      label: map['label']?.toString() ?? 'Address',
+      isDefault: map['is_default'] == true || map['is_default'] == 1,
+      latitude: double.tryParse(map['latitude']?.toString() ?? '') ?? 0,
+      longitude: double.tryParse(map['longitude']?.toString() ?? '') ?? 0,
+    );
+  }
 
   factory ShipmentAddress.fromMap(Map<String, dynamic> map) {
-    final rawAddress = (map['street_address'] ?? map['streetAddress']) as String? ?? '';
+    final rawAddress =
+        (map['street_address'] ?? map['streetAddress']) as String? ?? '';
     return ShipmentAddress(
       id: map['id'] as String,
-      recipientName: (map['recipient_name'] ?? map['recipientName']) as String? ?? '',
+      recipientName:
+          (map['recipient_name'] ?? map['recipientName']) as String? ?? '',
       phoneNumber: (map['phone_number'] ?? map['phoneNumber']) as String? ?? '',
       province: map['province'] as String? ?? 'Kabul',
       city: map['city'] as String? ?? 'Kabul',

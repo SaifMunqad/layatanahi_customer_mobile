@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/device_info_service.dart';
+import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 
 /// Representation of a registered customer passkey credential.
 class PasskeyItem {
@@ -72,7 +73,10 @@ class PasskeyService {
 
   /// Fetches login challenge and options from `/v1/auth/passkeys/login-options`.
   Future<Map<String, dynamic>?> getLoginOptions() async {
-    final res = await ApiService.instance.get('/v1/auth/passkeys/login-options');
+    final res = await ApiService.instance.get(
+      '/v1/auth/passkeys/login-options',
+      includeAuth: false,
+    );
     if (res.isSuccess && res.data is Map && res.data['data'] is Map) {
       return res.data['data'] as Map<String, dynamic>;
     }
@@ -104,57 +108,62 @@ class PasskeyService {
             rpId: rpId,
           );
 
-      // 3. Submit assertion to server
+      // 3. Submit assertion to server with stable device_name
+      final resolvedDeviceName =
+          (deviceName != null && deviceName.trim().isNotEmpty)
+              ? deviceName.trim()
+              : await DeviceInfoService.instance.getDeviceModelName();
       final body = {
         'credential_id': credId,
         'credential': assertionPayload,
-        'device_name': deviceName ?? 'Mobile App Passkey',
+        'device_name': resolvedDeviceName,
       };
 
       final res = await ApiService.instance.post(
         '/v1/auth/passkeys/login',
         body: body,
+        includeAuth: false,
       );
 
       if (res.isSuccess && res.data is Map) {
         final data = res.data['data'] as Map<String, dynamic>? ?? {};
         final token = data['token']?.toString();
         final user = data['user'] as Map<String, dynamic>?;
+        final customer = data['customer'] as Map<String, dynamic>?;
 
-        if (token != null && token.isNotEmpty) {
-          // Persist session to SQLite and AppController
-          final username = user?['email']?.toString() ?? user?['first_name']?.toString() ?? 'user';
-          final firstName = user?['first_name']?.toString() ?? 'User';
-          final lastName = user?['last_name']?.toString() ?? '';
-          final email = user?['email']?.toString() ?? '';
-          final phone = user?['phone']?.toString() ?? '';
+        if (token != null && token.trim().isNotEmpty) {
+          final cleanToken = token.trim();
+          await SecureTokenStorage.instance.writeToken(cleanToken);
+          // Persist session to SQLite and AppController via unified login flow
+          final email = customer?['email']?.toString() ??
+              user?['email']?.toString() ??
+              '';
+          final username = customer?['username']?.toString() ??
+              user?['username']?.toString() ??
+              (email.isNotEmpty
+                  ? email.split('@').first
+                  : (user?['first_name']?.toString() ?? 'user'));
+          final firstName = customer?['first_name']?.toString() ??
+              user?['first_name']?.toString() ??
+              'User';
+          final lastName = customer?['last_name']?.toString() ??
+              user?['last_name']?.toString() ??
+              '';
+          final phone = customer?['phone']?.toString() ??
+              user?['phone']?.toString() ??
+              '';
 
           AppController.instance.login(
             email: email,
             username: username,
-            authToken: token,
+            authToken: cleanToken,
             firstName: firstName,
             lastName: lastName,
             phone: phone,
           );
 
-          if (AppDatabase.instance.isOpen) {
-            await AppDatabase.instance.saveUserSession(
-              UserSession(
-                userId: user?['id']?.toString() ?? username,
-                authToken: token,
-                userName: '$firstName $lastName'.trim(),
-                userEmail: email,
-                userPhone: phone,
-                isActive: true,
-                createdAt: DateTime.now().millisecondsSinceEpoch,
-                updatedAt: DateTime.now().millisecondsSinceEpoch,
-              ),
-            );
-          }
-
           return PasskeyLoginResult.success(
-            token: token,
+            token: cleanToken,
             user: user,
             message: res.message ?? 'Passkey authentication successful.',
           );

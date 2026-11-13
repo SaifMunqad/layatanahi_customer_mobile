@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -62,6 +63,7 @@ void main() {
       final mockClient = MockClient((request) async {
         expect(request.url.path, equals('/api/products'));
         expect(request.headers['Accept'], equals('application/json'));
+        expect(request.headers.containsKey('Authorization'), isFalse);
 
         return http.Response(
           jsonEncode({
@@ -130,6 +132,21 @@ void main() {
       expect(response.isSuccess, isFalse);
       expect(response.statusCode, equals(401));
       expect(response.message, equals('Unauthenticated.'));
+    });
+
+    test('GET connection failures do not expose endpoint or socket details', () async {
+      ApiConfig.setCustomBaseUrl('http://private.example:8000/api');
+
+      ApiService.instance.setClientForTesting(
+        MockClient((request) async => throw const SocketException('private socket detail')),
+      );
+
+      final response = await ApiService.instance.get('/products');
+
+      expect(response.isSuccess, isFalse);
+      expect(response.message, contains('Failed to connect'));
+      expect(response.message, isNot(contains('private.example')));
+      expect(response.message, isNot(contains('private socket detail')));
     });
 
     test('HealthCheck checks connectivity and returns latency', () async {

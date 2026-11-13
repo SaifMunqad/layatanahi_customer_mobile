@@ -132,6 +132,49 @@ void main() {
   });
 
   group('TwoFactorService API Handling Tests', () {
+    test('register submits account details to the backend', () async {
+      final mockClient = MockClient((request) async {
+        expect(request.method, equals('POST'));
+        expect(request.url.path, endsWith('/auth/register'));
+        final body = jsonDecode(request.body) as Map;
+        expect(body['first_name'], equals('Amina'));
+        expect(body['last_name'], equals('Ahmadi'));
+        expect(body['username'], equals('amina_ahmadi'));
+        expect(body['email'], equals('amina@example.com'));
+        expect(body['phone'], equals('+93700000000'));
+        expect(body['password'], equals('strong-password'));
+        expect(body['password_confirmation'], equals('strong-password'));
+
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Account created.',
+            'data': {
+              'token': 'registration-token',
+              'token_type': 'Bearer',
+              'user': {'username': 'amina_ahmadi'},
+              'customer': {'username': 'amina_ahmadi'},
+            },
+          }),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+
+      ApiService.instance.setClientForTesting(mockClient);
+      final response = await TwoFactorService.instance.register(
+        firstName: ' Amina ',
+        lastName: ' Ahmadi ',
+        username: ' amina_ahmadi ',
+        email: ' amina@example.com ',
+        phone: ' +93700000000 ',
+        password: 'strong-password',
+      );
+
+      expect(response.isSuccess, isTrue);
+      expect(response.statusCode, equals(201));
+    });
+
     test('getStatus returns TwoFactorStatus from API', () async {
       final mockClient = MockClient((request) async {
         expect(request.url.path, endsWith('/two-factor/status'));

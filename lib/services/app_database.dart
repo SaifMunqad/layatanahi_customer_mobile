@@ -487,6 +487,23 @@ class AppDatabase {
     return UserSession.fromMap(res.first);
   }
 
+  /// Signs out: deletes all stored sessions and purges user-specific cached
+  /// data so no stale credentials or private account records remain on device.
+  Future<void> signOutAllSessions() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('user_sessions');
+      await txn.delete('user_settings');
+      await txn.delete('cached_orders');
+      await txn.delete('cached_payments');
+      await txn.delete('cached_shipment_addresses');
+      await txn.delete('cached_messages');
+      await txn.delete('draft_messages');
+      await txn.delete('cached_notifications');
+    });
+    _currentUserId = 'default_user';
+  }
+
   Future<List<UserSession>> getAllUserSessions() async {
     final db = await database;
     final res = await db.query('user_sessions', orderBy: 'updated_at DESC');

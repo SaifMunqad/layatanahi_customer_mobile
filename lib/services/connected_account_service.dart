@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/social_auth_service.dart';
 
 /// Representation of connected third-party accounts (Google, Facebook).
 class ConnectedAccountsStatus {
@@ -73,6 +74,11 @@ class ConnectedAccountService {
   ConnectedAccountsStatus _cachedStatus = const ConnectedAccountsStatus();
   ConnectedAccountsStatus get currentStatus => _cachedStatus;
 
+  /// Clears cached connected account status on sign-out.
+  void reset() {
+    _cachedStatus = const ConnectedAccountsStatus();
+  }
+
   /// Fetches connected accounts status from `/v1/customer/connected-accounts`.
   /// Updates local user profile and caches the latest status.
   Future<ConnectedAccountsStatus> getConnectedAccounts() async {
@@ -100,7 +106,7 @@ class ConnectedAccountService {
     return _cachedStatus;
   }
 
-  /// Links a Google account using an ID token, OAuth access token, or test Google ID.
+  /// Links a Google account using an ID token, OAuth access token, or native Google Sign-In picker.
   Future<ApiResponse> connectGoogle({
     String? idToken,
     String? token,
@@ -112,9 +118,17 @@ class ConnectedAccountService {
     if (googleId != null && googleId.isNotEmpty) body['google_id'] = googleId;
 
     if (body.isEmpty) {
-      // Default fallback for test environments
-      body['google_id'] = 'google_${DateTime.now().millisecondsSinceEpoch}';
-      body['id_token'] = 'simulated_google_token_${DateTime.now().millisecondsSinceEpoch}';
+      final cred = await SocialAuthService.instance.obtainGoogleCredential();
+      if (cred == null) {
+        return ApiResponse.error(0, 'Google account selection cancelled.');
+      }
+      if (cred.idToken != null && cred.idToken!.isNotEmpty) {
+        body['id_token'] = cred.idToken;
+      }
+      if (cred.accessToken != null && cred.accessToken!.isNotEmpty) {
+        body['token'] = cred.accessToken;
+      }
+      body['google_id'] = cred.providerUserId;
     }
 
     final res = await ApiService.instance.post(
@@ -131,7 +145,7 @@ class ConnectedAccountService {
     return res;
   }
 
-  /// Links a Facebook account using an OAuth access token or test Facebook ID.
+  /// Links a Facebook account using an OAuth access token or native Facebook Login sheet.
   Future<ApiResponse> connectFacebook({
     String? token,
     String? facebookId,
@@ -141,9 +155,14 @@ class ConnectedAccountService {
     if (facebookId != null && facebookId.isNotEmpty) body['facebook_id'] = facebookId;
 
     if (body.isEmpty) {
-      // Default fallback for test environments
-      body['facebook_id'] = 'facebook_${DateTime.now().millisecondsSinceEpoch}';
-      body['token'] = 'simulated_facebook_token_${DateTime.now().millisecondsSinceEpoch}';
+      final cred = await SocialAuthService.instance.obtainFacebookCredential();
+      if (cred == null) {
+        return ApiResponse.error(0, 'Facebook login cancelled.');
+      }
+      if (cred.accessToken != null && cred.accessToken!.isNotEmpty) {
+        body['token'] = cred.accessToken;
+      }
+      body['facebook_id'] = cred.providerUserId;
     }
 
     final res = await ApiService.instance.post(

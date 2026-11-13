@@ -1,4 +1,22 @@
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/device_info_service.dart';
+import 'package:layatanahi_mobile/services/secure_token_storage.dart';
+
+/// Public login/register screen image metadata returned by `GET /api/v1/auth/image`.
+class AuthScreenImage {
+  final String? imageUrl;
+  final String? photographerName;
+  final String? photographerUrl;
+
+  const AuthScreenImage({
+    this.imageUrl,
+    this.photographerName,
+    this.photographerUrl,
+  });
+
+  bool get hasNetworkImage =>
+      imageUrl != null && imageUrl!.trim().isNotEmpty;
+}
 
 /// Represents the active 2FA status and available providers for the authenticated user.
 class TwoFactorStatus {
@@ -247,20 +265,126 @@ class TwoFactorService {
     );
   }
 
-  /// Performs mobile customer login. If 2FA is enabled on the account, returns
-  /// [LoginResult.twoFactorRequired] with the challenge token and available methods.
+  Future<String> _resolveDeviceName(String? deviceName) async {
+    if (deviceName != null && deviceName.trim().isNotEmpty) {
+      return deviceName.trim();
+    }
+    return DeviceInfoService.instance.getDeviceModelName();
+  }
+
+  /// Fetches the public login/register screen image (`GET /api/v1/auth/image`)
+  /// without sending an authentication token.
+  Future<AuthScreenImage> fetchAuthImage() async {
+    try {
+      final res = await ApiService.instance.get(
+        '/v1/auth/image',
+        includeAuth: false,
+      );
+      if (res.isSuccess && res.data is Map) {
+        final root = res.data as Map;
+        final payload = root['data'] is Map ? root['data'] as Map : root;
+        final rawUrl =
+            (payload['image_url'] ?? root['image_url'])?.toString().trim() ??
+                '';
+        final resolvedUrl =
+            rawUrl.isNotEmpty ? ApiConfig.resolvePublicUrl(rawUrl) : null;
+        final photographerName =
+            (payload['photographer_name'] ?? root['photographer_name'])
+                ?.toString()
+                .trim();
+        final photographerUrl =
+            (payload['photographer_url'] ?? root['photographer_url'])
+                ?.toString()
+                .trim();
+        return AuthScreenImage(
+          imageUrl: (resolvedUrl != null && resolvedUrl.isNotEmpty)
+              ? resolvedUrl
+              : null,
+          photographerName:
+              (photographerName != null && photographerName.isNotEmpty)
+                  ? photographerName
+                  : null,
+          photographerUrl:
+              (photographerUrl != null && photographerUrl.isNotEmpty)
+                  ? photographerUrl
+                  : null,
+        );
+      }
+    } catch (_) {}
+    return const AuthScreenImage();
+  }
+
+  /// Requests an in-app password reset code / link for [email] (`POST /api/v1/auth/forgot-password`).
+  Future<ApiResponse> requestPasswordReset({required String email}) async {
+    final cleanEmail = email.trim();
+    var res = await ApiService.instance.post(
+      '/v1/auth/forgot-password',
+      body: {'email': cleanEmail},
+      includeAuth: false,
+    );
+    if (res.statusCode == 404) {
+      res = await ApiService.instance.post(
+        '/v1/auth/password/email',
+        body: {'email': cleanEmail},
+        includeAuth: false,
+      );
+    }
+    if (res.statusCode == 404) {
+      res = await ApiService.instance.post(
+        '/v1/auth/password/forgot',
+        body: {'email': cleanEmail},
+        includeAuth: false,
+      );
+    }
+    return res;
+  }
+
+  /// Resets the customer's password in-app using the code/token sent to [email]
+  /// (`POST /api/v1/auth/reset-password`).
+  Future<ApiResponse> resetPassword({
+    required String email,
+    required String token,
+    required String password,
+    String? passwordConfirmation,
+  }) async {
+    final body = <String, dynamic>{
+      'email': email.trim(),
+      'token': token.trim(),
+      'code': token.trim(),
+      'password': password,
+      'password_confirmation': passwordConfirmation ?? password,
+    };
+    var res = await ApiService.instance.post(
+      '/v1/auth/reset-password',
+      body: body,
+      includeAuth: false,
+    );
+    if (res.statusCode == 404) {
+      res = await ApiService.instance.post(
+        '/v1/auth/password/reset',
+        body: body,
+        includeAuth: false,
+      );
+    }
+    return res;
+  }
+
+  /// Performs mobile customer login (`POST /api/v1/auth/login`) with required `device_name`.
+  /// Reads `response.data.token` and stores it securely in [SecureTokenStorage].
   Future<LoginResult> login({
     required String email,
     required String password,
     String? deviceName,
   }) async {
+    final resolvedDeviceName = await _resolveDeviceName(deviceName);
     final res = await ApiService.instance.post(
       '/v1/auth/login',
       body: {
         'email': email.trim(),
         'password': password,
-        'device_name': deviceName ?? 'Layatanahi Mobile (Android)',
+        'device_name': resolvedDeviceName,
       },
+      includeAuth: false,
     );
 
     if (!res.isSuccess) {
@@ -283,19 +407,119 @@ class TwoFactorService {
         );
       }
 
-      // Normal direct login
-      final payload = data['data'] as Map<String, dynamic>?;
-      if (payload != null && payload['token'] != null) {
+      // Normal direct login: read response.data.token
+      final payload = data['data'] is Map
+          ? Map<String, dynamic>.from(data['data'] as Map)
+          : Map<String, dynamic>.from(data);
+      final token = (payload['token'] ??
+              payload['access_token'] ??
+              data['token'] ??
+              data['access_token'])
+          ?.toString();
+      if (token != null && token.trim().isNotEmpty) {
+        final cleanToken = token.trim();
+        await SecureTokenStorage.instance.writeToken(cleanToken);
         return LoginResult.success(
-          token: payload['token'].toString(),
-          user: payload['user'] as Map<String, dynamic>?,
-          customer: payload['customer'] as Map<String, dynamic>?,
+          token: cleanToken,
+          user: payload['user'] is Map
+              ? Map<String, dynamic>.from(payload['user'] as Map)
+              : (data['user'] is Map
+                  ? Map<String, dynamic>.from(data['user'] as Map)
+                  : null),
+          customer: payload['customer'] is Map
+              ? Map<String, dynamic>.from(payload['customer'] as Map)
+              : (data['customer'] is Map
+                  ? Map<String, dynamic>.from(data['customer'] as Map)
+                  : null),
           message: data['message']?.toString(),
         );
       }
     }
 
     return LoginResult.error(res.message ?? 'Unexpected server response.');
+  }
+
+  /// Creates a customer account on the backend (`POST /api/v1/auth/register`)
+  /// with required `device_name`, reads `response.data.token`, and stores it securely.
+  Future<ApiResponse> register({
+    required String firstName,
+    required String lastName,
+    String username = '',
+    required String email,
+    String phone = '',
+    required String password,
+    String? passwordConfirmation,
+    String? deviceName,
+  }) async {
+    final resolvedDeviceName = await _resolveDeviceName(deviceName);
+    final body = <String, dynamic>{
+      'first_name': firstName.trim(),
+      'last_name': lastName.trim(),
+      'email': email.trim(),
+      'password': password,
+      'password_confirmation': passwordConfirmation ?? password,
+      'device_name': resolvedDeviceName,
+    };
+    if (username.trim().isNotEmpty) {
+      body['username'] = username.trim();
+    }
+    if (phone.trim().isNotEmpty) {
+      body['phone'] = phone.trim();
+    }
+
+    final res = await ApiService.instance.post(
+      '/v1/auth/register',
+      body: body,
+      includeAuth: false,
+    );
+
+    if (res.isSuccess && res.data is Map) {
+      final rootMap = res.data as Map;
+      final payload =
+          rootMap['data'] is Map ? rootMap['data'] as Map : rootMap;
+      final token = (payload['token'] ??
+              payload['access_token'] ??
+              rootMap['token'] ??
+              rootMap['access_token'])
+          ?.toString();
+      if (token != null && token.trim().isNotEmpty) {
+        await SecureTokenStorage.instance.writeToken(token.trim());
+      }
+    }
+
+    return res;
+  }
+
+  /// Revokes the current user's active Sanctum token on the backend.
+  Future<ApiResponse> logout({String? token}) async {
+    final headers = token != null && token.trim().isNotEmpty
+        ? <String, String>{'Authorization': 'Bearer ${token.trim()}'}
+        : null;
+    return ApiService.instance.post(
+      '/v1/auth/logout',
+      headers: headers,
+      timeout: const Duration(seconds: 6),
+    );
+  }
+
+  /// Updates the authenticated customer's profile on the backend.
+  Future<ApiResponse> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String username,
+    required String email,
+    required String phone,
+  }) async {
+    return ApiService.instance.put(
+      '/v1/customer/profile',
+      body: {
+        'first_name': firstName.trim(),
+        'last_name': lastName.trim(),
+        'username': username.trim(),
+        'email': email.trim(),
+        'phone': phone.trim(),
+      },
+    );
   }
 
   /// Submits the 2FA verification challenge using either a TOTP code, Email code,
@@ -305,9 +529,12 @@ class TwoFactorService {
     String? code,
     String? recoveryCode,
     String? type,
+    String? deviceName,
   }) async {
+    final resolvedDeviceName = await _resolveDeviceName(deviceName);
     final payload = <String, dynamic>{
       'challenge_token': challengeToken,
+      'device_name': resolvedDeviceName,
     };
     if (code != null && code.trim().isNotEmpty) {
       payload['code'] = code.trim();
@@ -322,6 +549,7 @@ class TwoFactorService {
     final res = await ApiService.instance.post(
       '/v1/auth/two-factor-challenge',
       body: payload,
+      includeAuth: false,
     );
 
     if (!res.isSuccess) {
@@ -329,15 +557,29 @@ class TwoFactorService {
     }
 
     final data = res.data;
-    if (data is Map && data['data'] is Map) {
-      final subData = data['data'] as Map<String, dynamic>;
-      final token = subData['token']?.toString() ?? '';
-      return LoginResult.success(
-        token: token,
-        user: subData['user'] as Map<String, dynamic>?,
-        customer: subData['customer'] as Map<String, dynamic>?,
-        message: data['message']?.toString(),
-      );
+    if (data is Map) {
+      final subData = data['data'] is Map
+          ? Map<String, dynamic>.from(data['data'] as Map)
+          : Map<String, dynamic>.from(data);
+      final token = (subData['token'] ??
+              subData['access_token'] ??
+              data['token'] ??
+              data['access_token'])
+          ?.toString();
+      if (token != null && token.trim().isNotEmpty) {
+        final cleanToken = token.trim();
+        await SecureTokenStorage.instance.writeToken(cleanToken);
+        return LoginResult.success(
+          token: cleanToken,
+          user: subData['user'] is Map
+              ? Map<String, dynamic>.from(subData['user'] as Map)
+              : null,
+          customer: subData['customer'] is Map
+              ? Map<String, dynamic>.from(subData['customer'] as Map)
+              : null,
+          message: data['message']?.toString(),
+        );
+      }
     }
 
     return LoginResult.error('Failed to parse authentication result.');
@@ -348,6 +590,7 @@ class TwoFactorService {
     return await ApiService.instance.post(
       '/v1/auth/two-factor-resend',
       body: {'challenge_token': challengeToken},
+      includeAuth: false,
     );
   }
 

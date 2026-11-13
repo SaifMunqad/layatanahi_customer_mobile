@@ -5,14 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 
 /// Configuration for local and remote Laravel API backend.
 class ApiConfig {
   static const int defaultPort = 8000;
   static const String defaultApiPrefix = '/api';
 
-  /// Default auth token for test environment provided by developer.
-  static String testAuthToken = '3|n7MsEguvYpUWI54BV1dWDknJCnBIItqhnzWquMjv8828612a';
+  /// Optional build-time token for development or test builds.
+  static const String buildAuthToken = String.fromEnvironment('API_AUTH_TOKEN');
 
   /// Optional custom override (e.g. 'http://192.168.1.100:8000/api').
   static String? _customBaseUrl;
@@ -79,6 +80,31 @@ class ApiConfig {
     // Default for Linux Desktop, macOS, Windows, and iOS Simulator
     return 'http://localhost:$defaultPort$defaultApiPrefix';
   }
+
+  /// Resolves the root server origin (without the trailing `/api` prefix),
+  /// e.g. `https://layatanahi.store` or `http://10.0.2.2:8000`.
+  static String get serverOrigin {
+    final base = baseUrl.replaceAll(RegExp(r'/+$'), '');
+    if (base.endsWith('/api')) {
+      return base.substring(0, base.length - 4);
+    }
+    return base;
+  }
+
+  /// Resolves an image or asset URL returned by the backend (supports both
+  /// absolute `https://...` URLs and root-relative paths like `/images/login.jpg`).
+  static String resolvePublicUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('//')) {
+      return 'https:$trimmed';
+    }
+    final cleanPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    return '$serverOrigin$cleanPath';
+  }
 }
 
 /// Standardized API response wrapper.
@@ -117,7 +143,8 @@ class ApiResponse {
   String toString() => 'ApiResponse(status: $statusCode, success: $isSuccess, message: $message)';
 }
 
-/// Core HTTP client for interacting with Laravel server.
+/// Core HTTP client for interacting with Laravel server using stateless
+/// Sanctum Bearer tokens (`personal_access_tokens`).
 class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
@@ -129,8 +156,12 @@ class ApiService {
     _client = client;
   }
 
-  /// Builds standard request headers including Auth Bearer and Language.
-  Future<Map<String, String>> _buildHeaders([Map<String, String>? extra]) async {
+  /// Builds standard request headers including `Authorization: Bearer <stored_token>`
+  /// (when [includeAuth] is true) and Language. Never sends cookies (`Cookie` header is stripped).
+  Future<Map<String, String>> _buildHeaders(
+    Map<String, String>? extra, {
+    bool includeAuth = true,
+  }) async {
     final headers = <String, String>{
       'Accept': 'application/json',
       'Content-Type': 'application/json',
@@ -161,28 +192,41 @@ class ApiService {
     headers['Accept-Language'] = acceptLang;
     headers['X-App-Language'] = langId;
 
-    // Attach Bearer token if user is authenticated in SQLite or active test token
-    try {
-      if (AppDatabase.instance.isOpen) {
-        final session = await AppDatabase.instance.getActiveUserSession();
-        final token = (session?.authToken != null && session!.authToken!.isNotEmpty)
-            ? session.authToken
-            : (ApiConfig.testAuthToken.isNotEmpty ? ApiConfig.testAuthToken : null);
-        if (token != null && token.isNotEmpty) {
-          headers['Authorization'] = 'Bearer $token';
+    // Resolve stored Sanctum token from AppController, SecureTokenStorage, or SQLite session.
+    if (includeAuth) {
+      try {
+        String? token = AppController.instance.authToken;
+        if (token == null || token.isEmpty) {
+          token = SecureTokenStorage.instance.cachedToken ??
+              await SecureTokenStorage.instance.readToken();
         }
-      } else if (ApiConfig.testAuthToken.isNotEmpty) {
-        headers['Authorization'] = 'Bearer ${ApiConfig.testAuthToken}';
-      }
-    } catch (_) {
-      if (ApiConfig.testAuthToken.isNotEmpty) {
-        headers['Authorization'] = 'Bearer ${ApiConfig.testAuthToken}';
+        if ((token == null || token.isEmpty) && AppDatabase.instance.isOpen) {
+          final session = await AppDatabase.instance.getActiveUserSession();
+          token = session?.authToken;
+        }
+        if (token == null || token.isEmpty) token = ApiConfig.buildAuthToken;
+        if (token.trim().isNotEmpty) {
+          headers['Authorization'] = 'Bearer ${token.trim()}';
+        }
+      } catch (_) {
+        if (ApiConfig.buildAuthToken.isNotEmpty) {
+          headers['Authorization'] = 'Bearer ${ApiConfig.buildAuthToken}';
+        }
       }
     }
 
     if (extra != null) {
       headers.addAll(extra);
     }
+
+    if (!includeAuth) {
+      headers.remove('Authorization');
+      headers.remove('authorization');
+    }
+
+    // Do not rely on or send cookies; mobile authentication is strictly stateless Sanctum Bearer token.
+    headers.remove('Cookie');
+    headers.remove('cookie');
 
     return headers;
   }
@@ -207,48 +251,52 @@ class ApiService {
     return uri;
   }
 
-  /// Sends a GET request.
+  /// Sends a GET request. Set [includeAuth] to `false` for public endpoints
+  /// that must not receive an `Authorization` header.
   Future<ApiResponse> get(
     String endpoint, {
     Map<String, dynamic>? query,
     Map<String, String>? headers,
+    bool includeAuth = true,
     Duration timeout = const Duration(seconds: 12),
   }) async {
     try {
       final uri = _resolveUri(endpoint, query);
-      final reqHeaders = await _buildHeaders(headers);
+      final reqHeaders = await _buildHeaders(headers, includeAuth: includeAuth);
 
       final response = await _client.get(uri, headers: reqHeaders).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException catch (e) {
-      return ApiResponse.error(0, 'Connection refused. Is Laravel running at ${ApiConfig.baseUrl}? (${e.message})');
+    } on SocketException {
+      return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
     } on TimeoutException {
       return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
     } catch (e) {
-      return ApiResponse.error(500, 'Network request failed: $e');
+      return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
 
-  /// Sends a POST request.
+  /// Sends a POST request. Set [includeAuth] to `false` for public endpoints
+  /// that must not receive an `Authorization` header.
   Future<ApiResponse> post(
     String endpoint, {
     dynamic body,
     Map<String, String>? headers,
+    bool includeAuth = true,
     Duration timeout = const Duration(seconds: 15),
   }) async {
     try {
       final uri = _resolveUri(endpoint);
-      final reqHeaders = await _buildHeaders(headers);
+      final reqHeaders = await _buildHeaders(headers, includeAuth: includeAuth);
       final payload = body != null ? jsonEncode(body) : null;
 
       final response = await _client.post(uri, headers: reqHeaders, body: payload).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException catch (e) {
-      return ApiResponse.error(0, 'Connection refused. Is Laravel running at ${ApiConfig.baseUrl}? (${e.message})');
+    } on SocketException {
+      return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
     } on TimeoutException {
       return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
     } catch (e) {
-      return ApiResponse.error(500, 'Network request failed: $e');
+      return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
 
@@ -266,10 +314,12 @@ class ApiService {
 
       final response = await _client.put(uri, headers: reqHeaders, body: payload).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException catch (e) {
-      return ApiResponse.error(0, 'Connection refused: ${e.message}');
+    } on SocketException {
+      return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
+    } on TimeoutException {
+      return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
     } catch (e) {
-      return ApiResponse.error(500, 'Network request failed: $e');
+      return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
 
@@ -285,10 +335,12 @@ class ApiService {
 
       final response = await _client.delete(uri, headers: reqHeaders).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException catch (e) {
-      return ApiResponse.error(0, 'Connection refused: ${e.message}');
+    } on SocketException {
+      return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
+    } on TimeoutException {
+      return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
     } catch (e) {
-      return ApiResponse.error(500, 'Network request failed: $e');
+      return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
 
@@ -297,7 +349,7 @@ class ApiService {
     final startTime = DateTime.now();
     try {
       final uri = _resolveUri(testEndpoint);
-      final reqHeaders = await _buildHeaders();
+      final reqHeaders = await _buildHeaders(null);
 
       final response = await _client.get(uri, headers: reqHeaders).timeout(const Duration(seconds: 5));
       final latency = DateTime.now().difference(startTime).inMilliseconds;
@@ -316,7 +368,7 @@ class ApiService {
         statusCode: 0,
         latencyMs: latency,
         targetUrl: _resolveUri(testEndpoint).toString(),
-        message: 'Failed to connect: $e',
+        message: 'Failed to connect. Please check your internet connection and try again.',
       );
     }
   }
@@ -332,8 +384,26 @@ class ApiService {
       try {
         final parsed = jsonDecode(response.body);
         decodedData = parsed;
-        if (parsed is Map && parsed.containsKey('message')) {
-          message = parsed['message']?.toString();
+        if (parsed is Map) {
+          if (parsed.containsKey('message') && parsed['message'] != null) {
+            message = parsed['message']?.toString();
+          }
+          if (!isSuccess && parsed['errors'] is Map) {
+            final errorsMap = parsed['errors'] as Map;
+            for (final entry in errorsMap.entries) {
+              final val = entry.value;
+              if (val is List && val.isNotEmpty && val.first != null) {
+                final firstErr = val.first.toString().trim();
+                if (firstErr.isNotEmpty) {
+                  message = firstErr;
+                  break;
+                }
+              } else if (val is String && val.trim().isNotEmpty) {
+                message = val.trim();
+                break;
+              }
+            }
+          }
         }
       } catch (_) {
         decodedData = response.body;
