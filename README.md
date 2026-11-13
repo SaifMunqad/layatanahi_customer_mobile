@@ -1,4 +1,4 @@
-# Layatanahi Mobile
+# Layatanahi
 
 **Layatanahi** is a full-featured e-commerce mobile application built with **Flutter** for browsing, discovering, and purchasing products from Afghan businesses and brands. The app connects to a **Laravel** backend API and provides a rich, localized shopping experience with advanced security, AI-powered search assistance, and offline-first capabilities.
 
@@ -73,6 +73,18 @@
 ---
 
 ## Architecture
+
+### Build-time API authentication
+
+API requests use the signed-in user's session token when available. Builds without a signed-in user omit the `Authorization` header by default. For local development or test builds that need a fixed token, create `test.env.json` from `test.env.json.example`, then put the token in its `API_AUTH_TOKEN` value. The local file is ignored by Git. Load it for each run or build with `--dart-define-from-file`:
+
+```sh
+cp test.env.json.example test.env.json
+flutter run --dart-define-from-file=test.env.json
+flutter build apk --dart-define-from-file=test.env.json
+```
+
+Do not use a production secret as a build-time token: values passed through `--dart-define` are embedded in the application and are not secret.
 
 The app follows a **service-oriented architecture** with clear separation of concerns:
 

@@ -1,5 +1,7 @@
 name: layatanahi_mobile
-description: "A new Flutter project."
+description: "Layatanahi is an e-commerce and business platform that helps Afghan businesses run their daily operations and connect with one another — in a single online system.
+
+Many small and medium businesses still rely on paper records or simple spreadsheets, which are slow, costly, and hard to maintain. Layatanahi replaces that with one connected place where businesses, suppliers, and customers can work together."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -47,6 +49,9 @@ dependencies:
   qr_flutter: ^4.1.0
   device_info_plus: ^13.3.0
   flutter_markdown: ^0.7.7+1
+  flutter_secure_storage: ^11.2.0
+  google_sign_in: ^6.2.2
+  flutter_facebook_auth: ^7.1.1
 
 dev_dependencies:
   flutter_test:
