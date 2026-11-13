@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/brand_card.dart';
+import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
+import 'package:layatanahi_mobile/models/catalog.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
@@ -87,6 +89,11 @@ class HydratedProductCard {
   final List<String> branches;
   final String? imageUrl;
   final String? url;
+  final int? variantId;
+  final String? encodedVariantId;
+  final int? stocksCount;
+  final int? totalQuantity;
+  final List<VariantAttribute> attributes;
 
   const HydratedProductCard({
     required this.id,
@@ -100,7 +107,41 @@ class HydratedProductCard {
     this.branches = const [],
     this.imageUrl,
     this.url,
+    this.variantId,
+    this.encodedVariantId,
+    this.stocksCount,
+    this.totalQuantity,
+    this.attributes = const [],
   });
+
+  /// Identifier accepted by [VariantDetailsPage].
+  ///
+  /// Prefers an explicit variant field from the API and falls back to the
+  /// variant segment of [url] (e.g. `/discover/products/variant/MTE`).
+  String? get variantIdentifier {
+    final encoded = encodedVariantId?.trim();
+    if (encoded != null && encoded.isNotEmpty) return encoded;
+
+    if (variantId != null && variantId! > 0) return variantId.toString();
+
+    return variantIdFromUrl(url);
+  }
+
+  /// Extracts the variant identifier from a relative or absolute URL.
+  static String? variantIdFromUrl(String? rawUrl) {
+    if (rawUrl == null || rawUrl.trim().isEmpty) return null;
+
+    final trimmed = rawUrl.trim();
+    final path = Uri.tryParse(trimmed)?.path ?? trimmed;
+    final segments = path.split('/').where((s) => s.isNotEmpty).toList();
+
+    for (var i = 0; i < segments.length - 1; i++) {
+      if (segments[i] == 'variant' || segments[i] == 'variants') {
+        return segments[i + 1];
+      }
+    }
+    return null;
+  }
 
   static String? cleanImageUrl(String? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -123,6 +164,22 @@ class HydratedProductCard {
     final rawPrice = json['price'] ?? json['unit_price'] ?? 0;
     final numPrice = rawPrice is num ? rawPrice : num.tryParse(rawPrice.toString()) ?? 0;
 
+    final rawVariantId =
+        json['variant_id'] ?? json['product_variant_id'] ?? json['raw_variant_id'];
+    final parsedVariantId = rawVariantId is num
+        ? rawVariantId.toInt()
+        : int.tryParse(rawVariantId?.toString() ?? '');
+
+    final rawStockCount = json['stocks_count'] ?? json['sellers_count'];
+    final parsedStockCount = rawStockCount is num
+        ? rawStockCount.toInt()
+        : int.tryParse(rawStockCount?.toString() ?? '');
+
+    final rawTotalQuantity = json['total_quantity'] ?? json['available_quantity'];
+    final parsedTotalQuantity = rawTotalQuantity is num
+        ? rawTotalQuantity.toInt()
+        : int.tryParse(rawTotalQuantity?.toString() ?? '');
+
     return HydratedProductCard(
       id: json['id'] is num
           ? (json['id'] as num).toInt()
@@ -139,6 +196,13 @@ class HydratedProductCard {
       branches: branchList,
       imageUrl: cleanImageUrl(json['image_url']?.toString() ?? json['image_path']?.toString() ?? json['image']?.toString()),
       url: json['url']?.toString(),
+      variantId: parsedVariantId,
+      encodedVariantId: json['encoded_variant_id']?.toString(),
+      stocksCount: parsedStockCount ?? (branchList.isNotEmpty ? branchList.length : null),
+      totalQuantity: parsedTotalQuantity,
+      attributes: VariantAttribute.parseList(
+        json['attributes'] ?? json['specifications'] ?? json['attributes_map'],
+      ),
     );
   }
 
@@ -268,6 +332,37 @@ class HydratedBranchCard {
       phone: json['phone']?.toString(),
       imageUrl: HydratedProductCard.cleanImageUrl(json['image_url']?.toString()),
       url: json['url']?.toString(),
+    );
+  }
+
+  BusinessBranch toBusinessBranch() {
+    return BusinessBranch(
+      id: id.toString(),
+      name: name,
+      address: address.isNotEmpty ? address : 'Central City, Afghanistan',
+      phone: phone ?? '',
+      workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
+      city: address.contains(',') ? address.split(',').last.trim() : 'Kabul',
+    );
+  }
+
+  BusinessItem toBusinessItem() {
+    final bName = businessName ?? (name.isNotEmpty ? name : 'Verified Business');
+    return BusinessItem(
+      id: 'biz_$id',
+      name: bName,
+      category: 'Official Merchant',
+      address: address.isNotEmpty ? address : 'Central City, Afghanistan',
+      city: address.contains(',') ? address.split(',').last.trim() : 'Kabul',
+      icon: Icons.storefront_rounded,
+      logoUrl: imageUrl,
+      coverUrl: imageUrl,
+      website: url ?? '',
+      phone: phone ?? '',
+      whatsapp: phone ?? '',
+      description: 'Official partner and branch on Layatanahi.',
+      isVerified: true,
+      branches: [toBusinessBranch()],
     );
   }
 }

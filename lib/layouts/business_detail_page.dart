@@ -35,6 +35,49 @@ class BusinessDetailPage extends StatefulWidget {
 
 class _BusinessDetailPageState extends State<BusinessDetailPage> {
   final GlobalKey _cartKey = GlobalKey();
+  late BusinessItem _business;
+
+  @override
+  void initState() {
+    super.initState();
+    _business = widget.business;
+    _loadBusinessDetails();
+  }
+
+  @override
+  void didUpdateWidget(covariant BusinessDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.business.id != widget.business.id ||
+        oldWidget.business.name != widget.business.name) {
+      _business = widget.business;
+      _loadBusinessDetails();
+    }
+  }
+
+  Future<void> _loadBusinessDetails() async {
+    final updated = await AppDataManager.instance.fetchBusinessDetail(_business);
+    if (!mounted) return;
+    setState(() {
+      _business = updated;
+    });
+  }
+
+  List<BusinessBranch> get _effectiveBranches {
+    if (_business.branches.isNotEmpty) {
+      return _business.branches;
+    }
+    return [
+      BusinessBranch(
+        id: _business.id.isNotEmpty ? 'fallback_${_business.id}' : 'fallback_main',
+        name: '${_business.name} - Main Branch',
+        address: '${_business.address}, ${_business.city}',
+        phone: _business.phone,
+        whatsapp: _business.whatsapp.isNotEmpty ? _business.whatsapp : null,
+        workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
+        city: _business.city,
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,9 +92,11 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
     // Filter products sold by this business (strictly live server products)
     final activeProducts = AppDataManager.instance.products.where((p) {
       final seller = p.sellerBusiness.toLowerCase().trim();
-      final bName = widget.business.name.toLowerCase().trim();
+      final bName = _business.name.toLowerCase().trim();
       return seller == bName || seller.contains(bName) || bName.contains(seller);
     }).toList();
+
+    final branches = _effectiveBranches;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -64,7 +109,7 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          widget.business.name,
+          _business.name,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         actions: [
@@ -108,7 +153,7 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                       radius: 32,
                       backgroundColor: widget.brandColor.withValues(alpha: 0.15),
                       child: Icon(
-                        widget.business.icon,
+                        _business.icon,
                         color: widget.brandColor,
                         size: 34,
                       ),
@@ -122,14 +167,14 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                             children: [
                               Flexible(
                                 child: Text(
-                                  widget.business.name,
+                                  _business.name,
                                   style: const TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
-                              if (widget.business.isVerified) ...[
+                              if (_business.isVerified) ...[
                                 const SizedBox(width: 6),
                                 Icon(
                                   Icons.check_circle_rounded,
@@ -150,7 +195,7 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              widget.business.category,
+                              _business.category,
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
@@ -171,7 +216,7 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
-                                  '${widget.business.address}, ${widget.business.city}',
+                                  '${_business.address}, ${_business.city}',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: isDark
@@ -189,7 +234,7 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  widget.business.description,
+                  _business.description,
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
@@ -217,13 +262,13 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                 child: _ContactActionCard(
                   icon: Icons.language_rounded,
                   label: l10n?.website ?? 'Website',
-                  value: widget.business.website,
+                  value: _business.website,
                   brandColor: widget.brandColor,
                   isDark: isDark,
                   onTap: () => ExternalLauncherService.openWebsite(
                     context,
-                    widget.business.website,
-                    title: widget.business.name,
+                    _business.website,
+                    title: _business.name,
                     brandColor: widget.brandColor,
                   ),
                 ),
@@ -233,12 +278,12 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                 child: _ContactActionCard(
                   icon: Icons.phone_outlined,
                   label: l10n?.phone ?? 'Phone',
-                  value: widget.business.phone,
+                  value: _business.phone,
                   brandColor: widget.brandColor,
                   isDark: isDark,
                   onTap: () => ExternalLauncherService.makePhoneCall(
                     context,
-                    widget.business.phone,
+                    _business.phone,
                   ),
                 ),
               ),
@@ -247,12 +292,12 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                 child: _ContactActionCard(
                   icon: Icons.chat_outlined,
                   label: l10n?.whatsapp ?? 'WhatsApp',
-                  value: widget.business.whatsapp,
+                  value: _business.whatsapp,
                   brandColor: const Color(0xFF25D366),
                   isDark: isDark,
                   onTap: () => ExternalLauncherService.openWhatsApp(
                     context,
-                    widget.business.whatsapp,
+                    _business.whatsapp,
                   ),
                 ),
               ),
@@ -270,137 +315,24 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           ),
           const SizedBox(height: 6),
-          ...widget.business.branches.map((branch) {
+          ...branches.map((branch) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 10.0),
-              child: AppCard(
-                color: cardBg,
-                borderColor: borderColor,
-                padding: const EdgeInsets.all(14),
+              child: BusinessBranchCard(
+                branch: branch,
+                business: _business,
+                brandColor: widget.brandColor,
                 onTap: () {
                   Navigator.of(context).push(
                     RtlSlideRoute(
                       page: BusinessBranchPage(
-                        business: widget.business,
+                        business: _business,
                         branch: branch,
                         brandColor: widget.brandColor,
                       ),
                     ),
                   );
                 },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 14,
-                          backgroundColor: widget.brandColor.withValues(alpha: 0.12),
-                          child: Icon(
-                            Icons.storefront_rounded,
-                            size: 16,
-                            color: widget.brandColor,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            branch.name,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: widget.brandColor.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                l10n?.viewBranch ?? 'View Branch',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: widget.brandColor,
-                                ),
-                              ),
-                              const SizedBox(width: 2),
-                              Icon(
-                                isRtl
-                                    ? Icons.chevron_left_rounded
-                                    : Icons.chevron_right_rounded,
-                                size: 14,
-                                color: widget.brandColor,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            branch.address,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.call_outlined,
-                          size: 13,
-                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                        ),
-                        const SizedBox(width: 4),
-                        InkWell(
-                          onTap: () => ExternalLauncherService.makePhoneCall(context, branch.phone),
-                          child: Text(
-                            branch.phone,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: widget.brandColor,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        Icon(
-                          Icons.schedule_outlined,
-                          size: 13,
-                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          branch.workingHours,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
               ),
             );
           }),

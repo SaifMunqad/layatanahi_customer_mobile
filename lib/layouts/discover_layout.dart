@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
+import 'package:layatanahi_mobile/components/brand_card.dart';
+import 'package:layatanahi_mobile/components/business_card.dart';
+import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/components/floating_cart_button.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/components/variant_search_card.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/brand_products_page.dart';
-import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
+import 'package:layatanahi_mobile/layouts/business_branch_page.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/variant_details_page.dart';
@@ -25,7 +27,6 @@ import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 /// - Full paginated variant search from `/api/v1/customer/discover/search?search={query}`
 /// - Distinct variant cards with aggregated AFN pricing and seller counts
 /// - Variant detail screen with every seller/branch offering the variant
-/// - Popular topics interactive filter
 /// - Responsive grid, dark/light adaptive styling and pagination
 class DiscoverLayout extends StatefulWidget {
   final Color brandColor;
@@ -44,7 +45,8 @@ class DiscoverLayout extends StatefulWidget {
 class _DiscoverLayoutState extends State<DiscoverLayout> {
   late final TextEditingController _searchController;
   late final FocusNode _internalFocusNode;
-  FocusNode get _effectiveFocusNode => widget.searchFocusNode ?? _internalFocusNode;
+  FocusNode get _effectiveFocusNode =>
+      widget.searchFocusNode ?? _internalFocusNode;
 
   Timer? _debounceTimer;
 
@@ -62,16 +64,6 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
   String _selectedSort = 'latest'; // 'latest', 'price_asc', 'price_desc'
   bool _onlyAvailable = false;
 
-  String _selectedCategory = 'Trending';
-  final List<String> _categories = const [
-    'Trending',
-    'Technology',
-    'Design',
-    'Business',
-    'Community',
-    'Lifestyle',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -85,25 +77,6 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
     _searchController.dispose();
     _internalFocusNode.dispose();
     super.dispose();
-  }
-
-  String _getCategoryName(String key, AppLocalizations? l10n) {
-    switch (key) {
-      case 'Trending':
-        return l10n?.topicTrending ?? 'Trending';
-      case 'Technology':
-        return l10n?.topicTechnology ?? 'Technology';
-      case 'Design':
-        return l10n?.topicDesign ?? 'Design';
-      case 'Business':
-        return l10n?.topicBusiness ?? 'Business';
-      case 'Community':
-        return l10n?.topicCommunity ?? 'Community';
-      case 'Lifestyle':
-        return l10n?.topicLifestyle ?? 'Lifestyle';
-      default:
-        return key;
-    }
   }
 
   void _onSearchChanged(String val) {
@@ -139,7 +112,10 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
     });
   }
 
-  Future<void> _performFullSearch(String query, {bool resetPagination = true}) async {
+  Future<void> _performFullSearch(
+    String query, {
+    bool resetPagination = true,
+  }) async {
     final clean = query.trim();
     if (clean.isEmpty) return;
 
@@ -177,7 +153,9 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
   }
 
   Future<void> _loadMoreResults() async {
-    if (_searchResults == null || !_searchResults!.hasMore || _isLoadingMore) return;
+    if (_searchResults == null || !_searchResults!.hasMore || _isLoadingMore) {
+      return;
+    }
 
     setState(() => _isLoadingMore = true);
 
@@ -267,7 +245,11 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               ),
               Expanded(
                 child: ListView(
-                  padding: AppResponsive.padding(context, vertical: 8.0, defaultHorizontal: 20.0),
+                  padding: AppResponsive.padding(
+                    context,
+                    vertical: 8.0,
+                    defaultHorizontal: 20.0,
+                  ),
                   children: [
                     // Search Bar
                     _buildSearchBar(context, l10n, isDark),
@@ -279,7 +261,7 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
                     else if (_hasSearched)
                       _buildSearchResultsView(context, isDark, isRtl)
                     else
-                      _buildDefaultDiscoverFeed(context, l10n, isDark, isRtl),
+                      _buildDefaultDiscoverFeed(context, l10n, isDark),
 
                     const SizedBox(height: 100),
                   ],
@@ -292,11 +274,17 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
     );
   }
 
-  Widget _buildSearchBar(BuildContext context, AppLocalizations? l10n, bool isDark) {
+  Widget _buildSearchBar(
+    BuildContext context,
+    AppLocalizations? l10n,
+    bool isDark,
+  ) {
     return SearchBar(
       controller: _searchController,
       focusNode: _effectiveFocusNode,
-      hintText: l10n?.searchDiscoverHint ?? 'Search products, businesses or brands...',
+      hintText:
+          l10n?.searchDiscoverHint ??
+          'Search products, businesses or brands...',
       leading: Icon(Icons.search, color: widget.brandColor),
       trailing: [
         if (_isLoadingSuggestions || _isLoadingResults)
@@ -331,6 +319,28 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
     final cardBg = isDark ? const Color(0xFF1B232D) : Colors.white;
     final borderColor = isDark ? const Color(0xFF2C394A) : Colors.grey.shade200;
 
+    // Resolve matching verified business branches for live suggestions
+    final matchingBranches =
+        <({BusinessItem business, BusinessBranch branch})>[];
+    final q = _activeQuery.toLowerCase().trim();
+    if (q.isNotEmpty) {
+      for (final b in AppDataManager.instance.businesses) {
+        final bNameMatches =
+            b.name.toLowerCase().contains(q) ||
+            b.category.toLowerCase().contains(q);
+        for (final br in b.branches) {
+          if (bNameMatches ||
+              br.name.toLowerCase().contains(q) ||
+              br.address.toLowerCase().contains(q) ||
+              (br.city != null && br.city!.toLowerCase().contains(q))) {
+            matchingBranches.add((business: b, branch: br));
+            if (matchingBranches.length >= 3) break;
+          }
+        }
+        if (matchingBranches.length >= 3) break;
+      }
+    }
+
     return Material(
       color: cardBg,
       borderRadius: BorderRadius.circular(16),
@@ -345,176 +355,245 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          // "Search for query" action row
-          ListTile(
-            dense: true,
-            leading: Icon(Icons.search_rounded, color: widget.brandColor, size: 22),
-            title: Text(
-              'Search for "$_activeQuery"',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
+            // "Search for query" action row
+            ListTile(
+              dense: true,
+              leading: Icon(
+                Icons.search_rounded,
                 color: widget.brandColor,
-                fontSize: 14,
+                size: 22,
               ),
-            ),
-            trailing: Icon(
-              isRtl ? Icons.north_west_rounded : Icons.north_east_rounded,
-              size: 18,
-              color: Colors.grey,
-            ),
-            onTap: () => _performFullSearch(_activeQuery),
-          ),
-          const Divider(height: 1),
-
-          // Matching Products
-          if (_suggestionsResult != null && _suggestionsResult!.products.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-              child: Text(
-                'PRODUCTS',
+              title: Text(
+                'Search for "$_activeQuery"',
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                  color: Colors.grey.shade600,
+                  fontWeight: FontWeight.w600,
+                  color: widget.brandColor,
+                  fontSize: 14,
                 ),
               ),
+              trailing: Icon(
+                isRtl ? Icons.north_west_rounded : Icons.north_east_rounded,
+                size: 18,
+                color: Colors.grey,
+              ),
+              onTap: () => _performFullSearch(_activeQuery),
             ),
-            ..._suggestionsResult!.products.take(4).map((p) {
-              return ListTile(
-                dense: true,
-                leading: ProductImageThumbnail(
-                  imageUrl: p.imageUrl,
-                  width: 40,
-                  height: 40,
-                  borderRadius: 8,
+            const Divider(height: 1),
+
+            // Matching Products
+            if (_suggestionsResult != null &&
+                _suggestionsResult!.products.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                child: Text(
+                  'PRODUCTS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: Colors.grey.shade600,
+                  ),
                 ),
-                title: Text(
-                  p.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              ..._suggestionsResult!.products.take(4).map((p) {
+                return ListTile(
+                  dense: true,
+                  leading: ProductImageThumbnail(
+                    imageUrl: p.imageUrl,
+                    width: 40,
+                    height: 40,
+                    borderRadius: 8,
+                  ),
+                  title: Text(
+                    p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: p.brand.isNotEmpty
+                      ? Text(
+                          p.brand,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: widget.brandColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        )
+                      : null,
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: Colors.grey,
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ProductDetailPage(
+                          product: p,
+                          brandColor: widget.brandColor,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              }),
+            ],
+
+            // Matching Categories (Single-line cards: logo, name, and values in one line)
+            if (_suggestionsResult != null &&
+                _suggestionsResult!.categories.isNotEmpty) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                child: Text(
+                  'CATEGORIES',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: Colors.grey.shade600,
+                  ),
                 ),
-                subtitle: Text(
-                  '${p.brand.isNotEmpty ? "${p.brand} • " : ""}${p.price}',
-                  style: TextStyle(fontSize: 12, color: widget.brandColor, fontWeight: FontWeight.w500),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
                 ),
-                trailing: const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ProductDetailPage(
-                        product: p,
+                child: Column(
+                  children: _suggestionsResult!.categories.take(4).map((cat) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6.0),
+                      child: CategorySearchTile(
+                        category: cat,
                         brandColor: widget.brandColor,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CategoryProductsPage(
+                                category: cat,
+                                brandColor: widget.brandColor,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  );
-                },
-              );
-            }),
-          ],
-
-          // Matching Brands
-          if (_suggestionsResult != null && _suggestionsResult!.brands.isNotEmpty) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-              child: Text(
-                'BRANDS',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                  color: Colors.grey.shade600,
+                    );
+                  }).toList(),
                 ),
               ),
-            ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                children: _suggestionsResult!.brands.map((brand) {
-                  return Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8.0),
-                    child: ActionChip(
-                      avatar: CircleAvatar(
-                        radius: 10,
-                        backgroundColor: widget.brandColor.withValues(alpha: 0.2),
-                        child: Icon(Icons.verified_rounded, size: 12, color: widget.brandColor),
-                      ),
-                      label: Text(brand.name, style: const TextStyle(fontSize: 12)),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => BrandProductsPage(
-                              brand: brand,
-                              brandColor: widget.brandColor,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
+            ],
 
-          // Matching Categories
-          if (_suggestionsResult != null && _suggestionsResult!.categories.isNotEmpty) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-              child: Text(
-                'CATEGORIES',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                  color: Colors.grey.shade600,
+            // Matching Business Branches (Single-line cards: logo, name, and values in one line)
+            if (matchingBranches.isNotEmpty) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                child: Text(
+                  'BUSINESS BRANCHES',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: Colors.grey.shade600,
+                  ),
                 ),
               ),
-            ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                children: _suggestionsResult!.categories.map((cat) {
-                  return Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8.0),
-                    child: ActionChip(
-                      avatar: CircleAvatar(
-                        radius: 10,
-                        backgroundColor: widget.brandColor.withValues(alpha: 0.2),
-                        child: Icon(Icons.category_rounded, size: 12, color: widget.brandColor),
-                      ),
-                      label: Text(cat.title, style: const TextStyle(fontSize: 12)),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => CategoryProductsPage(
-                              category: cat,
-                              brandColor: widget.brandColor,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: Column(
+                  children: matchingBranches.map((item) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6.0),
+                      child: BusinessBranchSearchTile(
+                        branch: item.branch,
+                        businessName: item.business.name,
+                        brandColor: widget.brandColor,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => BusinessBranchPage(
+                                business: item.business,
+                                branch: item.branch,
+                                brandColor: widget.brandColor,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                }).toList(),
+                          );
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
-            ),
+            ],
+
+            // Matching Brands (Single-line cards: logo, name, and values in one line)
+            if (_suggestionsResult != null &&
+                _suggestionsResult!.brands.isNotEmpty) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                child: Text(
+                  'BRANDS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: Column(
+                  children: _suggestionsResult!.brands.take(4).map((brand) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6.0),
+                      child: BrandSearchTile(
+                        brand: brand,
+                        brandColor: widget.brandColor,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => BrandProductsPage(
+                                brand: brand,
+                                brandColor: widget.brandColor,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-  Widget _buildSearchResultsView(BuildContext context, bool isDark, bool isRtl) {
+  Widget _buildSearchResultsView(
+    BuildContext context,
+    bool isDark,
+    bool isRtl,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -535,15 +614,26 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
                 },
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'latest', child: Text('Latest')),
-                  const PopupMenuItem(value: 'price_asc', child: Text('Price: Low to High')),
-                  const PopupMenuItem(value: 'price_desc', child: Text('Price: High to Low')),
+                  const PopupMenuItem(
+                    value: 'price_asc',
+                    child: Text('Price: Low to High'),
+                  ),
+                  const PopupMenuItem(
+                    value: 'price_desc',
+                    child: Text('Price: High to Low'),
+                  ),
                 ],
                 child: Chip(
                   avatar: const Icon(Icons.sort_rounded, size: 16),
-                  label: Text(_getSortLabel(_selectedSort), style: const TextStyle(fontSize: 12)),
+                  label: Text(
+                    _getSortLabel(_selectedSort),
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   backgroundColor: _selectedSort != 'latest'
                       ? widget.brandColor.withValues(alpha: 0.18)
-                      : (isDark ? const Color(0xFF1E2630) : Colors.grey.shade200),
+                      : (isDark
+                            ? const Color(0xFF1E2630)
+                            : Colors.grey.shade200),
                 ),
               ),
               const SizedBox(width: 8),
@@ -552,8 +642,14 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               FilterChip(
                 selected: _onlyAvailable,
                 showCheckmark: true,
-                avatar: const Icon(Icons.check_circle_outline_rounded, size: 16),
-                label: const Text('In Stock Only', style: TextStyle(fontSize: 12)),
+                avatar: const Icon(
+                  Icons.check_circle_outline_rounded,
+                  size: 16,
+                ),
+                label: const Text(
+                  'In Stock Only',
+                  style: TextStyle(fontSize: 12),
+                ),
                 selectedColor: widget.brandColor.withValues(alpha: 0.18),
                 onSelected: (val) {
                   setState(() => _onlyAvailable = val);
@@ -565,7 +661,10 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               // Clear Search Chip
               ActionChip(
                 avatar: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('Clear Search', style: TextStyle(fontSize: 12)),
+                label: const Text(
+                  'Clear Search',
+                  style: TextStyle(fontSize: 12),
+                ),
                 onPressed: _clearSearch,
               ),
             ],
@@ -582,7 +681,10 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               children: [
                 Text(
                   'Results for "$_activeQuery"',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
                 ),
                 Text(
                   '${_searchResults!.total} ${_searchResults!.total == 1 ? "item" : "items"}',
@@ -600,14 +702,15 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               final isLandscape = AppResponsive.isLandscape(context);
               final isTablet = AppResponsive.isTablet(context);
               final int crossAxisCount = switch ((isTablet, isLandscape)) {
-                (true, true)   => 4,
-                (true, false)  => 3,
-                (false, true)  => 3,
+                (true, true) => 4,
+                (true, false) => 3,
+                (false, true) => 3,
                 (false, false) => 2,
               };
               const spacing = 8.0;
               final totalSpacing = spacing * (crossAxisCount - 1);
-              final itemWidth = (constraints.maxWidth - totalSpacing) / crossAxisCount;
+              final itemWidth =
+                  (constraints.maxWidth - totalSpacing) / crossAxisCount;
               final itemHeight = itemWidth + 196.0;
               final childAspectRatio = itemWidth / itemHeight;
 
@@ -621,7 +724,8 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
                   childAspectRatio: childAspectRatio,
                 ),
                 itemCount: 4,
-                itemBuilder: (_, _) => const ShimmerLoading(child: ProductCardSkeleton()),
+                itemBuilder: (_, _) =>
+                    const ShimmerLoading(child: ProductCardSkeleton()),
               );
             },
           ),
@@ -632,12 +736,19 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               padding: const EdgeInsets.symmetric(vertical: 40.0),
               child: Column(
                 children: [
-                  Icon(Icons.wifi_off_rounded, size: 54, color: Colors.orange.shade400),
+                  Icon(
+                    Icons.wifi_off_rounded,
+                    size: 54,
+                    color: Colors.orange.shade400,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     _errorMessage!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
@@ -660,11 +771,18 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               padding: const EdgeInsets.symmetric(vertical: 48.0),
               child: Column(
                 children: [
-                  Icon(Icons.search_off_rounded, size: 56, color: Colors.grey.shade400),
+                  Icon(
+                    Icons.search_off_rounded,
+                    size: 56,
+                    color: Colors.grey.shade400,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'No products found for "$_activeQuery"',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -680,22 +798,24 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
               ),
             ),
           ),
-        ] else if (_searchResults != null && _searchResults!.items.isNotEmpty) ...[
+        ] else if (_searchResults != null &&
+            _searchResults!.items.isNotEmpty) ...[
           // Responsive variant grid — one card per distinct product variant
           LayoutBuilder(
             builder: (context, constraints) {
               final isLandscape = AppResponsive.isLandscape(context);
               final isTablet = AppResponsive.isTablet(context);
               final int crossAxisCount = switch ((isTablet, isLandscape)) {
-                (true, true)   => 4,
-                (true, false)  => 3,
-                (false, true)  => 3,
+                (true, true) => 4,
+                (true, false) => 3,
+                (false, true) => 3,
                 (false, false) => 2,
               };
 
               const spacing = 8.0;
               final totalSpacing = spacing * (crossAxisCount - 1);
-              final itemWidth = (constraints.maxWidth - totalSpacing) / crossAxisCount;
+              final itemWidth =
+                  (constraints.maxWidth - totalSpacing) / crossAxisCount;
               final itemHeight = itemWidth + 196.0;
               final childAspectRatio = itemWidth / itemHeight;
 
@@ -751,138 +871,85 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
     BuildContext context,
     AppLocalizations? l10n,
     bool isDark,
-    bool isRtl,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Category Chips Header
+        // Featured Categories Carousel (matching main CategoryCard)
         SectionHeader(
-          title: l10n?.popularTopics ?? 'Popular Topics',
+          title: l10n?.tabCategories ?? 'Categories',
           padding: const EdgeInsets.only(bottom: 12),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: _categories.map((category) {
-              final isSelected = _selectedCategory == category;
-              return Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8.0),
-                child: ChoiceChip(
-                  label: Text(_getCategoryName(category, l10n)),
-                  selected: isSelected,
-                  showCheckmark: false,
-                  shape: const StadiumBorder(),
-                  selectedColor: widget.brandColor.withValues(alpha: 0.18),
-                  labelStyle: TextStyle(
-                    color: isSelected
-                        ? widget.brandColor
-                        : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    fontSize: 13,
-                  ),
-                  side: BorderSide(
-                    color: isSelected
-                        ? widget.brandColor
-                        : (isDark ? const Color(0xFF2C394A) : Colors.grey.shade300),
-                  ),
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(() => _selectedCategory = category);
-                      _searchController.text = category;
-                      _performFullSearch(category);
-                    }
+        SizedBox(
+          height: 160,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount:
+                (AppDataManager.instance.categories.isNotEmpty
+                        ? AppDataManager.instance.categories
+                        : CategoryItem.sampleCategories)
+                    .length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final cat = (AppDataManager.instance.categories.isNotEmpty
+                  ? AppDataManager.instance.categories
+                  : CategoryItem.sampleCategories)[index];
+              return SizedBox(
+                width: 120, // 3:4 portrait shape
+                child: CategoryCard(
+                  category: cat,
+                  brandColor: widget.brandColor,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CategoryProductsPage(
+                          category: cat,
+                          brandColor: widget.brandColor,
+                        ),
+                      ),
+                    );
                   },
                 ),
               );
-            }).toList(),
+            },
           ),
         ),
         const SizedBox(height: 28),
 
-        // Discover Featured Cards
-        AppEntityTile(
-          badge: l10n?.tagFeatured ?? 'FEATURED',
-          title: l10n?.topRatedTechDeals ?? 'Top Rated Tech Deals',
-          subtitle: l10n?.topRatedTechDealsSubtitle ??
-              'Exclusive discounts on verified hardware & gadgets',
-          leading: CircleAvatar(
-            radius: 24,
-            backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-            child: Icon(Icons.bolt_rounded, color: widget.brandColor, size: 26),
+        // Verified Branches Section (matching main BusinessBranchCard)
+        if (AppDataManager.instance.businesses.isNotEmpty) ...[
+          SectionHeader(
+            title: l10n?.branchLocations ?? 'Verified Store Branches',
+            padding: const EdgeInsets.only(bottom: 12),
           ),
-          brandColor: widget.brandColor,
-          trailing: Icon(
-            isRtl ? Icons.chevron_left : Icons.chevron_right,
-            color: Colors.grey,
-          ),
-          onTap: () {
-            _searchController.text = 'Tech';
-            _performFullSearch('Tech');
-          },
-        ),
-        const SizedBox(height: 14),
-        AppEntityTile(
-          badge: l10n?.tagTopStores ?? 'TOP STORES',
-          title: l10n?.verifiedLocalBusinesses ?? 'Verified Local Businesses',
-          subtitle: l10n?.verifiedLocalBusinessesSubtitle ??
-              'Discover top merchants and trusted suppliers in Kabul',
-          leading: CircleAvatar(
-            radius: 24,
-            backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-            child: Icon(Icons.storefront_rounded, color: widget.brandColor, size: 26),
-          ),
-          brandColor: widget.brandColor,
-          trailing: Icon(
-            isRtl ? Icons.chevron_left : Icons.chevron_right,
-            color: Colors.grey,
-          ),
-          onTap: () {
-            final businesses = AppDataManager.instance.businesses;
-            if (businesses.isNotEmpty) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BusinessDetailPage(
-                    business: businesses.first,
+          ...AppDataManager.instance.businesses
+              .expand((b) => b.branches.map((br) => (business: b, branch: br)))
+              .take(3)
+              .map((item) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10.0),
+                  child: BusinessBranchCard(
+                    branch: item.branch,
+                    business: item.business,
                     brandColor: widget.brandColor,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BusinessBranchPage(
+                            business: item.business,
+                            branch: item.branch,
+                            brandColor: widget.brandColor,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                ),
-              );
-            }
-          },
-        ),
-        const SizedBox(height: 14),
-        AppEntityTile(
-          badge: l10n?.tagAuthentic ?? 'AUTHENTIC',
-          title: l10n?.trendingBrandCollections ?? 'Trending Brand Collections',
-          subtitle: l10n?.trendingBrandCollectionsSubtitle ??
-              'Official stores and certified authentic brand outlets',
-          leading: CircleAvatar(
-            radius: 24,
-            backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-            child: Icon(Icons.verified_rounded, color: widget.brandColor, size: 26),
-          ),
-          brandColor: widget.brandColor,
-          trailing: Icon(
-            isRtl ? Icons.chevron_left : Icons.chevron_right,
-            color: Colors.grey,
-          ),
-          onTap: () {
-            final brands = AppDataManager.instance.brands;
-            if (brands.isNotEmpty) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BrandProductsPage(
-                    brand: brands.first,
-                    brandColor: widget.brandColor,
-                  ),
-                ),
-              );
-            }
-          },
-        ),
+                );
+              }),
+          const SizedBox(height: 20),
+        ],
       ],
     );
   }

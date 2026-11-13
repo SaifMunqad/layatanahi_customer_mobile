@@ -4,6 +4,8 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:layatanahi_mobile/components/business_card.dart';
+import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/layouts/ai_layout.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
@@ -366,6 +368,75 @@ Visit our official website: [Official Store](https://layatanahi.af)
       expect(find.text('85,000 AFN'), findsOneWidget);
       expect(find.text('Comparison Overview'), findsOneWidget);
       expect(find.textContaining('Official Store'), findsOneWidget);
+    });
+
+    testWidgets('Renders hydrated CategoryCard and BusinessBranchCard in AI chat', (tester) async {
+      final mockClient = MockClient((request) async {
+        final responseBody = {
+          'success': true,
+          'message': 'Here are the recommended categories and nearby store branches:',
+          'suggestions': [],
+          'entities': [],
+          'entity_ids': {
+            'products': [],
+            'brands': [],
+            'categories': [1],
+            'branches': [1],
+          },
+          'product_results': [],
+          'category_results': [
+            {
+              'id': 1,
+              'name': 'Smartphones',
+              'image_url': 'https://images.unsplash.com/smartphones.jpg',
+            }
+          ],
+          'branch_results': [
+            {
+              'id': 1,
+              'name': 'Shar-e-Naw Tech Branch',
+              'business_name': 'Kabul Tech Hub',
+              'address': 'Street 4, Shar-e-Naw, Kabul',
+              'phone': '+93 700 123 456',
+            }
+          ],
+          'session_uuid': 'session-cards-123',
+        };
+
+        return http.Response(jsonEncode(responseBody), 200, headers: {
+          'content-type': 'application/json',
+        });
+      });
+
+      ApiService.instance.setClientForTesting(mockClient);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: AiLayout(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final textFieldFinder = find.byType(TextField);
+      await tester.enterText(textFieldFinder, 'Where can I buy phones?');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+
+      // Verify category card is rendered with CategoryCard component
+      expect(find.text('CATEGORIES'), findsOneWidget);
+      expect(find.byType(CategoryCard), findsOneWidget);
+      expect(find.text('Smartphones'), findsOneWidget);
+
+      // Verify branch card is rendered with BusinessBranchCard component
+      expect(find.text('BUSINESS BRANCHES'), findsOneWidget);
+      expect(find.byType(BusinessBranchCard), findsOneWidget);
+      expect(find.text('Shar-e-Naw Tech Branch'), findsOneWidget);
+      expect(find.text('Kabul Tech Hub'), findsOneWidget);
+      expect(find.text('Street 4, Shar-e-Naw, Kabul'), findsOneWidget);
+      expect(find.text('+93 700 123 456'), findsOneWidget);
     });
   });
 }

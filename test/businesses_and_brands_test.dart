@@ -181,6 +181,86 @@ void main() {
       expect(find.text(firstBranch.name), findsOneWidget);
       expect(find.text(firstBranch.address), findsWidgets);
     });
+
+    test('BusinessItem.fromServerJson parses branches from multiple server formats and falls back to main branch', () {
+      // 1. Standard branches list and nested city object
+      final fromBranches = BusinessItem.fromServerJson({
+        'id': 12,
+        'name': 'Aria Electronics',
+        'address': 'Shar-e-Naw',
+        'city': {'name': 'Kabul'},
+        'phone': '+93700111222',
+        'business_branches': [
+          {
+            'id': 101,
+            'branch_name': 'Aria Shar-e-Naw Flagship',
+            'street_address': 'Street 3, Shar-e-Naw',
+            'phone_number': '+93700111223',
+            'city': {'name': 'Kabul'},
+            'working_hours': '8:00 AM - 8:00 PM',
+          },
+          {
+            'id': 102,
+            'title': 'Aria Herat Branch',
+            'location': 'Jadeh Behzad, Herat',
+            'city': 'Herat',
+          },
+        ],
+      });
+
+      expect(fromBranches.branches.length, equals(2));
+      expect(fromBranches.branches[0].name, equals('Aria Shar-e-Naw Flagship'));
+      expect(fromBranches.branches[0].address, equals('Street 3, Shar-e-Naw'));
+      expect(fromBranches.branches[0].phone, equals('+93700111223'));
+      expect(fromBranches.branches[1].name, equals('Aria Herat Branch'));
+      expect(fromBranches.branches[1].address, equals('Jadeh Behzad, Herat'));
+      // Fallback to parent business phone when branch phone is omitted
+      expect(fromBranches.branches[1].phone, equals('+93700111222'));
+
+      // 2. When `/v1/customer/businesses` omits `branches`, synthesizes main branch
+      final withoutBranches = BusinessItem.fromServerJson({
+        'id': 15,
+        'name': 'Pamir Traders',
+        'address': 'Mandawi Market',
+        'city': 'Kabul',
+        'phone': '+93799000111',
+      });
+
+      expect(withoutBranches.branches, isNotEmpty);
+      expect(withoutBranches.branches.first.name, equals('Pamir Traders - Main Branch'));
+      expect(withoutBranches.branches.first.address, contains('Mandawi Market'));
+      expect(withoutBranches.branches.first.phone, equals('+93799000111'));
+    });
+
+    testWidgets('BusinessDetailPage always shows at least main branch even when initial branches list is empty', (tester) async {
+      const emptyBranchesBusiness = BusinessItem(
+        id: '',
+        name: 'Kandahar Royal Mart',
+        category: 'Supermarket',
+        address: 'Aino Mina Main Road',
+        city: 'Kandahar',
+        icon: Icons.storefront_rounded,
+        website: 'www.kandaharmart.af',
+        phone: '+93 700 888 999',
+        whatsapp: '+93 700 888 999',
+        description: 'Fresh groceries and household essentials.',
+        branches: [],
+      );
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          const BusinessDetailPage(
+            business: emptyBranchesBusiness,
+            brandColor: Colors.teal,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Branches & Locations'), findsOneWidget);
+      expect(find.byType(BusinessBranchCard), findsOneWidget);
+      expect(find.text('Kandahar Royal Mart - Main Branch'), findsOneWidget);
+    });
   });
 
   group('BrandCard & BrandProductsPage Tests', () {

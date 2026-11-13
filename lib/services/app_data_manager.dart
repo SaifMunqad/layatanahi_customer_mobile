@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/brand_card.dart';
 import 'package:layatanahi_mobile/components/business_card.dart';
@@ -45,10 +46,16 @@ class AppDataManager extends ChangeNotifier {
     List<BrandItem>? brands,
     List<BusinessItem>? businesses,
   }) {
-    if (products != null) _products = products;
-    if (categories != null) _categories = categories;
-    if (brands != null) _brands = brands;
-    if (businesses != null) _businesses = businesses;
+    if (products != null) _products = List<Product>.from(products);
+    if (categories != null) _categories = List<CategoryItem>.from(categories);
+    if (brands != null) _brands = List<BrandItem>.from(brands);
+    if (businesses != null) _businesses = List<BusinessItem>.from(businesses);
+    notifyListeners();
+  }
+
+  /// Clears user-specific session data (such as orders) upon sign-out.
+  void clearUserSessionData() {
+    _orders = [];
     notifyListeners();
   }
 
@@ -111,22 +118,65 @@ class AppDataManager extends ChangeNotifier {
 
       final cachedBusinesses = await AppDatabase.instance.getCachedBusinesses();
       if (cachedBusinesses.isNotEmpty) {
-        _businesses = cachedBusinesses.map((b) => BusinessItem(
-              id: b['id']?.toString() ?? '',
-              name: b['name']?.toString() ?? '',
-              category: b['category']?.toString() ?? 'Official Merchant',
-              address: b['address']?.toString() ?? '',
-              city: 'Kabul',
-              icon: Icons.storefront_rounded,
-              logoUrl: b['avatar_url']?.toString(),
-              coverUrl: b['cover_url']?.toString(),
-              website: b['website']?.toString() ?? '',
-              phone: b['phone']?.toString() ?? '',
-              whatsapp: b['whatsapp']?.toString() ?? '',
-              description: b['description']?.toString() ?? '',
-              isVerified: b['verified'] == 1,
-              branches: const [],
-            )).toList();
+        _businesses = cachedBusinesses.map((b) {
+          final id = b['id']?.toString() ?? '';
+          final name = b['name']?.toString() ?? 'Business';
+          final address = b['address']?.toString() ?? 'Central City, Afghanistan';
+          final phone = b['phone']?.toString() ?? '';
+          final whatsapp = b['whatsapp']?.toString() ?? phone;
+
+          List<BusinessBranch> parsedBranches = [];
+          final rawBranchesJson = b['branches_json']?.toString() ?? '';
+          if (rawBranchesJson.isNotEmpty) {
+            try {
+              final decoded = jsonDecode(rawBranchesJson);
+              final rawMaps = BusinessItem.extractBranchMaps(decoded);
+              parsedBranches = rawMaps
+                  .map(
+                    (br) => BusinessBranch.fromMap(
+                      br,
+                      fallbackBusinessName: name,
+                      fallbackAddress: address,
+                      fallbackPhone: phone,
+                      fallbackWhatsapp: whatsapp,
+                      fallbackCity: 'Kabul',
+                    ),
+                  )
+                  .toList();
+            } catch (_) {}
+          }
+
+          if (parsedBranches.isEmpty) {
+            parsedBranches = [
+              BusinessBranch(
+                id: id.isNotEmpty ? 'fallback_$id' : 'fallback_main',
+                name: '$name - Main Branch',
+                address: '$address, Kabul',
+                phone: phone,
+                whatsapp: whatsapp.isNotEmpty ? whatsapp : null,
+                workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
+                city: 'Kabul',
+              ),
+            ];
+          }
+
+          return BusinessItem(
+            id: id,
+            name: name,
+            category: b['category']?.toString() ?? 'Official Merchant',
+            address: address,
+            city: 'Kabul',
+            icon: Icons.storefront_rounded,
+            logoUrl: b['avatar_url']?.toString(),
+            coverUrl: b['cover_url']?.toString(),
+            website: b['website']?.toString() ?? '',
+            phone: phone,
+            whatsapp: whatsapp,
+            description: b['description']?.toString() ?? '',
+            isVerified: b['verified'] == 1,
+            branches: parsedBranches,
+          );
+        }).toList();
       }
 
       final cachedOrders = await AppDatabase.instance.getCachedOrders();
@@ -263,22 +313,7 @@ class AppDataManager extends ChangeNotifier {
                 .toList();
             if (bizList.isNotEmpty) {
               _businesses = bizList;
-              await AppDatabase.instance.cacheBusinesses(bizList
-                  .map((b) => {
-                        'id': b.id,
-                        'name': b.name,
-                        'category': b.category,
-                        'rating': 5.0,
-                        'isVerified': b.isVerified,
-                        'avatarUrl': b.logoUrl,
-                        'coverUrl': b.coverUrl,
-                        'description': b.description,
-                        'address': b.address,
-                        'phone': b.phone,
-                        'whatsapp': b.whatsapp,
-                        'website': b.website,
-                      })
-                  .toList());
+              await _persistBusinessesToCache(_businesses);
             }
           }
         }
@@ -286,100 +321,145 @@ class AppDataManager extends ChangeNotifier {
         debugPrint('Fetch businesses failed: $e');
       }
 
-      // 5. Fetch User Profile (/v1/auth/me)
-      try {
-        final userRes = await ApiService.instance.get('/v1/auth/me');
-        if (userRes.isSuccess && userRes.data is Map) {
-          hasAnySuccess = true;
-          final data = userRes.data['data'] as Map<String, dynamic>? ?? {};
-          final userMap = data['user'] as Map<String, dynamic>? ?? {};
-          if (userMap.isNotEmpty) {
-            final fName = userMap['first_name']?.toString() ?? '';
-            final lName = userMap['last_name']?.toString() ?? '';
-            final email = userMap['email']?.toString() ?? '';
-            final phone = userMap['phone']?.toString() ?? '';
-            AppController.instance.updateUserProfile(
-              AppController.instance.userProfile.copyWith(
-                firstName: fName.isNotEmpty ? fName : null,
-                lastName: lName.isNotEmpty ? lName : null,
-                email: email.isNotEmpty ? email : null,
-                phone: phone.isNotEmpty ? phone : null,
-              ),
-            );
+      // 5-7: Authenticated user-specific endpoints (only when signed in)
+      if (AppController.instance.isLoggedIn) {
+        // 5. Fetch User Profile (/v1/auth/me)
+        try {
+          final userRes = await ApiService.instance.get('/v1/auth/me');
+          if (userRes.isSuccess &&
+              userRes.data is Map &&
+              AppController.instance.isLoggedIn) {
+            hasAnySuccess = true;
+            final data = userRes.data['data'] is Map
+                ? Map<String, dynamic>.from(userRes.data['data'] as Map)
+                : Map<String, dynamic>.from(userRes.data as Map);
+            final userMap = data['user'] is Map
+                ? Map<String, dynamic>.from(data['user'] as Map)
+                : <String, dynamic>{};
+            final customerMap = data['customer'] is Map
+                ? Map<String, dynamic>.from(data['customer'] as Map)
+                : <String, dynamic>{};
+            if (userMap.isNotEmpty || customerMap.isNotEmpty) {
+              final fName = (customerMap['first_name'] ??
+                      userMap['first_name'] ??
+                      '')
+                  .toString()
+                  .trim();
+              final lName = (customerMap['last_name'] ??
+                      userMap['last_name'] ??
+                      '')
+                  .toString()
+                  .trim();
+              final uName = (customerMap['username'] ??
+                      userMap['username'] ??
+                      '')
+                  .toString()
+                  .trim();
+              final email = (customerMap['email'] ?? userMap['email'] ?? '')
+                  .toString()
+                  .trim();
+              final phone = (customerMap['phone'] ?? userMap['phone'] ?? '')
+                  .toString()
+                  .trim();
+              AppController.instance.updateUserProfile(
+                AppController.instance.userProfile.copyWith(
+                  firstName: fName.isNotEmpty ? fName : null,
+                  lastName: lName.isNotEmpty ? lName : null,
+                  username: uName.isNotEmpty ? uName : null,
+                  email: email.isNotEmpty ? email : null,
+                  phone: phone.isNotEmpty ? phone : null,
+                ),
+              );
+            }
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
 
-      // 6. Fetch Shipment Addresses (/v1/customer/shipment-info)
-      try {
-        final shipRes = await ApiService.instance.get('/v1/customer/shipment-info');
-        if (shipRes.isSuccess && shipRes.data is Map) {
-          hasAnySuccess = true;
-          final rawList = shipRes.data['data'];
-          if (rawList is List && rawList.isNotEmpty) {
-            for (final item in rawList) {
-              if (item is Map<String, dynamic>) {
-                final addr = ShipmentAddress(
-                  id: (item['id'] ?? '').toString(),
-                  recipientName: item['recipient_name']?.toString() ?? 'Recipient',
-                  phoneNumber: item['phone']?.toString() ?? item['phone_number']?.toString() ?? '',
-                  province: item['province']?.toString() ?? 'Kabul',
-                  city: item['city']?.toString() ?? (item['customer_city']?['code']?.toString() ?? 'Kabul'),
-                  district: item['district']?.toString() ?? '',
-                  streetAddress: item['street_address']?.toString() ?? item['address_one']?.toString() ?? item['address']?.toString() ?? '',
-                  deliveryNotes: item['delivery_instructions']?.toString() ?? item['notes']?.toString() ?? '',
-                  label: item['label']?.toString() ?? 'Address',
-                  isDefault: item['is_default'] == true || item['is_default'] == 1,
-                );
-                AppController.instance.addShipmentAddress(addr);
+        // 6. Fetch Shipment Addresses (/v1/mobile/customer/shipment-info with fallback)
+        try {
+          var shipRes = await ApiService.instance.get(
+            '/v1/mobile/customer/shipment-info',
+          );
+          if (!shipRes.isSuccess) {
+            shipRes = await ApiService.instance.get('/v1/customer/shipment-info');
+          }
+          if (shipRes.isSuccess &&
+              shipRes.data is Map &&
+              AppController.instance.isLoggedIn) {
+            hasAnySuccess = true;
+            final rawList = shipRes.data['data'];
+            if (rawList is List) {
+              final addresses = rawList
+                  .whereType<Map>()
+                  .map(
+                    (item) => ShipmentAddress.fromApi(
+                      Map<String, dynamic>.from(item),
+                    ),
+                  )
+                  .toList();
+              AppController.instance.replaceShipmentAddresses(addresses);
+            }
+          }
+        } catch (_) {}
+
+        // 7. Fetch Customer Orders (/v1/customer/orders)
+        try {
+          final orderRes = await ApiService.instance.get('/v1/customer/orders');
+          if (orderRes.isSuccess &&
+              orderRes.data is Map &&
+              AppController.instance.isLoggedIn) {
+            hasAnySuccess = true;
+            final rawList = orderRes.data['data'];
+            if (rawList is List) {
+              final orderMaps = <Map<String, dynamic>>[];
+              for (final item in rawList) {
+                if (item is Map<String, dynamic>) {
+                  final inv = item['invoice'] as Map<String, dynamic>? ?? {};
+                  final payMethod = inv['payments'] is List &&
+                          (inv['payments'] as List).isNotEmpty
+                      ? (inv['payments'][0]['payment_method']?['name']
+                              ?.toString() ??
+                          'HesabPay')
+                      : (inv['notes']?.toString().contains('CHK-') == true
+                          ? 'HesabPay'
+                          : 'Standard Payment');
+                  final double grandTot =
+                      double.tryParse(inv['grand_total']?.toString() ?? '0') ??
+                          0.0;
+                  final double paidAmt =
+                      double.tryParse(inv['paid_amount']?.toString() ?? '0') ??
+                          0.0;
+                  final bool isPaid = (paidAmt >= grandTot && grandTot > 0) ||
+                      inv['payment_status_id'] == 2 ||
+                      item['status']?.toString().toLowerCase() == 'completed';
+
+                  orderMaps.add({
+                    'id': item['id']?.toString(),
+                    'order_number':
+                        item['order_number']?.toString() ?? 'ORD-${item['id']}',
+                    'business_name':
+                        inv['issuing_source']?['code']?.toString() ??
+                            'Layatanahi Merchant',
+                    'branch_name': 'Main Branch',
+                    'order_status': item['status']?.toString() ?? 'processing',
+                    'payment_status': isPaid ? 'paid' : 'unpaid',
+                    'payment_method': payMethod,
+                    'invoice_id':
+                        inv['id']?.toString() ?? item['invoice_id']?.toString(),
+                    'total_price': grandTot.toString(),
+                    'order_date': item['created_at']?.toString() ??
+                        DateTime.now().toIso8601String(),
+                    'items': inv['purchase_products'] ?? [],
+                  });
+                }
+              }
+              if (orderMaps.isNotEmpty) {
+                _orders = orderMaps;
+                await AppDatabase.instance.cacheOrders(orderMaps);
               }
             }
           }
-        }
-      } catch (_) {}
-
-      // 7. Fetch Customer Orders (/v1/customer/orders)
-      try {
-        final orderRes = await ApiService.instance.get('/v1/customer/orders');
-        if (orderRes.isSuccess && orderRes.data is Map) {
-          hasAnySuccess = true;
-          final rawList = orderRes.data['data'];
-          if (rawList is List) {
-            final orderMaps = <Map<String, dynamic>>[];
-            for (final item in rawList) {
-              if (item is Map<String, dynamic>) {
-                final inv = item['invoice'] as Map<String, dynamic>? ?? {};
-                final payMethod = inv['payments'] is List && (inv['payments'] as List).isNotEmpty
-                    ? (inv['payments'][0]['payment_method']?['name']?.toString() ?? 'HesabPay')
-                    : (inv['notes']?.toString().contains('CHK-') == true ? 'HesabPay' : 'Standard Payment');
-                final double grandTot = double.tryParse(inv['grand_total']?.toString() ?? '0') ?? 0.0;
-                final double paidAmt = double.tryParse(inv['paid_amount']?.toString() ?? '0') ?? 0.0;
-                final bool isPaid = (paidAmt >= grandTot && grandTot > 0) ||
-                    inv['payment_status_id'] == 2 ||
-                    item['status']?.toString().toLowerCase() == 'completed';
-
-                orderMaps.add({
-                  'id': item['id']?.toString(),
-                  'order_number': item['order_number']?.toString() ?? 'ORD-${item['id']}',
-                  'business_name': inv['issuing_source']?['code']?.toString() ?? 'Layatanahi Merchant',
-                  'branch_name': 'Main Branch',
-                  'order_status': item['status']?.toString() ?? 'processing',
-                  'payment_status': isPaid ? 'paid' : 'unpaid',
-                  'payment_method': payMethod,
-                  'invoice_id': inv['id']?.toString() ?? item['invoice_id']?.toString(),
-                  'total_price': grandTot.toString(),
-                  'order_date': item['created_at']?.toString() ?? DateTime.now().toIso8601String(),
-                  'items': inv['purchase_products'] ?? [],
-                });
-              }
-            }
-            if (orderMaps.isNotEmpty) {
-              _orders = orderMaps;
-              await AppDatabase.instance.cacheOrders(orderMaps);
-            }
-          }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
 
       _lastSyncTime = DateTime.now();
     } catch (e) {
@@ -431,5 +511,132 @@ class AppDataManager extends ChangeNotifier {
     }
     await AppDatabase.instance.updateOrderPaymentStatus(idStr, status);
     notifyListeners();
+  }
+
+  Future<void> _persistBusinessesToCache(List<BusinessItem> list) async {
+    await AppDatabase.instance.cacheBusinesses(
+      list
+          .map(
+            (b) => {
+              'id': b.id,
+              'name': b.name,
+              'category': b.category,
+              'rating': 5.0,
+              'isVerified': b.isVerified,
+              'avatarUrl': b.logoUrl,
+              'coverUrl': b.coverUrl,
+              'description': b.description,
+              'address': b.address,
+              'phone': b.phone,
+              'whatsapp': b.whatsapp,
+              'website': b.website,
+              'branches': b.branches.map((br) => br.toMap()).toList(),
+            },
+          )
+          .toList(),
+    );
+  }
+
+  /// Fetches full business details and branches from `/v1/customer/businesses/{id}`
+  /// (with fallback to `/v1/customer/businesses/{id}/branches`), updates the
+  /// in-memory and SQLite cache, and returns the hydrated [BusinessItem].
+  Future<BusinessItem> fetchBusinessDetail(BusinessItem initial) async {
+    BusinessItem current = initial;
+    final existingIdx = _businesses.indexWhere(
+      (b) =>
+          (initial.id.isNotEmpty && b.id == initial.id) ||
+          b.name.toLowerCase().trim() == initial.name.toLowerCase().trim(),
+    );
+    if (existingIdx >= 0 &&
+        current.branches.isEmpty &&
+        _businesses[existingIdx].branches.isNotEmpty) {
+      current = _businesses[existingIdx];
+    }
+
+    if (current.id.isEmpty) {
+      return current;
+    }
+
+    try {
+      Map<String, dynamic>? detailMap;
+      List<Map<String, dynamic>> rawBranchMaps = const [];
+
+      final detailRes = await ApiService.instance.get(
+        '/v1/customer/businesses/${current.id}',
+      );
+      if (detailRes.isSuccess && detailRes.data is Map) {
+        final payload = detailRes.data as Map;
+        if (payload['data'] is Map) {
+          detailMap = Map<String, dynamic>.from(payload['data'] as Map);
+        } else {
+          detailMap = Map<String, dynamic>.from(payload);
+        }
+        rawBranchMaps = BusinessItem.extractBranchMaps(detailMap);
+        if (rawBranchMaps.isEmpty) {
+          rawBranchMaps = BusinessItem.extractBranchMaps(payload);
+        }
+      }
+
+      // If the detail endpoint didn't include branches, check `/v1/customer/businesses/{id}/branches`
+      if (rawBranchMaps.isEmpty) {
+        final branchesRes = await ApiService.instance.get(
+          '/v1/customer/businesses/${current.id}/branches',
+        );
+        if (branchesRes.isSuccess && branchesRes.data != null) {
+          rawBranchMaps = BusinessItem.extractBranchMaps(branchesRes.data);
+        }
+      }
+
+      bool didUpdateFromServer = false;
+      if (detailMap != null) {
+        didUpdateFromServer = true;
+        if (rawBranchMaps.isNotEmpty) {
+          detailMap['branches'] = rawBranchMaps;
+        }
+        final parsed = BusinessItem.fromServerJson(detailMap);
+        // Preserve existing non-fallback branches if the server returned none
+        final hasExistingRealBranches = current.branches.any(
+          (br) => !br.id.startsWith('fallback_'),
+        );
+        final parsedHasRealBranches = parsed.branches.any(
+          (br) => !br.id.startsWith('fallback_'),
+        );
+        current = parsed.copyWith(
+          icon: current.icon,
+          branches: (!parsedHasRealBranches && hasExistingRealBranches)
+              ? current.branches
+              : parsed.branches,
+        );
+      } else if (rawBranchMaps.isNotEmpty) {
+        didUpdateFromServer = true;
+        final parsedBranches = rawBranchMaps
+            .map(
+              (br) => BusinessBranch.fromMap(
+                br,
+                fallbackBusinessName: current.name,
+                fallbackAddress: current.address,
+                fallbackPhone: current.phone,
+                fallbackWhatsapp: current.whatsapp,
+                fallbackCity: current.city,
+              ),
+            )
+            .toList();
+        current = current.copyWith(branches: parsedBranches);
+      }
+
+      if (didUpdateFromServer && existingIdx >= 0) {
+        final updatedList = List<BusinessItem>.from(_businesses);
+        updatedList[existingIdx] = current;
+        _businesses = updatedList;
+        try {
+          await _persistBusinessesToCache(_businesses);
+        } catch (_) {}
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('Fetch business detail failed: $e');
+    }
+
+    return current;
   }
 }

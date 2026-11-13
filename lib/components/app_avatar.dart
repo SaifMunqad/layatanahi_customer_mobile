@@ -44,43 +44,46 @@ class SellerAvatar extends StatelessWidget {
         ? sellerBusiness.trim()[0].toUpperCase()
         : 'S';
 
-    final textWidget = !hasImage
-        ? Text(
-            initialLetter,
-            style: TextStyle(
-              fontSize: (radius * 0.85).clamp(8.0, 20.0),
-              fontWeight: FontWeight.bold,
-              color: brandColor,
-            ),
-          )
-        : null;
+    Widget initialWidget() => Text(
+          initialLetter,
+          style: TextStyle(
+            fontSize: (radius * 0.85).clamp(8.0, 20.0),
+            fontWeight: FontWeight.bold,
+            color: brandColor,
+          ),
+        );
+
+    Widget imageOrInitials() {
+      if (!hasImage) return initialWidget();
+
+      return Image.network(
+        imageUrl!.trim(),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Center(child: initialWidget()),
+      );
+    }
 
     if (isSquare) {
       final size = radius * 2;
       final effectiveRadius = borderRadius ?? BorderRadius.circular(radius * 0.4);
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
+      return ClipRRect(
+        borderRadius: effectiveRadius,
+        child: Container(
+          width: size,
+          height: size,
           color: brandColor.withValues(alpha: 0.15),
-          borderRadius: effectiveRadius,
-          image: hasImage
-              ? DecorationImage(
-                  image: NetworkImage(imageUrl!.trim()),
-                  fit: BoxFit.cover,
-                )
-              : null,
+          alignment: Alignment.center,
+          child: imageOrInitials(),
         ),
-        alignment: Alignment.center,
-        child: textWidget,
       );
     }
 
     return CircleAvatar(
       radius: radius,
       backgroundColor: brandColor.withValues(alpha: 0.15),
-      backgroundImage: hasImage ? NetworkImage(imageUrl!.trim()) : null,
-      child: textWidget,
+      child: ClipOval(
+        child: SizedBox.expand(child: imageOrInitials()),
+      ),
     );
   }
 }

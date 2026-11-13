@@ -249,3 +249,122 @@ class CategoryCard extends StatelessWidget {
     );
   }
 }
+
+/// Compact single-line card representation of a [CategoryItem] for the search dropdown.
+///
+/// Contains: category cover thumbnail/logo, category title, and other values (count / items)
+/// in ONE line with trailing chevron navigation.
+class CategorySearchTile extends StatelessWidget {
+  final CategoryItem category;
+  final Color brandColor;
+  final VoidCallback onTap;
+
+  const CategorySearchTile({
+    super.key,
+    required this.category,
+    this.brandColor = Colors.cyan,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+
+    final cardBg = isDark ? const Color(0xFF1B232D) : Colors.white;
+    final borderColor = isDark ? const Color(0xFF2C394A) : Colors.grey.shade200;
+
+    return Material(
+      color: cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            children: [
+              // Logo / Thumbnail
+              if (category.imageUrl != null && category.imageUrl!.isNotEmpty)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: AppCachedImage(
+                      imageUrl: category.imageUrl!,
+                      fit: BoxFit.cover,
+                      placeholder: Container(
+                        color: brandColor.withValues(alpha: 0.15),
+                        child: Icon(Icons.category_rounded, size: 16, color: brandColor),
+                      ),
+                      errorWidget: Container(
+                        color: brandColor.withValues(alpha: 0.15),
+                        child: Icon(Icons.category_rounded, size: 16, color: brandColor),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: brandColor.withValues(alpha: 0.12),
+                  child: Icon(Icons.category_rounded, size: 16, color: brandColor),
+                ),
+              const SizedBox(width: 10),
+
+              // Name and other values in one line
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        category.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: brandColor.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        category.count,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: brandColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+
+              // Trailing chevron
+              Icon(
+                isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                size: 18,
+                color: Colors.grey,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

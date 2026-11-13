@@ -15,7 +15,9 @@ String formatCatalogMoney(num? value, [String currency = 'AFN']) {
     RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
     (m) => '${m[1]},',
   );
-  final formatted = parts.length > 1 ? '$withSeparators.${parts[1]}' : withSeparators;
+  final formatted = parts.length > 1
+      ? '$withSeparators.${parts[1]}'
+      : withSeparators;
   final code = currency.trim().isEmpty ? 'AFN' : currency.trim();
   return '$formatted $code';
 }
@@ -71,7 +73,8 @@ class CatalogBrand {
       final map = Map<String, dynamic>.from(value);
       return CatalogBrand(
         id: _asInt(map['id']),
-        name: (map['name'] ?? map['brand_name'] ?? map['title'] ?? '').toString(),
+        name: (map['name'] ?? map['brand_name'] ?? map['title'] ?? '')
+            .toString(),
       );
     }
     if (value is String) {
@@ -89,16 +92,19 @@ class VariantAttribute {
   const VariantAttribute({required this.name, required this.value});
 
   factory VariantAttribute.fromJson(Map<String, dynamic> json) {
-    final name = (json['attribute'] ??
-            json['name'] ??
-            json['attribute_name'] ??
-            json['slug'] ??
-            json['key'] ??
-            '')
-        .toString()
-        .trim();
-    final rawValue = (json['value'] ?? json['attribute_value'] ?? '').toString();
-    final unit = json['unit']?.toString() ??
+    final name =
+        (json['attribute'] ??
+                json['name'] ??
+                json['attribute_name'] ??
+                json['slug'] ??
+                json['key'] ??
+                '')
+            .toString()
+            .trim();
+    final rawValue = (json['value'] ?? json['attribute_value'] ?? '')
+        .toString();
+    final unit =
+        json['unit']?.toString() ??
         json['unit_symbol']?.toString() ??
         json['unit_code']?.toString() ??
         '';
@@ -111,7 +117,9 @@ class VariantAttribute {
     if (value is List) {
       for (final item in value) {
         if (item is Map) {
-          final attr = VariantAttribute.fromJson(Map<String, dynamic>.from(item));
+          final attr = VariantAttribute.fromJson(
+            Map<String, dynamic>.from(item),
+          );
           if (attr.name.isNotEmpty && attr.value.isNotEmpty) result.add(attr);
         }
       }
@@ -120,7 +128,8 @@ class VariantAttribute {
         if (raw is Map) {
           final attr = VariantAttribute.fromJson({
             ...Map<String, dynamic>.from(raw),
-            if (raw['name'] == null && raw['attribute'] == null) 'name': key.toString(),
+            if (raw['name'] == null && raw['attribute'] == null)
+              'name': key.toString(),
           });
           if (attr.name.isNotEmpty && attr.value.isNotEmpty) result.add(attr);
         } else if (raw != null) {
@@ -178,22 +187,24 @@ class VariantSearchResult {
 
   String get startingPriceLabel => formatCatalogMoney(startingPrice, currency);
 
-  bool get hasPriceRange =>
-      maxPrice != null && maxPrice! > startingPrice;
+  bool get hasPriceRange => maxPrice != null && maxPrice! > startingPrice;
 
   bool get inStock => stocksCount > 0 || totalQuantity > 0;
 
   factory VariantSearchResult.fromJson(Map<String, dynamic> json) {
-    final rawId = _asInt(json['raw_id'] ?? json['variant_id'] ?? json['product_variant_id']);
-    final id = (json['id'] ??
-            json['encoded_variant_id'] ??
-            json['variant_id'] ??
-            json['product_variant_id'] ??
-            rawId ??
-            json['encoded_stock_id'] ??
-            json['stock_id'] ??
-            '')
-        .toString();
+    final rawId = _asInt(
+      json['raw_id'] ?? json['variant_id'] ?? json['product_variant_id'],
+    );
+    final id =
+        (json['id'] ??
+                json['encoded_variant_id'] ??
+                json['variant_id'] ??
+                json['product_variant_id'] ??
+                rawId ??
+                json['encoded_stock_id'] ??
+                json['stock_id'] ??
+                '')
+            .toString();
 
     final price = _asDouble(
       json['starting_price'] ??
@@ -214,15 +225,20 @@ class VariantSearchResult {
     return VariantSearchResult(
       id: id,
       rawId: rawId ?? decodeCatalogId(id),
-      productId: (json['product_id'] ?? json['encoded_product_id'] ?? '').toString().isEmpty
+      productId:
+          (json['product_id'] ?? json['encoded_product_id'] ?? '')
+              .toString()
+              .isEmpty
           ? null
           : (json['product_id'] ?? json['encoded_product_id']).toString(),
-      title: (json['title'] ?? json['product_name'] ?? json['name'] ?? 'Product').toString(),
+      title:
+          (json['title'] ?? json['product_name'] ?? json['name'] ?? 'Product')
+              .toString(),
       brand: json['brand'] != null
           ? CatalogBrand.fromJson(json['brand'])
           : (json['brand_name'] != null
-              ? CatalogBrand.fromJson(json['brand_name'])
-              : null),
+                ? CatalogBrand.fromJson(json['brand_name'])
+                : null),
       primaryPhoto: _firstString(
         json['primary_photo'] ??
             json['image_path'] ??
@@ -233,8 +249,15 @@ class VariantSearchResult {
       startingPrice: price ?? 0,
       maxPrice: maxPrice,
       currency: (json['currency'] ?? json['currency_code'] ?? 'AFN').toString(),
-      stocksCount: _asInt(json['stocks_count'] ?? json['sellers_count'] ?? json['stock_count']) ?? 0,
-      totalQuantity: _asInt(json['total_quantity'] ?? json['available_quantity']) ?? 0,
+      stocksCount:
+          _asInt(
+            json['stocks_count'] ??
+                json['sellers_count'] ??
+                json['stock_count'],
+          ) ??
+          0,
+      totalQuantity:
+          _asInt(json['total_quantity'] ?? json['available_quantity']) ?? 0,
       attributes: attributes,
       description: _firstString(json['description']),
       category: _firstString(json['category_name'] ?? json['category']),
@@ -301,32 +324,40 @@ class AvailableStock {
       storeName.trim().isEmpty ? 'Layatanahi Store' : storeName.trim();
 
   factory AvailableStock.fromJson(Map<String, dynamic> json) {
-    final rawStockId = _asInt(json['raw_stock_id'] ?? json['stock_id'] ?? json['id']);
-    final stockId = (json['stock_id'] ??
-            json['encoded_stock_id'] ??
-            rawStockId ??
-            '')
-        .toString();
+    final rawStockId = _asInt(
+      json['raw_stock_id'] ?? json['stock_id'] ?? json['id'],
+    );
+    final stockId =
+        (json['stock_id'] ?? json['encoded_stock_id'] ?? rawStockId ?? '')
+            .toString();
 
     return AvailableStock(
       stockId: stockId,
       rawStockId: rawStockId ?? decodeCatalogId(stockId),
-      storeName: (json['store_name'] ??
-              json['business_name'] ??
-              json['seller_name'] ??
-              'Layatanahi Store')
-          .toString(),
+      storeName:
+          (json['store_name'] ??
+                  json['business_name'] ??
+                  json['seller_name'] ??
+                  'Layatanahi Store')
+              .toString(),
       storeSlug: _firstString(json['store_slug'] ?? json['business_slug']),
       storeLogo: _firstString(
-        json['store_logo'] ?? json['business_image'] ?? json['seller_avatar_url'],
+        json['store_logo'] ??
+            json['business_image'] ??
+            json['seller_avatar_url'],
       ),
       branchName: _firstString(
-        json['branch_name'] ?? json['business_branch_name'] ?? json['store_branch_name'],
+        json['branch_name'] ??
+            json['business_branch_name'] ??
+            json['store_branch_name'],
       ),
       unitPrice: _asDouble(json['unit_price'] ?? json['price'] ?? 0) ?? 0,
       currency: (json['currency'] ?? json['currency_code'] ?? 'AFN').toString(),
-      availableQuantity: _asInt(json['available_quantity'] ?? json['quantity'] ?? 0) ?? 0,
-      imageUrl: _firstString(json['image_path'] ?? json['image'] ?? json['image_url']),
+      availableQuantity:
+          _asInt(json['available_quantity'] ?? json['quantity'] ?? 0) ?? 0,
+      imageUrl: _firstString(
+        json['image_path'] ?? json['image'] ?? json['image_url'],
+      ),
     );
   }
 
@@ -355,7 +386,9 @@ class AvailableStock {
       imageUrl: productImage,
       images: images.isNotEmpty
           ? images
-          : (productImage != null && productImage.isNotEmpty ? [productImage] : const []),
+          : (productImage != null && productImage.isNotEmpty
+                ? [productImage]
+                : const []),
       category: category,
       description: description,
       attributes: attributes,
@@ -392,8 +425,11 @@ class VariantReviewSummary {
         }
       }
       return VariantReviewSummary(
-        averageRating: _asDouble(map['average_rating'] ?? map['rating'] ?? 0) ?? 0,
-        totalReviews: _asInt(map['total_reviews'] ?? map['reviews_count']) ?? parsedList.length,
+        averageRating:
+            _asDouble(map['average_rating'] ?? map['rating'] ?? 0) ?? 0,
+        totalReviews:
+            _asInt(map['total_reviews'] ?? map['reviews_count']) ??
+            parsedList.length,
         reviews: parsedList,
       );
     }
@@ -405,7 +441,8 @@ class VariantReviewSummary {
           .toList();
       double average = 0;
       if (parsedList.isNotEmpty) {
-        average = parsedList
+        average =
+            parsedList
                 .map((e) => _asDouble(e['rating']) ?? 0)
                 .fold<double>(0, (sum, rating) => sum + rating) /
             parsedList.length;
@@ -464,24 +501,29 @@ class VariantDetails {
   int get stocksCount => availableStocks.length;
 
   Map<String, String> get specificationsMap => {
-        for (final spec in specifications) spec.name: spec.value,
-      };
+    for (final spec in specifications) spec.name: spec.value,
+  };
 
   factory VariantDetails.fromJson(Map<String, dynamic> json) {
-    final rawId = _asInt(json['raw_id'] ?? json['variant_id'] ?? json['product_variant_id']);
-    final id = (json['id'] ??
-            json['variant_id'] ??
-            json['product_variant_id'] ??
-            rawId ??
-            '')
-        .toString();
+    final rawId = _asInt(
+      json['raw_id'] ?? json['variant_id'] ?? json['product_variant_id'],
+    );
+    final id =
+        (json['id'] ??
+                json['variant_id'] ??
+                json['product_variant_id'] ??
+                rawId ??
+                '')
+            .toString();
 
     final rawPhotos = json['photos'] ?? json['images'] ?? json['gallery'];
     final photos = <String>[];
     if (rawPhotos is List) {
       for (final item in rawPhotos) {
         if (item is Map) {
-          final url = _firstString(item['url'] ?? item['image_path'] ?? item['path'] ?? item['image']);
+          final url = _firstString(
+            item['url'] ?? item['image_path'] ?? item['path'] ?? item['image'],
+          );
           if (url != null) photos.add(url);
         } else if (item != null) {
           final url = _firstString(item);
@@ -491,7 +533,10 @@ class VariantDetails {
     }
     if (photos.isEmpty) {
       final primary = _firstString(
-        json['primary_photo'] ?? json['image_path'] ?? json['image'] ?? json['imageUrl'],
+        json['primary_photo'] ??
+            json['image_path'] ??
+            json['image'] ??
+            json['imageUrl'],
       );
       if (primary != null) photos.add(primary);
     }
@@ -502,11 +547,14 @@ class VariantDetails {
 
     final reviews = VariantReviewSummary.fromJson(
       json['reviews'],
-      list: json['reviews'] is List ? json['reviews'] : json['customer_reviews'],
+      list: json['reviews'] is List
+          ? json['reviews']
+          : json['customer_reviews'],
     );
 
     var stocks = <AvailableStock>[];
-    final rawStocks = json['available_stocks'] ?? json['stocks'] ?? json['sellers'];
+    final rawStocks =
+        json['available_stocks'] ?? json['stocks'] ?? json['sellers'];
     if (rawStocks is List) {
       for (final item in rawStocks) {
         if (item is Map) {
@@ -530,30 +578,36 @@ class VariantDetails {
       ];
     }
 
-    final startingPrice = _asDouble(
-      json['starting_price'] ??
-          json['min_price'] ??
-          json['unit_price'] ??
-          json['price'] ??
-          (stocks.isEmpty ? 0 : stocks.first.unitPrice),
-    ) ??
+    final startingPrice =
+        _asDouble(
+          json['starting_price'] ??
+              json['min_price'] ??
+              json['unit_price'] ??
+              json['price'] ??
+              (stocks.isEmpty ? 0 : stocks.first.unitPrice),
+        ) ??
         0;
 
-    final maxPrice = _asDouble(json['max_price'] ?? json['maximum_price']) ??
+    final maxPrice =
+        _asDouble(json['max_price'] ?? json['maximum_price']) ??
         (stocks.isEmpty
             ? null
-            : stocks
-                .map((s) => s.unitPrice)
-                .reduce((a, b) => a > b ? a : b));
+            : stocks.map((s) => s.unitPrice).reduce((a, b) => a > b ? a : b));
 
     return VariantDetails(
       id: id,
       rawId: rawId ?? decodeCatalogId(id),
-      productId: (json['product_id'] ?? '').toString().isEmpty ? null : json['product_id'].toString(),
-      title: (json['title'] ?? json['product_name'] ?? json['name'] ?? 'Product').toString(),
+      productId: (json['product_id'] ?? '').toString().isEmpty
+          ? null
+          : json['product_id'].toString(),
+      title:
+          (json['title'] ?? json['product_name'] ?? json['name'] ?? 'Product')
+              .toString(),
       brand: json['brand'] != null
           ? CatalogBrand.fromJson(json['brand'])
-          : (json['brand_name'] != null ? CatalogBrand.fromJson(json['brand_name']) : null),
+          : (json['brand_name'] != null
+                ? CatalogBrand.fromJson(json['brand_name'])
+                : null),
       photos: photos,
       specifications: specifications,
       reviews: reviews,
@@ -563,7 +617,8 @@ class VariantDetails {
       maxPrice: maxPrice,
       description: _firstString(json['description']),
       category: _firstString(json['category_name'] ?? json['category']),
-      totalQuantity: _asInt(json['total_quantity']) ??
+      totalQuantity:
+          _asInt(json['total_quantity']) ??
           stocks.fold<int>(0, (sum, stock) => sum + stock.availableQuantity),
     );
   }

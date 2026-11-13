@@ -72,7 +72,10 @@ class VariantSearchCard extends StatelessWidget {
                         top: 6,
                         start: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.65),
                             borderRadius: BorderRadius.circular(6),
@@ -93,7 +96,10 @@ class VariantSearchCard extends StatelessWidget {
                         top: 6,
                         start: 6,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.green.shade600,
                             borderRadius: BorderRadius.circular(6),
@@ -155,7 +161,10 @@ class VariantSearchCard extends StatelessWidget {
                               attributeLine,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 9.5, color: subtextColor),
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                color: subtextColor,
+                              ),
                             ),
                           ],
                         ],
@@ -201,14 +210,21 @@ class VariantSearchCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Row(
                           children: [
-                            Icon(Icons.storefront_rounded, size: 11, color: subtextColor),
+                            Icon(
+                              Icons.storefront_rounded,
+                              size: 11,
+                              color: subtextColor,
+                            ),
                             const SizedBox(width: 3),
                             Expanded(
                               child: Text(
                                 '${variant.stocksCount} seller(s) • ${variant.totalQuantity} in stock',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 9.5, color: subtextColor),
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  color: subtextColor,
+                                ),
                               ),
                             ),
                           ],
@@ -220,15 +236,20 @@ class VariantSearchCard extends StatelessWidget {
                           child: OutlinedButton(
                             onPressed: onViewOffers ?? onTap,
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               side: BorderSide(
-                                color: isDark ? Colors.white24 : Colors.grey.shade300,
+                                color: isDark
+                                    ? Colors.white24
+                                    : Colors.grey.shade300,
                               ),
-                              foregroundColor:
-                                  isDark ? Colors.white : const Color(0xFF1B232D),
+                              foregroundColor: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF1B232D),
                             ),
                             child: const Text(
                               'View Offers',

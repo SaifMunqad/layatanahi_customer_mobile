@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:layatanahi_mobile/components/app_chat_input.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
-import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
+import 'package:layatanahi_mobile/components/business_card.dart';
+import 'package:layatanahi_mobile/components/category_card.dart';
+import 'package:layatanahi_mobile/components/variant_search_card.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/brand_products_page.dart';
+import 'package:layatanahi_mobile/layouts/business_branch_page.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
+import 'package:layatanahi_mobile/layouts/variant_details_page.dart';
+import 'package:layatanahi_mobile/models/catalog.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 
 /// Message data model for the AI Assistant chat.
@@ -571,7 +577,7 @@ class _ChatBubble extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  height: 250,
+                  height: 396,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: cards.products.length,
@@ -631,10 +637,10 @@ class _ChatBubble extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
 
-              // 3. Hydrated Category Cards
+              // 3. Hydrated Category Cards (Matching main pages CategoryCard)
               if (cards.categories.isNotEmpty) ...[
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6.0),
+                  padding: const EdgeInsets.only(bottom: 8.0),
                   child: Text(
                     'CATEGORIES',
                     style: TextStyle(
@@ -645,28 +651,26 @@ class _ChatBubble extends StatelessWidget {
                     ),
                   ),
                 ),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: cards.categories.map((cat) {
-                      return Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8.0),
-                        child: ActionChip(
-                          avatar: CircleAvatar(
-                            radius: 10,
-                            backgroundColor: brandColor.withValues(alpha: 0.2),
-                            child: Icon(Icons.category_rounded, size: 12, color: brandColor),
-                          ),
-                          label: Text(
-                            cat.parent != null ? '${cat.name} (${cat.parent})' : cat.name,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          onPressed: () {
+                SizedBox(
+                  height: 160,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: cards.categories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final cat = cards.categories[index];
+                      final catItem = cat.toCategoryItem();
+                      return SizedBox(
+                        width: 120, // 3:4 aspect ratio => 120 x 160
+                        child: CategoryCard(
+                          category: catItem,
+                          brandColor: brandColor,
+                          onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                 builder: (_) => CategoryProductsPage(
-                                  category: cat.toCategoryItem(),
+                                  category: catItem,
                                   brandColor: brandColor,
                                 ),
                               ),
@@ -674,16 +678,16 @@ class _ChatBubble extends StatelessWidget {
                           },
                         ),
                       );
-                    }).toList(),
+                    },
                   ),
                 ),
                 const SizedBox(height: 12),
               ],
 
-              // 4. Hydrated Branch Cards
+              // 4. Hydrated Branch Cards (Matching main pages BusinessBranchCard)
               if (cards.branches.isNotEmpty) ...[
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 6.0),
+                  padding: const EdgeInsets.only(bottom: 8.0),
                   child: Text(
                     'BUSINESS BRANCHES',
                     style: TextStyle(
@@ -694,56 +698,43 @@ class _ChatBubble extends StatelessWidget {
                     ),
                   ),
                 ),
-                ...cards.branches.map((branch) {
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E2630) : Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade300,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 18,
-                          backgroundColor: brandColor.withValues(alpha: 0.15),
-                          child: Icon(Icons.storefront_rounded, color: brandColor, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                branch.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                              ),
-                              if (branch.address.isNotEmpty)
-                                Text(
-                                  branch.address,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                                  ),
-                                ),
-                            ],
+                ...cards.branches.map((hydratedBranch) {
+                  final branch = hydratedBranch.toBusinessBranch();
+                  // Resolve parent business if available
+                  BusinessItem? parentBusiness;
+                  final allBiz = AppDataManager.instance.businesses;
+                  if (hydratedBranch.businessName != null) {
+                    final searchName = hydratedBranch.businessName!.toLowerCase().trim();
+                    try {
+                      parentBusiness = allBiz.firstWhere(
+                        (b) =>
+                            b.name.toLowerCase().trim() == searchName ||
+                            b.name.toLowerCase().contains(searchName) ||
+                            searchName.contains(b.name.toLowerCase()),
+                      );
+                    } catch (_) {}
+                  }
+                  parentBusiness ??= hydratedBranch.toBusinessItem();
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10.0),
+                    child: BusinessBranchCard(
+                      branch: branch,
+                      business: parentBusiness,
+                      businessName: hydratedBranch.businessName,
+                      brandColor: brandColor,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BusinessBranchPage(
+                              business: parentBusiness!,
+                              branch: branch,
+                              brandColor: brandColor,
+                            ),
                           ),
-                        ),
-                        if (branch.phone != null && branch.phone!.isNotEmpty)
-                          IconButton(
-                            icon: const Icon(Icons.phone_outlined, size: 18),
-                            color: brandColor,
-                            tooltip: branch.phone,
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Branch Phone: ${branch.phone}')),
-                              );
-                            },
-                          ),
-                      ],
+                        );
+                      },
                     ),
                   );
                 }),
@@ -782,133 +773,71 @@ class _ChatBubble extends StatelessWidget {
   }
 
   Widget _buildProductCard(BuildContext context, HydratedProductCard product) {
-    final cardBg = isDark ? const Color(0xFF1B232D) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF2C394A) : Colors.grey.shade200;
+    final stocksCount =
+        product.stocksCount ??
+        (product.branches.isNotEmpty
+            ? product.branches.length
+            : (product.available ? 1 : 0));
+    final totalQuantity =
+        product.totalQuantity ??
+        (product.available ? (stocksCount > 0 ? stocksCount : 1) : 0);
 
-    final formattedPrice = product.price.toStringAsFixed(0).replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]},',
-        );
+    final variant = VariantSearchResult(
+      id: product.variantIdentifier ?? product.id.toString(),
+      rawId: product.variantId,
+      title: product.name,
+      brand: (product.brand?.trim().isNotEmpty ?? false)
+          ? CatalogBrand(name: product.brand!.trim())
+          : null,
+      primaryPhoto: product.imageUrl,
+      startingPrice: product.price.toDouble(),
+      currency: product.currency,
+      stocksCount: stocksCount,
+      totalQuantity: totalQuantity,
+      attributes: product.attributes,
+      category: product.category,
+    );
 
-    return Container(
+    return SizedBox(
       width: 200,
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+      child: VariantSearchCard(
+        variant: variant,
+        brandColor: brandColor,
+        onTap: () => _openProductCard(context, product, variant),
+        onViewOffers: () => _openProductCard(context, product, variant),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Product Image
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
-            child: ProductImageThumbnail(
-              imageUrl: product.imageUrl,
-              height: 110,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
+    );
+  }
+
+  /// Opens the variant details (all sellers) when available, otherwise the
+  /// legacy single-stock product detail page.
+  void _openProductCard(
+    BuildContext context,
+    HydratedProductCard product,
+    VariantSearchResult variant,
+  ) {
+    final variantId = product.variantIdentifier;
+    if (variantId != null && variantId.isNotEmpty) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VariantDetailsPage(
+            variantId: variantId,
+            initialResult: variant,
+            brandColor: brandColor,
           ),
-          Padding(
-            padding: const EdgeInsets.all(10.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (product.brand != null && product.brand!.isNotEmpty)
-                  Text(
-                    product.brand!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: brandColor,
-                    ),
-                  ),
-                const SizedBox(height: 2),
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$formattedPrice ${product.currency}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: Colors.green,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          minimumSize: const Size(0, 30),
-                          textStyle: const TextStyle(fontSize: 11),
-                        ),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ProductDetailPage(
-                                product: product.toProduct(),
-                                brandColor: brandColor,
-                              ),
-                            ),
-                          );
-                        },
-                        child: const Text('Details'),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    ListenableBuilder(
-                      listenable: AppController.instance,
-                      builder: (context, _) {
-                        final inCart = AppController.instance.isInCart(product.id.toString());
-                        return IconButton.filled(
-                          style: IconButton.styleFrom(
-                            backgroundColor: inCart ? Colors.green : brandColor,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(30, 30),
-                            padding: EdgeInsets.zero,
-                          ),
-                          icon: Icon(inCart ? Icons.check : Icons.add_shopping_cart_rounded, size: 16),
-                          tooltip: inCart ? 'In Cart' : 'Add to Cart',
-                          onPressed: () {
-                            if (!inCart) {
-                              AppController.instance.addProductToCart(product.toProduct());
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  duration: const Duration(seconds: 2),
-                                  content: Text('Added ${product.name} to cart!'),
-                                ),
-                              );
-                            } else {
-                              AppController.instance.removeProductFromCart(product.id.toString());
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductDetailPage(
+          product: product.toProduct(),
+          brandColor: brandColor,
+        ),
       ),
     );
   }
