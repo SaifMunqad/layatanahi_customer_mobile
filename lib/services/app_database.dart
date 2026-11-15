@@ -179,6 +179,12 @@ class AppDatabase {
       await db.execute('ALTER TABLE cached_orders ADD COLUMN payment_url TEXT');
     } catch (_) {}
     try {
+      await db.execute('ALTER TABLE cached_brands ADD COLUMN country TEXT');
+    } catch (_) {}
+    try {
+      await db.execute('ALTER TABLE cached_brands ADD COLUMN country_flag TEXT');
+    } catch (_) {}
+    try {
       await db.execute('ALTER TABLE cached_orders ADD COLUMN payment_expires_at TEXT');
     } catch (_) {}
     try {
@@ -268,6 +274,8 @@ class AppDatabase {
         name TEXT,
         logo_url TEXT,
         category TEXT,
+        country TEXT,
+        country_flag TEXT,
         product_count INTEGER,
         featured INTEGER,
         cached_at INTEGER,
@@ -728,6 +736,8 @@ class AppDatabase {
           'name': b['name'],
           'logo_url': b['logoUrl'],
           'category': b['category'],
+          'country': b['country'] ?? '',
+          'country_flag': b['countryFlag'] ?? '🌐',
           'product_count': b['productCount'] ?? 0,
           'featured': b['isFeatured'] == true ? 1 : 0,
           'cached_at': now,

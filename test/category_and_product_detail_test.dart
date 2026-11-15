@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:layatanahi_mobile/components/app_avatar.dart';
+import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
+import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
@@ -350,6 +353,156 @@ void main() {
       // Verify ProductCard is rendered for the seller's product (same as similar products)
       expect(find.byType(ProductCard), findsWidgets);
       expect(find.text('Sony DualSense Controller'), findsAtLeastNWidgets(1));
+    });
+
+    test('Product.fromServerJson prioritizes business_name over business_branch_name and omits General category', () {
+      final product = Product.fromServerJson({
+        'id': 42,
+        'product_name': 'iPhone 15 Pro Max',
+        'brand_name': 'Apple',
+        'business_name': 'Apple Authorized Reseller',
+        'business_branch_name': 'Apple Authorized Reseller - Shar-e-Naw Branch',
+        'unit_price': 95000,
+        'currency_code': 'AFN',
+      });
+
+      expect(product.sellerBusiness, equals('Apple Authorized Reseller'));
+      expect(product.brand, equals('Apple'));
+      expect(product.category, isEmpty);
+    });
+
+    testWidgets('ProductCard shows business name with brand underneath and tapping business opens BusinessDetailPage', (tester) async {
+      AppDataManager.instance.setTestData(
+        businesses: const [
+          BusinessItem(
+            id: 'biz_apple',
+            name: 'Apple Authorized Reseller',
+            category: 'Electronics',
+            address: 'Shar-e-Naw, Kabul',
+            city: 'Kabul',
+            icon: Icons.storefront_rounded,
+            website: 'https://apple.example.com',
+            phone: '+93700000000',
+            whatsapp: '+93700000000',
+            description: 'Official Apple partner in Kabul.',
+            branches: [],
+          ),
+        ],
+      );
+
+      const appleProduct = Product(
+        id: 'p_apple_1',
+        name: 'iPhone 15 Pro Max',
+        model: 'A3106 / 256GB',
+        sellerBusiness: 'Apple Authorized Reseller',
+        businessId: 'biz_apple',
+        brand: 'Apple',
+        category: '',
+        price: '95,000 AFN',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 240,
+              height: 410,
+              child: ProductCard(
+                product: appleProduct,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Business name and brand name underneath (without "Brand:" prefix)
+      expect(find.text('Apple Authorized Reseller'), findsOneWidget);
+      expect(find.text('Apple'), findsOneWidget);
+      expect(find.text('Brand: Apple'), findsNothing);
+
+      // Tap the business header on ProductCard -> navigates to BusinessDetailPage
+      await tester.tap(find.byKey(const ValueKey('product_card_business_p_apple_1')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BusinessDetailPage), findsOneWidget);
+      expect(find.text('Apple Authorized Reseller'), findsWidgets);
+    });
+
+    testWidgets('ProductDetailPage uses circular SellerAvatar, plain brand text, no General pill, and opens BusinessDetailPage on tap', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      AppDataManager.instance.setTestData(
+        businesses: const [
+          BusinessItem(
+            id: 'biz_apple',
+            name: 'Apple Authorized Reseller',
+            category: 'Electronics',
+            address: 'Shar-e-Naw, Kabul',
+            city: 'Kabul',
+            icon: Icons.storefront_rounded,
+            website: 'https://apple.example.com',
+            phone: '+93700000000',
+            whatsapp: '+93700000000',
+            description: 'Official Apple partner in Kabul.',
+            branches: [],
+          ),
+        ],
+      );
+
+      const appleProduct = Product(
+        id: 'p_apple_detail',
+        name: 'iPhone 15 Pro Max',
+        model: 'A3106 / 256GB',
+        sellerBusiness: 'Apple Authorized Reseller',
+        businessId: 'biz_apple',
+        brand: 'Apple',
+        category: 'General',
+        price: '95,000 AFN',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ProductDetailPage(product: appleProduct),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. SellerAvatar inside the product details header is fully rounded (isSquare == false)
+      final sellerAvatarFinder = find.descendant(
+        of: find.byKey(const ValueKey('product_detail_business_row')),
+        matching: find.byType(SellerAvatar),
+      );
+      expect(sellerAvatarFinder, findsOneWidget);
+      final sellerAvatar = tester.widget<SellerAvatar>(sellerAvatarFinder);
+      expect(sellerAvatar.isSquare, isFalse);
+
+      // Verified tick next to the business name uses Icons.verified_rounded with Colors.green
+      final verifiedIconFinder = find.descendant(
+        of: find.byKey(const ValueKey('product_detail_business_row')),
+        matching: find.byIcon(Icons.verified_rounded),
+      );
+      expect(verifiedIconFinder, findsOneWidget);
+      final verifiedIcon = tester.widget<Icon>(verifiedIconFinder);
+      expect(verifiedIcon.color, equals(Colors.green));
+
+      // 2. Brand text is "Apple" (not "Brand: Apple")
+      expect(find.text('Apple'), findsWidgets);
+      expect(find.text('Brand: Apple'), findsNothing);
+
+      // 3. "General" category badge is removed
+      expect(find.text('General'), findsNothing);
+
+      // 4. Tapping the seller business row opens BusinessDetailPage
+      await tester.tap(find.byKey(const ValueKey('product_detail_business_row')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BusinessDetailPage), findsOneWidget);
     });
   });
 }

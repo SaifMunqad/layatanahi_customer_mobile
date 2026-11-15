@@ -368,13 +368,16 @@ class AvailableStock {
     String? image,
     List<String> images = const [],
     String model = '',
-    String category = 'General',
+    String category = '',
     String description = '',
     Map<String, String> attributes = const {},
     double? rating,
     int reviewsCount = 0,
   }) {
     final productImage = image ?? imageUrl;
+    final cleanCategory = category.trim().toLowerCase() == 'general'
+        ? ''
+        : category.trim();
     return Product(
       id: stockId.isNotEmpty ? stockId : 'stock-${rawStockId ?? unitPrice}',
       name: title,
@@ -389,7 +392,7 @@ class AvailableStock {
           : (productImage != null && productImage.isNotEmpty
                 ? [productImage]
                 : const []),
-      category: category,
+      category: cleanCategory,
       description: description,
       attributes: attributes,
       rating: rating,

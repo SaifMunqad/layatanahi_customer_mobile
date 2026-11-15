@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 
 /// Reusable Seller / Merchant Avatar component.
 ///
@@ -56,10 +57,17 @@ class SellerAvatar extends StatelessWidget {
     Widget imageOrInitials() {
       if (!hasImage) return initialWidget();
 
-      return Image.network(
-        imageUrl!.trim(),
+      final decodedSize =
+          (radius * 2 * MediaQuery.devicePixelRatioOf(context))
+              .round()
+              .clamp(36, 160);
+
+      return AppCachedImage(
+        imageUrl: imageUrl!.trim(),
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Center(child: initialWidget()),
+        cacheWidth: decodedSize,
+        placeholder: Center(child: initialWidget()),
+        errorWidget: Center(child: initialWidget()),
       );
     }
 

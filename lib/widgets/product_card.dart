@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_avatar.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
+import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
+import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 
 /// Data model representing a product in Layatanahi.
 class Product {
@@ -10,6 +13,7 @@ class Product {
   final String name;
   final String model;
   final String sellerBusiness;
+  final String? businessId;
   final String brand;
   final String? sellerAvatarUrl;
   final String price;
@@ -31,6 +35,7 @@ class Product {
     required this.name,
     required this.model,
     required this.sellerBusiness,
+    this.businessId,
     this.brand = '',
     this.sellerAvatarUrl,
     required this.price,
@@ -137,18 +142,44 @@ class Product {
       });
     }
 
+    final nestedBusiness = json['business'] is Map ? json['business'] as Map : null;
+    final nestedSeller = json['seller'] is Map ? json['seller'] as Map : null;
+    final resolvedBusinessId = (json['business_id'] ??
+            nestedBusiness?['id'] ??
+            nestedSeller?['business_id'] ??
+            nestedSeller?['id'])
+        ?.toString();
+    final resolvedBusinessName = (json['business_name'] ??
+            nestedBusiness?['name'] ??
+            nestedBusiness?['business_name'] ??
+            nestedSeller?['business_name'] ??
+            nestedSeller?['name'] ??
+            json['sellerBusiness'] ??
+            json['business_branch_name'] ??
+            'Layatanahi Store')
+        .toString()
+        .trim();
+    final rawCategory = (json['category_name'] ?? json['category'] ?? '').toString().trim();
+    final resolvedCategory = rawCategory.toLowerCase() == 'general' ? '' : rawCategory;
+
     return Product(
       id: (json['id'] ?? json['stock_id'] ?? json['product_variant_id'] ?? '').toString(),
       name: (json['product_name'] ?? json['name'] ?? 'Product').toString(),
       model: (json['product_variant_model'] ?? json['product_model'] ?? json['model'] ?? '').toString(),
-      sellerBusiness: (json['business_branch_name'] ?? json['business_name'] ?? json['sellerBusiness'] ?? 'Layatanahi Store').toString(),
+      sellerBusiness: resolvedBusinessName.isNotEmpty ? resolvedBusinessName : 'Layatanahi Store',
+      businessId: resolvedBusinessId != null && resolvedBusinessId.isNotEmpty ? resolvedBusinessId : null,
       brand: (json['brand_name'] ?? json['brand'] ?? '').toString(),
-      sellerAvatarUrl: json['business_image']?.toString() ?? json['sellerAvatarUrl']?.toString(),
+      sellerAvatarUrl: (json['business_image'] ??
+              nestedBusiness?['image'] ??
+              nestedBusiness?['logo'] ??
+              nestedSeller?['image'] ??
+              json['sellerAvatarUrl'])
+          ?.toString(),
       price: priceStr,
       oldPrice: oldPriceStr,
       imageUrl: img,
       images: imgList,
-      category: (json['category_name'] ?? json['category'] ?? 'General').toString(),
+      category: resolvedCategory,
       description: (json['description'] ?? '').toString(),
       rating: json['rating'] != null ? (json['rating'] as num).toDouble() : 4.8,
       reviewsCount: json['reviews_count'] != null
@@ -166,6 +197,7 @@ class Product {
     String? name,
     String? model,
     String? sellerBusiness,
+    String? businessId,
     String? brand,
     String? sellerAvatarUrl,
     String? price,
@@ -187,6 +219,7 @@ class Product {
       name: name ?? this.name,
       model: model ?? this.model,
       sellerBusiness: sellerBusiness ?? this.sellerBusiness,
+      businessId: businessId ?? this.businessId,
       brand: brand ?? this.brand,
       sellerAvatarUrl: sellerAvatarUrl ?? this.sellerAvatarUrl,
       price: price ?? this.price,
@@ -210,6 +243,7 @@ class Product {
         'name': name,
         'model': model,
         'sellerBusiness': sellerBusiness,
+        'businessId': businessId,
         'brand': brand,
         'sellerAvatarUrl': sellerAvatarUrl,
         'price': price,
@@ -247,18 +281,20 @@ class Product {
         }
       } catch (_) {}
     }
+    final rawCat = (map['category'] ?? '').toString().trim();
     return Product(
       id: (map['id'] ?? '').toString(),
       name: (map['name'] ?? '').toString(),
       model: (map['model'] ?? '').toString(),
       sellerBusiness: (map['seller_business'] ?? '').toString(),
+      businessId: map['business_id']?.toString(),
       brand: (map['brand'] ?? '').toString(),
       sellerAvatarUrl: map['seller_avatar_url']?.toString(),
       price: (map['price'] ?? '0 AFN').toString(),
       oldPrice: map['old_price']?.toString(),
       imageUrl: map['image_url']?.toString(),
       images: imgList,
-      category: (map['category'] ?? '').toString(),
+      category: rawCat.toLowerCase() == 'general' ? '' : rawCat,
       description: (map['description'] ?? '').toString(),
       rating: (map['rating'] as num?)?.toDouble(),
       reviewsCount: (map['reviews_count'] as num?)?.toInt() ?? 0,
@@ -383,6 +419,7 @@ class ProductCard extends StatelessWidget {
   final Color brandColor;
   final bool isInCart;
   final VoidCallback? onViewProduct;
+  final VoidCallback? onTapBusiness;
   final void Function(BuildContext buttonContext)? onAddToCart;
 
   const ProductCard({
@@ -391,8 +428,25 @@ class ProductCard extends StatelessWidget {
     this.brandColor = Colors.cyan,
     this.isInCart = false,
     this.onViewProduct,
+    this.onTapBusiness,
     this.onAddToCart,
   });
+
+  void _openBusinessPage(BuildContext context) {
+    if (onTapBusiness != null) {
+      onTapBusiness!();
+      return;
+    }
+    final business = AppDataManager.instance.resolveBusinessForProduct(product);
+    Navigator.of(context).push(
+      RtlSlideRoute(
+        page: BusinessDetailPage(
+          business: business,
+          brandColor: brandColor,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -480,43 +534,72 @@ class ProductCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // 2. Seller Section: centered vertically between the product image and product name
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              SellerAvatar(
-                                imageUrl: product.sellerAvatarUrl,
-                                sellerBusiness: product.sellerBusiness,
-                                radius: 9,
-                                brandColor: brandColor,
-                              ),
-                              const SizedBox(width: 5),
-                              Expanded(
-                                child: Text(
-                                  product.sellerBusiness,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark ? Colors.white : const Color(0xFF1B232D),
-                                    letterSpacing: 0.1,
+                          // 2. Seller Section: Business name with brand name underneath; tapping opens BusinessDetailPage
+                          InkWell(
+                            key: ValueKey('product_card_business_${product.id}'),
+                            onTap: () => _openBusinessPage(context),
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 1.0),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  SellerAvatar(
+                                    imageUrl: product.sellerAvatarUrl,
+                                    sellerBusiness: product.sellerBusiness,
+                                    radius: 9,
+                                    brandColor: brandColor,
                                   ),
-                                ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          product.sellerBusiness,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.1,
+                                            color: isDark ? Colors.white : const Color(0xFF1B232D),
+                                            letterSpacing: 0.1,
+                                          ),
+                                        ),
+                                        if (product.brand.isNotEmpty)
+                                          Text(
+                                            product.brand,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 9.0,
+                                              fontWeight: FontWeight.w500,
+                                              height: 1.05,
+                                              color: subtextColor,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                           const SizedBox(height: 2),
 
                           // 3. Product Name (up to 2 lines)
-                          Text(
-                            product.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              height: 1.15,
+                          Flexible(
+                            child: Text(
+                              product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.12,
+                              ),
                             ),
                           ),
                           if (product.model.isNotEmpty) ...[
@@ -528,6 +611,7 @@ class ProductCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 9.5,
+                                height: 1.05,
                                 color: subtextColor,
                               ),
                             ),

@@ -56,6 +56,8 @@ class ProductImageThumbnail extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? const Color(0xFF131920) : Colors.grey.shade100;
     final hasValidUrl = imageUrl != null && imageUrl!.trim().isNotEmpty;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final decodedWidth = ((width ?? 220.0) * dpr).round().clamp(96, 640);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
@@ -69,6 +71,7 @@ class ProductImageThumbnail extends StatelessWidget {
                 fit: fit,
                 width: width,
                 height: height,
+                cacheWidth: decodedWidth,
                 placeholder: Center(
                   child: Icon(fallbackIcon, size: iconSize, color: brandColor.withValues(alpha: 0.4)),
                 ),

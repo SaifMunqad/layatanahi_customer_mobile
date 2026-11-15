@@ -4,6 +4,8 @@ import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/product_image_thumbnail.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
+import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
@@ -110,7 +112,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       final seller = json['seller'];
       if (seller is Map) {
         json['business_name'] ??=
-            seller['branch_name'] ?? seller['business_name'];
+            seller['business_name'] ?? seller['name'] ?? seller['branch_name'];
         json['business_image'] ??= seller['image'];
       }
       final rawImg = json['image_path'] ?? json['image'] ?? json['imageUrl'];
@@ -363,21 +365,26 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
     final sourceProducts = AppDataManager.instance.products;
 
-    // Filter similar products (same category, different id)
-    final similarProducts = sourceProducts
-        .where(
-          (p) =>
-              p.id != _currentProduct.id &&
-              p.category == _currentProduct.category,
-        )
-        .toList();
+    // Filter similar products (same non-empty category, different id)
+    final hasSpecificCategory =
+        _currentProduct.category.isNotEmpty &&
+        _currentProduct.category.toLowerCase() != 'general';
+    final similarProducts = hasSpecificCategory
+        ? sourceProducts
+              .where(
+                (p) =>
+                    p.id != _currentProduct.id &&
+                    p.category == _currentProduct.category,
+              )
+              .toList()
+        : <Product>[];
 
-    // Filter other products (different categories)
+    // Filter other products (different categories or when category is empty)
     final otherProducts = sourceProducts
         .where(
           (p) =>
               p.id != _currentProduct.id &&
-              p.category != _currentProduct.category,
+              (!hasSpecificCategory || p.category != _currentProduct.category),
         )
         .take(6)
         .toList();
@@ -894,76 +901,103 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Seller Row (Avatar, Business Name, Brand, Category Pill)
+          // Seller Row (Fully rounded Avatar, Business Name, Brand, Optional Category Pill)
           Row(
             children: [
-              SellerAvatar(
-                imageUrl: _currentProduct.sellerAvatarUrl,
-                sellerBusiness: _currentProduct.sellerBusiness,
-                radius: 16,
-                brandColor: widget.brandColor,
-                isSquare: true,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            _currentProduct.sellerBusiness,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1B232D),
-                            ),
-                          ),
+                child: InkWell(
+                  key: const ValueKey('product_detail_business_row'),
+                  onTap: () {
+                    final business = AppDataManager.instance
+                        .resolveBusinessForProduct(_currentProduct);
+                    Navigator.of(context).push(
+                      RtlSlideRoute(
+                        page: BusinessDetailPage(
+                          business: business,
+                          brandColor: widget.brandColor,
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.verified_rounded,
-                          size: 14,
-                          color: Colors.blueAccent,
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        SellerAvatar(
+                          imageUrl: _currentProduct.sellerAvatarUrl,
+                          sellerBusiness: _currentProduct.sellerBusiness,
+                          radius: 16,
+                          brandColor: widget.brandColor,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      _currentProduct.sellerBusiness,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF1B232D),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    size: 14,
+                                    color: Colors.green,
+                                  ),
+                                ],
+                              ),
+                              if (_currentProduct.brand.isNotEmpty)
+                                Text(
+                                  _currentProduct.brand,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: subtextColor,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                    if (_currentProduct.brand.isNotEmpty)
-                      Text(
-                        'Brand: ${_currentProduct.brand}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: subtextColor,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: widget.brandColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  _currentProduct.category,
-                  style: TextStyle(
-                    color: widget.brandColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
+              if (_currentProduct.category.isNotEmpty &&
+                  _currentProduct.category.toLowerCase() != 'general') ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.brandColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _currentProduct.category,
+                    style: TextStyle(
+                      color: widget.brandColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
 
@@ -1029,7 +1063,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.check_circle_rounded,
+                      Icons.verified_rounded,
                       size: 13,
                       color: Colors.green,
                     ),
@@ -1204,7 +1238,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   isDark,
                   isEven: (rowIndex++ % 2 == 1),
                 ),
-              if (_currentProduct.category.isNotEmpty)
+              if (_currentProduct.category.isNotEmpty &&
+                  _currentProduct.category.toLowerCase() != 'general')
                 _buildAttributeRow(
                   'Category',
                   _currentProduct.category,

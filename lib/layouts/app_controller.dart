@@ -231,12 +231,14 @@ class AppController extends ChangeNotifier {
   Future<void> _reloadPartitionData() async {
     try {
       _shipmentAddresses.clear();
-      final settings = await AppDatabase.instance.getUserSettings();
-      if (settings != null && settings['notification_prefs_json'] != null) {
-        // Can reload notification preferences if desired
+      if (AppDatabase.instance.isOpen) {
+        final settings = await AppDatabase.instance.getUserSettings();
+        if (settings != null && settings['notification_prefs_json'] != null) {
+          // Can reload notification preferences if desired
+        }
+        await AppDataManager.instance.loadFromLocalCache();
       }
-      await AppDataManager.instance.loadFromLocalCache();
-      AppDataManager.instance.syncFromBackend();
+      unawaited(AppDataManager.instance.syncFromBackend());
       notifyListeners();
     } catch (_) {}
   }
@@ -267,19 +269,22 @@ class AppController extends ChangeNotifier {
     _userProfile = updated;
     _isLoggedIn = true;
     AppDatabase.instance.setSession(userId: updated.username);
-    AppDatabase.instance.saveUserSession(
-      UserSession(
-        userId: updated.username,
-        authToken: _authToken,
-        userName: updated.fullName,
-        userEmail: updated.email,
-        userPhone: updated.phone,
-        isActive: true,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
-    _reloadPartitionData();
+    if (AppDatabase.instance.isOpen) {
+      unawaited(
+        AppDatabase.instance.saveUserSession(
+          UserSession(
+            userId: updated.username,
+            authToken: _authToken,
+            userName: updated.fullName,
+            userEmail: updated.email,
+            userPhone: updated.phone,
+            isActive: true,
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+            updatedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ),
+      );
+    }
     notifyListeners();
   }
 
@@ -871,62 +876,127 @@ class ShipmentAddress {
 
   Map<String, dynamic> toMap() => {
     'id': id,
+    'customer_city_id': customerCityId,
     'recipient_name': recipientName,
     'phone_number': phoneNumber,
     'province': province,
     'city': city,
+    'district': district,
     'street_address': district.isNotEmpty
         ? '$district, $streetAddress'
         : streetAddress,
     'tag': label,
     'is_default': isDefault ? 1 : 0,
+    'latitude': latitude,
+    'longitude': longitude,
+    'delivery_notes': deliveryNotes,
   };
 
   factory ShipmentAddress.fromApi(Map<String, dynamic> map) {
     final city = map['customer_city'] is Map
         ? Map<String, dynamic>.from(map['customer_city'] as Map)
-        : <String, dynamic>{};
+        : (map['city'] is Map
+            ? Map<String, dynamic>.from(map['city'] as Map)
+            : <String, dynamic>{});
+    final cityName = city['name']?.toString() ??
+        city['title']?.toString() ??
+        city['name_en']?.toString() ??
+        city['name_prs']?.toString() ??
+        city['code']?.toString() ??
+        (map['city'] is String ? map['city'].toString() : null) ??
+        map['city_name']?.toString() ??
+        '';
+
     return ShipmentAddress(
       id: map['id']?.toString() ?? '',
       customerCityId:
           int.tryParse(map['customer_city_id']?.toString() ?? '') ?? 0,
-      recipientName: map['recipient_name']?.toString() ?? '',
-      phoneNumber:
-          map['phone']?.toString() ?? map['phone_number']?.toString() ?? '',
-      province: map['province']?.toString() ?? 'Kabul',
-      city: city['name']?.toString() ??
-          city['title']?.toString() ??
-          city['code']?.toString() ??
-          map['city']?.toString() ??
+      recipientName: map['recipient_name']?.toString() ??
+          map['contact_name']?.toString() ??
+          map['name']?.toString() ??
+          map['full_name']?.toString() ??
           '',
-      district: map['district']?.toString() ?? '',
+      phoneNumber: map['phone']?.toString() ??
+          map['phone_number']?.toString() ??
+          map['mobile']?.toString() ??
+          map['contact_phone']?.toString() ??
+          '',
+      province: map['province']?.toString() ??
+          city['province']?.toString() ??
+          'Kabul',
+      city: cityName,
+      district: map['district']?.toString() ??
+          map['address_two']?.toString() ??
+          map['area']?.toString() ??
+          map['nahia']?.toString() ??
+          '',
       streetAddress: map['address_one']?.toString() ??
           map['street_address']?.toString() ??
           map['address']?.toString() ??
+          map['address_line_1']?.toString() ??
           '',
       deliveryNotes: map['delivery_instructions']?.toString() ??
-          map['notes']?.toString(),
-      label: map['label']?.toString() ?? 'Address',
-      isDefault: map['is_default'] == true || map['is_default'] == 1,
-      latitude: double.tryParse(map['latitude']?.toString() ?? '') ?? 0,
-      longitude: double.tryParse(map['longitude']?.toString() ?? '') ?? 0,
+          map['notes']?.toString() ??
+          map['instructions']?.toString() ??
+          map['delivery_notes']?.toString(),
+      label: map['label']?.toString() ??
+          map['tag']?.toString() ??
+          map['type']?.toString() ??
+          'Home',
+      isDefault: map['is_default'] == true ||
+          map['is_default'] == 1 ||
+          map['is_default'] == '1' ||
+          map['default'] == true ||
+          map['default'] == 1,
+      latitude: double.tryParse(
+              map['latitude']?.toString() ?? map['lat']?.toString() ?? '') ??
+          0,
+      longitude: double.tryParse(map['longitude']?.toString() ??
+              map['lng']?.toString() ??
+              map['long']?.toString() ??
+              '') ??
+          0,
     );
   }
 
   factory ShipmentAddress.fromMap(Map<String, dynamic> map) {
-    final rawAddress =
-        (map['street_address'] ?? map['streetAddress']) as String? ?? '';
+    final rawAddress = (map['street_address'] ??
+            map['streetAddress'] ??
+            map['address_one'] ??
+            map['address']) as String? ??
+        '';
     return ShipmentAddress(
-      id: map['id'] as String,
-      recipientName:
-          (map['recipient_name'] ?? map['recipientName']) as String? ?? '',
-      phoneNumber: (map['phone_number'] ?? map['phoneNumber']) as String? ?? '',
+      id: map['id']?.toString() ?? '',
+      customerCityId:
+          int.tryParse(map['customer_city_id']?.toString() ?? '') ?? 0,
+      recipientName: (map['recipient_name'] ??
+              map['recipientName'] ??
+              map['name']) as String? ??
+          '',
+      phoneNumber: (map['phone_number'] ??
+              map['phoneNumber'] ??
+              map['phone']) as String? ??
+          '',
       province: map['province'] as String? ?? 'Kabul',
       city: map['city'] as String? ?? 'Kabul',
-      district: '',
+      district: map['district'] as String? ?? '',
       streetAddress: rawAddress,
+      deliveryNotes: (map['delivery_notes'] ??
+              map['deliveryNotes'] ??
+              map['delivery_instructions'] ??
+              map['notes']) as String?,
       label: (map['tag'] ?? map['label']) as String? ?? 'Home',
-      isDefault: (map['is_default'] == 1 || map['isDefault'] == true),
+      isDefault: (map['is_default'] == 1 ||
+          map['is_default'] == true ||
+          map['isDefault'] == true),
+      latitude: double.tryParse(
+              map['latitude']?.toString() ?? map['lat']?.toString() ?? '') ??
+          0,
+      longitude: double.tryParse(map['longitude']?.toString() ??
+              map['lng']?.toString() ??
+              map['long']?.toString() ??
+              '') ??
+          0,
     );
   }
 }
