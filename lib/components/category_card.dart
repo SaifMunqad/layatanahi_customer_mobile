@@ -135,6 +135,9 @@ class CategoryCard extends StatelessWidget {
                 AppCachedImage(
                   imageUrl: category.imageUrl!,
                   fit: BoxFit.cover,
+                  cacheWidth: (240 * MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                      .clamp(120, 640),
                   placeholder: Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -200,15 +203,6 @@ class CategoryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 24,
-                      height: 3,
-                      margin: const EdgeInsets.only(bottom: 6),
-                      decoration: BoxDecoration(
-                        color: brandColor,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
                     Text(
                       category.title,
                       maxLines: 2,
@@ -297,6 +291,9 @@ class CategorySearchTile extends StatelessWidget {
                     child: AppCachedImage(
                       imageUrl: category.imageUrl!,
                       fit: BoxFit.cover,
+                      cacheWidth: (32 * MediaQuery.devicePixelRatioOf(context))
+                          .round()
+                          .clamp(48, 128),
                       placeholder: Container(
                         color: brandColor.withValues(alpha: 0.15),
                         child: Icon(Icons.category_rounded, size: 16, color: brandColor),

@@ -23,16 +23,184 @@ class BrandItem {
   });
 
   factory BrandItem.fromServerJson(Map<String, dynamic> json) {
+    final countryMap = json['country'] is Map
+        ? Map<String, dynamic>.from(json['country'] as Map)
+        : null;
+
+    String countryCode = (json['country_code'] ??
+            json['iso2'] ??
+            countryMap?['code'] ??
+            countryMap?['iso2'] ??
+            countryMap?['country_code'] ??
+            '')
+        .toString()
+        .trim();
+
+    String rawCountry = '';
+    if (countryMap != null) {
+      rawCountry = (countryMap['name'] ??
+              countryMap['title'] ??
+              countryMap['country_name'] ??
+              countryMap['en_name'] ??
+              countryMap['label'] ??
+              '')
+          .toString()
+          .trim();
+    } else if (json['country'] != null) {
+      rawCountry = json['country'].toString().trim();
+    }
+
+    if (rawCountry.isEmpty || rawCountry == 'null') {
+      rawCountry = (json['country_name'] ??
+              json['origin_country'] ??
+              json['country_of_origin'] ??
+              json['origin'] ??
+              json['made_in'] ??
+              '')
+          .toString()
+          .trim();
+    }
+    if (rawCountry == 'null' || rawCountry.toLowerCase() == 'global') {
+      rawCountry = '';
+    }
+    if (rawCountry.isEmpty && countryCode.isNotEmpty) {
+      rawCountry = _countryNameFromCode(countryCode) ?? countryCode.toUpperCase();
+    }
+
+    String rawFlag = (json['country_flag'] ??
+            countryMap?['flag'] ??
+            countryMap?['emoji'] ??
+            '')
+        .toString()
+        .trim();
+    if (rawFlag.isEmpty || rawFlag == 'null') {
+      rawFlag = _flagFromCode(countryCode) ?? _flagFromCountryName(rawCountry) ?? '🌐';
+    }
+
     return BrandItem(
       id: (json['id'] ?? '').toString(),
       name: (json['name'] ?? 'Brand').toString(),
       tag: (json['tag'] ?? json['category'] ?? 'Official Brand').toString(),
-      country: (json['country'] ?? 'Global').toString(),
-      countryFlag: (json['country_flag'] ?? '🌐').toString(),
+      country: rawCountry,
+      countryFlag: rawFlag,
       website: (json['website'] ?? '').toString(),
       icon: Icons.verified_rounded,
-      description: (json['description'] ?? 'Verified official brand on Layatanahi.').toString(),
+      description:
+          (json['description'] ?? 'Verified official brand on Layatanahi.')
+              .toString(),
     );
+  }
+
+  static String? _flagFromCode(String code) {
+    final upper = code.trim().toUpperCase();
+    if (upper.length != 2) return null;
+    final c1 = upper.codeUnitAt(0);
+    final c2 = upper.codeUnitAt(1);
+    if (c1 < 65 || c1 > 90 || c2 < 65 || c2 > 90) return null;
+    return String.fromCharCodes([0x1F1E6 + (c1 - 65), 0x1F1E6 + (c2 - 65)]);
+  }
+
+  static String? _flagFromCountryName(String name) {
+    switch (name.trim().toLowerCase()) {
+      case 'afghanistan':
+        return '🇦🇫';
+      case 'united states':
+      case 'usa':
+      case 'us':
+        return '🇺🇸';
+      case 'china':
+        return '🇨🇳';
+      case 'japan':
+        return '🇯🇵';
+      case 'south korea':
+      case 'korea':
+        return '🇰🇷';
+      case 'germany':
+        return '🇩🇪';
+      case 'united kingdom':
+      case 'uk':
+        return '🇬🇧';
+      case 'france':
+        return '🇫🇷';
+      case 'italy':
+        return '🇮🇹';
+      case 'switzerland':
+        return '🇨🇭';
+      case 'turkey':
+      case 'türkiye':
+        return '🇹🇷';
+      case 'india':
+        return '🇮🇳';
+      case 'pakistan':
+        return '🇵🇰';
+      case 'iran':
+        return '🇮🇷';
+      case 'united arab emirates':
+      case 'uae':
+        return '🇦🇪';
+      case 'saudi arabia':
+        return '🇸🇦';
+      case 'hong kong':
+        return '🇭🇰';
+      case 'taiwan':
+        return '🇹🇼';
+      case 'canada':
+        return '🇨🇦';
+      case 'netherlands':
+        return '🇳🇱';
+      case 'spain':
+        return '🇪🇸';
+      case 'sweden':
+        return '🇸🇪';
+      default:
+        return null;
+    }
+  }
+
+  static String? _countryNameFromCode(String code) {
+    switch (code.trim().toUpperCase()) {
+      case 'AF':
+        return 'Afghanistan';
+      case 'US':
+        return 'United States';
+      case 'CN':
+        return 'China';
+      case 'JP':
+        return 'Japan';
+      case 'KR':
+        return 'South Korea';
+      case 'DE':
+        return 'Germany';
+      case 'GB':
+      case 'UK':
+        return 'United Kingdom';
+      case 'FR':
+        return 'France';
+      case 'IT':
+        return 'Italy';
+      case 'CH':
+        return 'Switzerland';
+      case 'TR':
+        return 'Turkey';
+      case 'IN':
+        return 'India';
+      case 'PK':
+        return 'Pakistan';
+      case 'IR':
+        return 'Iran';
+      case 'AE':
+        return 'United Arab Emirates';
+      case 'SA':
+        return 'Saudi Arabia';
+      case 'HK':
+        return 'Hong Kong';
+      case 'TW':
+        return 'Taiwan';
+      case 'CA':
+        return 'Canada';
+      default:
+        return null;
+    }
   }
 
   /// Master list of official brands
@@ -196,62 +364,38 @@ class BrandCard extends StatelessWidget {
               ),
               const Spacer(),
 
-              // Country Name with Flag
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: brandColor.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      brand.countryFlag,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        brand.country,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade300 : Colors.grey.shade800,
+              // Country Name with Flag (hidden if no country is known or generic 'Global')
+              if (brand.country.trim().isNotEmpty &&
+                  brand.country.trim().toLowerCase() != 'global')
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: brandColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        brand.countryFlag,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          brand.country,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.grey.shade300 : Colors.grey.shade800,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-
-              // Website text link
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.language_rounded,
-                    size: 11,
-                    color: brandColor,
-                  ),
-                  const SizedBox(width: 3),
-                  Flexible(
-                    child: Text(
-                      brand.website,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: brandColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -321,7 +465,7 @@ class BrandSearchTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Icon(Icons.check_circle_rounded, size: 13, color: brandColor),
+                    const Icon(Icons.verified_rounded, size: 13, color: Colors.green),
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),

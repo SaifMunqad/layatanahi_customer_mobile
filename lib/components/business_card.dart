@@ -538,9 +538,9 @@ class BusinessCard extends StatelessWidget {
                         color: Theme.of(context).scaffoldBackgroundColor,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.check_circle_rounded,
-                        color: brandColor,
+                      child: const Icon(
+                        Icons.verified_rounded,
+                        color: Colors.green,
                         size: 16,
                       ),
                     ),
@@ -622,24 +622,12 @@ class BusinessCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                   ),
                   onPressed: onView,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        l10n?.view ?? 'View',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Directionality.of(context) == TextDirection.rtl
-                            ? Icons.arrow_back_rounded
-                            : Icons.arrow_forward_rounded,
-                        size: 14,
-                      ),
-                    ],
+                  child: Text(
+                    l10n?.view ?? 'View',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
@@ -749,10 +737,10 @@ class BusinessBranchCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 3),
-                              Icon(
-                                Icons.check_circle_rounded,
+                              const Icon(
+                                Icons.verified_rounded,
                                 size: 12,
-                                color: brandColor,
+                                color: Colors.green,
                               ),
                             ],
                           ),

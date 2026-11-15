@@ -141,8 +141,10 @@ void main() {
       expect(find.text(testBusiness.category), findsOneWidget);
       expect(find.text('${testBusiness.address}, ${testBusiness.city}'), findsOneWidget);
 
-      // Verify View button is present
+      // Verify View button is present without arrow icon
       expect(find.text('View'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_forward_rounded), findsNothing);
+      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
 
       // Verify NO rating is rendered
       expect(find.textContaining('★'), findsNothing);
@@ -264,7 +266,7 @@ void main() {
   });
 
   group('BrandCard & BrandProductsPage Tests', () {
-    testWidgets('BrandCard displays brand name, tag, country name with flag, website and NO follow button', (tester) async {
+    testWidgets('BrandCard displays brand name, tag, country name with flag, and NO website link or follow button', (tester) async {
       bool tapped = false;
       final testBrand = BrandItem.sampleBrands.first;
 
@@ -285,12 +287,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Brand name, tag, country, flag, and website
+      // Verify Brand name, tag, country, and flag
       expect(find.text(testBrand.name), findsOneWidget);
       expect(find.text(testBrand.tag), findsOneWidget);
       expect(find.text(testBrand.country), findsOneWidget);
       expect(find.text(testBrand.countryFlag), findsOneWidget);
-      expect(find.text(testBrand.website), findsOneWidget);
+
+      // Verify website link is NOT shown on BrandCard
+      expect(find.text(testBrand.website), findsNothing);
+      expect(find.byIcon(Icons.language_rounded), findsNothing);
 
       // Verify NO follow/following or followers count
       expect(find.text('Follow'), findsNothing);
@@ -446,10 +451,10 @@ void main() {
       final delegate = gridView.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
       expect(delegate.crossAxisCount, equals(2));
 
-      // Verify brands are rendered with countries and websites
+      // Verify brands are rendered with countries and WITHOUT websites
       expect(find.text('Apple'), findsOneWidget);
       expect(find.text('United States'), findsWidgets);
-      expect(find.text('www.apple.com'), findsOneWidget);
+      expect(find.text('www.apple.com'), findsNothing);
 
       // Verify no follow button in the tab
       expect(find.text('Follow'), findsNothing);
