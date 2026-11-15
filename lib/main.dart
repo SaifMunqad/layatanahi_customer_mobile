@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
-import 'package:layatanahi_mobile/layouts/splash_screen.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
+import 'package:layatanahi_mobile/services/app_log_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Fallback for Cupertino localizations when targeting languages without
@@ -29,19 +30,44 @@ class FallbackCupertinoLocalizationsDelegate
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize persistent error logging service
   try {
-    // Timeout safeguard: Ensure runApp is ALWAYS reached promptly,
-    // preventing the app from freezing on Android native launch splash screen
-    await Future.wait([
-      AppController.instance.initStorage().timeout(const Duration(seconds: 3)),
-      AppDataManager.instance.loadFromLocalCache().timeout(const Duration(seconds: 3)),
-    ]).timeout(const Duration(seconds: 4));
+    await AppLogService.instance.init();
+  } catch (_) {}
+
+  // Global Flutter framework error hook
+  FlutterError.onError = (FlutterErrorDetails details) {
+    AppLogService.instance.logError(
+      details.exceptionAsString(),
+      error: details.exception,
+      stackTrace: details.stack,
+      tag: 'FlutterError',
+      extra: {'library': details.library, 'context': details.context?.toString()},
+    );
+    FlutterError.presentError(details);
+  };
+
+  // Global unhandled asynchronous error hook
+  PlatformDispatcher.instance.onError = (error, stack) {
+    AppLogService.instance.logError(
+      error.toString(),
+      error: error,
+      stackTrace: stack,
+      tag: 'PlatformDispatcher',
+    );
+    return true;
+  };
+
+  try {
+    // Load local storage & cached data first so Home opens immediately with cached data.
+    // Server sync starts only after HomeLayout is fully opened.
+    await AppController.instance.initStorage().timeout(const Duration(seconds: 3));
+    await AppDataManager.instance.loadFromLocalCache().timeout(const Duration(seconds: 3));
   } catch (e) {
     debugPrint('Startup cache/storage initialization: $e');
   }
 
-  // Asynchronously synchronize latest data from backend in background without blocking runApp
-  unawaited(AppDataManager.instance.syncFromBackend());
   runApp(const MyApp());
 }
 
@@ -129,7 +155,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             ...AppLocalizations.localizationsDelegates,
             FallbackCupertinoLocalizationsDelegate(),
           ],
-          home: const SplashScreen(nextScreen: AppLayout()),
+          home: const AppLayout(),
         );
       },
     );

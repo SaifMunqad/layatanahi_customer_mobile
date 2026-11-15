@@ -8,6 +8,7 @@ import 'package:layatanahi_mobile/layouts/app_layout.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
 import 'package:layatanahi_mobile/layouts/discover_layout.dart';
+import 'package:layatanahi_mobile/layouts/home_layout.dart';
 import 'package:layatanahi_mobile/layouts/message_layout.dart';
 import 'package:layatanahi_mobile/layouts/notification_layout.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
@@ -115,14 +116,14 @@ void main() {
 
       // Profile avatar on top start
       final profileAvatarFinder = find.descendant(
-        of: find.byType(SliverAppBar),
+        of: find.byKey(HomeLayout.topBarKey),
         matching: find.byType(UserAvatar),
       );
       expect(profileAvatarFinder, findsOneWidget);
 
       // Search button on top end
       final searchButtonFinder = find.descendant(
-        of: find.byType(SliverAppBar),
+        of: find.byKey(HomeLayout.topBarKey),
         matching: find.byIcon(Icons.search_rounded),
       );
       expect(searchButtonFinder, findsOneWidget);
@@ -143,7 +144,7 @@ void main() {
 
       // Tap top end search button
       final searchButtonFinder = find.descendant(
-        of: find.byType(SliverAppBar),
+        of: find.byKey(HomeLayout.topBarKey),
         matching: find.byIcon(Icons.search_rounded),
       );
       await tester.tap(searchButtonFinder);
@@ -173,7 +174,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final profileAvatarFinder = find.descendant(
-        of: find.byType(SliverAppBar),
+        of: find.byKey(HomeLayout.topBarKey),
         matching: find.byType(UserAvatar),
       );
       await tester.tap(profileAvatarFinder);
@@ -222,7 +223,7 @@ void main() {
       expect(searchInRail, findsNothing);
 
       final searchInHomeAppBar = find.descendant(
-        of: find.byType(SliverAppBar),
+        of: find.byKey(HomeLayout.topBarKey),
         matching: find.byIcon(Icons.search_rounded),
       );
       expect(searchInHomeAppBar, findsNothing);
