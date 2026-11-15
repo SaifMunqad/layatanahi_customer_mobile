@@ -168,9 +168,9 @@ class _BusinessBranchPageState extends State<BusinessBranchPage> {
                               ),
                               if (widget.business.isVerified) ...[
                                 const SizedBox(width: 4),
-                                Icon(
+                                const Icon(
                                   Icons.verified_rounded,
-                                  color: widget.brandColor,
+                                  color: Colors.green,
                                   size: 15,
                                 ),
                               ],
@@ -376,7 +376,7 @@ class _BusinessBranchPageState extends State<BusinessBranchPage> {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.verified_outlined, size: 18, color: widget.brandColor),
+                    const Icon(Icons.verified_rounded, size: 18, color: Colors.green),
                     const SizedBox(width: 8),
                     Text(
                       l10n?.servicesAndAmenities ?? 'Services & Amenities',
@@ -404,10 +404,10 @@ class _BusinessBranchPageState extends State<BusinessBranchPage> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.check_circle_outline_rounded,
+                          const Icon(
+                            Icons.verified_rounded,
                             size: 14,
-                            color: widget.brandColor,
+                            color: Colors.green,
                           ),
                           const SizedBox(width: 6),
                           Text(

@@ -391,7 +391,7 @@ class _AppOverlayBrowserState extends State<AppOverlayBrowser>
                             ),
                           ),
                           onPressed: () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
+                          icon: const Icon(Icons.verified_rounded, size: 20),
                           label: const Text(
                             'I Have Paid • Verify Payment',
                             style: TextStyle(

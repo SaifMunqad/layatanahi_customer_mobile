@@ -137,9 +137,9 @@ class _BrandProductsPageState extends State<BrandProductsPage> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Icon(
+                              const Icon(
                                 Icons.verified_rounded,
-                                color: widget.brandColor,
+                                color: Colors.green,
                                 size: 18,
                               ),
                             ],

@@ -908,7 +908,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                         obscureText: true,
                         decoration: InputDecoration(
                           labelText: 'Confirm New Password',
-                          prefixIcon: const Icon(Icons.check_circle_outline_rounded, size: 20),
+                          prefixIcon: const Icon(Icons.verified_rounded, size: 20, color: Colors.green),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -1584,7 +1584,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.check_circle_rounded, size: 14, color: Colors.green),
+                        Icon(Icons.verified_rounded, size: 14, color: Colors.green),
                         SizedBox(width: 4),
                         Text(
                           'Connected',
@@ -1682,7 +1682,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.check_circle_rounded, size: 14, color: Colors.green),
+                        Icon(Icons.verified_rounded, size: 14, color: Colors.green),
                         SizedBox(width: 4),
                         Text(
                           'Connected',
@@ -1948,7 +1948,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.check_circle_rounded, size: 14, color: Colors.green),
+                                  Icon(Icons.verified_rounded, size: 14, color: Colors.green),
                                   SizedBox(width: 4),
                                   Text(
                                     'Active',
@@ -1999,7 +1999,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.check_circle_rounded, size: 14, color: Colors.green),
+                                  Icon(Icons.verified_rounded, size: 14, color: Colors.green),
                                   SizedBox(width: 4),
                                   Text(
                                     'Active',

@@ -410,7 +410,7 @@ class _BranchThreadTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(Icons.verified_rounded, size: 14, color: brandColor),
+                        const Icon(Icons.verified_rounded, size: 14, color: Colors.green),
                         const SizedBox(width: 8),
                         Text(
                           thread.time,
@@ -618,7 +618,7 @@ class _BranchChatPageState extends State<BranchChatPage> {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(Icons.verified_rounded, size: 14, color: widget.brandColor),
+                      const Icon(Icons.verified_rounded, size: 14, color: Colors.green),
                     ],
                   ),
                   Text(

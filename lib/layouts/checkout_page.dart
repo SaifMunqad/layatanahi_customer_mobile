@@ -63,21 +63,29 @@ class _CheckoutPageState extends State<CheckoutPage> {
       controller.replaceShipmentAddresses([]);
       return;
     }
-    var response = await ApiService.instance.get(
-      '/v1/mobile/customer/shipment-info',
+    final response = await ApiService.instance.get(
+      '/v1/customer/shipment-info',
     );
-    if (!response.isSuccess && response.statusCode == 404) {
-      response = await ApiService.instance.get('/v1/customer/shipment-info');
-    }
     if (!mounted) return;
-    if (!response.isSuccess || response.data is! Map) {
+    if (!response.isSuccess) {
       if (controller.shipmentAddresses.isEmpty) {
         setState(() => _selectedAddressId = null);
       }
       return;
     }
-    final responseData = response.data;
-    final rawList = responseData is Map ? responseData['data'] : null;
+    List? rawList;
+    if (response.data is List) {
+      rawList = response.data as List;
+    } else if (response.data is Map) {
+      final d = response.data['data'];
+      if (d is List) {
+        rawList = d;
+      } else if (d is Map && d['data'] is List) {
+        rawList = d['data'] as List;
+      } else if (response.data['shipment_info'] is List) {
+        rawList = response.data['shipment_info'] as List;
+      }
+    }
     if (rawList is! List) {
       if (controller.shipmentAddresses.isNotEmpty && _selectedAddressId == null) {
         final defaults = controller.shipmentAddresses.where((a) => a.isDefault);
@@ -1132,10 +1140,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
             ),
             child: Icon(
               _isPaid
-                  ? Icons.check_circle_rounded
+                  ? Icons.verified_rounded
                   : (isHesabPay
                         ? Icons.pending_actions_rounded
-                        : Icons.check_circle_rounded),
+                        : Icons.verified_rounded),
               color: _isPaid
                   ? Colors.green.shade600
                   : (isHesabPay
@@ -1426,7 +1434,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         children: [
                           Icon(
                             _isPaid
-                                ? Icons.check_circle_rounded
+                                ? Icons.verified_rounded
                                 : Icons.pending_rounded,
                             size: 14,
                             color: _isPaid

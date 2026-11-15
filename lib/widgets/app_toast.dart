@@ -314,7 +314,7 @@ class _AppToastHostState extends State<AppToastHost>
         bgColor = const Color(0x662E7D32); // Green with 40% opacity
         borderColor = const Color(0x994CAF50);
         fgColor = Colors.white;
-        icon = Icons.check_circle_rounded;
+        icon = Icons.verified_rounded;
         break;
       case ToastType.error:
         bgColor = const Color(0x66C62828); // Red with 40% opacity

@@ -65,7 +65,7 @@ class _NotificationLayoutState extends State<NotificationLayout> {
         body: 'Order #LT-7840 was delivered to your address in Shar-e-Naw, Kabul.',
         timestamp: 'Yesterday',
         category: 'Orders',
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.verified_rounded,
         isRead: true,
       ),
       _NotificationItem(

@@ -205,7 +205,7 @@ class AppEntityTile extends StatelessWidget {
                     ),
                     if (isVerified) ...[
                       const SizedBox(width: 6),
-                      Icon(Icons.verified_rounded, size: 15, color: brandColor),
+                      const Icon(Icons.verified_rounded, size: 15, color: Colors.green),
                     ],
                   ],
                 ),

@@ -614,8 +614,8 @@ class _ChatBubble extends StatelessWidget {
                         child: ActionChip(
                           avatar: CircleAvatar(
                             radius: 10,
-                            backgroundColor: brandColor.withValues(alpha: 0.2),
-                            child: Icon(Icons.verified_rounded, size: 12, color: brandColor),
+                            backgroundColor: Colors.green.withValues(alpha: 0.2),
+                            child: const Icon(Icons.verified_rounded, size: 12, color: Colors.green),
                           ),
                           label: Text(brand.name, style: const TextStyle(fontSize: 12)),
                           onPressed: () {

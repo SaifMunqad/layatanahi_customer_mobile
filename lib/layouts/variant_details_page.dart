@@ -113,7 +113,7 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
       image: photo,
       images: details.photos,
       model: modelLine,
-      category: details.category ?? 'General',
+      category: details.category ?? '',
       description: details.description ?? '',
       attributes: details.specificationsMap,
       rating: details.reviews.hasReviews ? details.reviews.averageRating : null,
@@ -340,10 +340,10 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
           if (details.brandName.isNotEmpty) ...[
             Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.verified_rounded,
                   size: 15,
-                  color: widget.brandColor,
+                  color: Colors.green,
                 ),
                 const SizedBox(width: 5),
                 Text(
@@ -438,7 +438,7 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
                   children: [
                     Icon(
                       details.totalQuantity > 0
-                          ? Icons.check_circle_rounded
+                          ? Icons.verified_rounded
                           : Icons.remove_circle_outline_rounded,
                       size: 13,
                       color: details.totalQuantity > 0

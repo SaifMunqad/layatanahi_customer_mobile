@@ -643,8 +643,9 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
                 selected: _onlyAvailable,
                 showCheckmark: true,
                 avatar: const Icon(
-                  Icons.check_circle_outline_rounded,
+                  Icons.verified_rounded,
                   size: 16,
+                  color: Colors.green,
                 ),
                 label: const Text(
                   'In Stock Only',

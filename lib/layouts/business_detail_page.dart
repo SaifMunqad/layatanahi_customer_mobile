@@ -176,9 +176,9 @@ class _BusinessDetailPageState extends State<BusinessDetailPage> {
                               ),
                               if (_business.isVerified) ...[
                                 const SizedBox(width: 6),
-                                Icon(
-                                  Icons.check_circle_rounded,
-                                  color: widget.brandColor,
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  color: Colors.green,
                                   size: 18,
                                 ),
                               ],
