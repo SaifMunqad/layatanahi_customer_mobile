@@ -15,6 +15,7 @@ import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/layouts/shipment_info_page.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/system_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
@@ -24,13 +25,32 @@ import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 /// 1. Profile Info (Avatar, Name, Edit Profile)
 /// 2. Orders & Purchases (My Orders, My Payments, Shipment Info)
 /// 3. General Settings (Settings, Notifications, Help & Support, Sign In / Sign Out)
-class ProfileLayout extends StatelessWidget {
+class ProfileLayout extends StatefulWidget {
   final Color brandColor;
 
   const ProfileLayout({
     super.key,
     this.brandColor = Colors.cyan,
   });
+
+  @override
+  State<ProfileLayout> createState() => _ProfileLayoutState();
+}
+
+class _ProfileLayoutState extends State<ProfileLayout> {
+  @override
+  void initState() {
+    super.initState();
+    if (AppController.instance.isLoggedIn) {
+      AppDataManager.instance.syncUserData();
+    }
+  }
+
+  Future<void> _onRefresh() async {
+    if (AppController.instance.isLoggedIn) {
+      await AppDataManager.instance.syncUserData();
+    }
+  }
 
   void _onAvatarTapped(BuildContext context) {
     final isGuest = AppController.instance.isGuest;
@@ -51,6 +71,7 @@ class ProfileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final brandColor = widget.brandColor;
 
     return ListenableBuilder(
       listenable: AppController.instance,
@@ -93,9 +114,11 @@ class ProfileLayout extends StatelessWidget {
                 )
               : null,
           body: SafeArea(
-            child: ListView(
-              padding: AppResponsive.padding(context, vertical: 16.0, defaultHorizontal: 20.0),
-              children: [
+            child: RefreshIndicator(
+              onRefresh: _onRefresh,
+              child: ListView(
+                padding: AppResponsive.padding(context, vertical: 16.0, defaultHorizontal: 20.0),
+                children: [
                 // Interactive Avatar:
                 // - Guests: taps open Login/Register
                 // - Logged in: taps open Edit Profile & Image Cropper
@@ -310,8 +333,9 @@ class ProfileLayout extends StatelessWidget {
               ],
             ),
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 }

@@ -4,6 +4,7 @@ import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/app_log_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Dedicated Shipment / Delivery Info page layout.
@@ -24,8 +25,7 @@ class ShipmentInfoPage extends StatefulWidget {
 }
 
 class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
-  static const _shipmentEndpoint = '/v1/mobile/customer/shipment-info';
-  static const _fallbackShipmentEndpoint = '/v1/customer/shipment-info';
+  static const _shipmentEndpoint = '/v1/customer/shipment-info';
   List<Map<String, dynamic>> _cities = [];
   bool _isLoading = true;
   bool _isSaving = false;
@@ -34,7 +34,12 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
   @override
   void initState() {
     super.initState();
-    _loadShipmentInfo();
+    _initData();
+  }
+
+  Future<void> _initData() async {
+    await _loadCities();
+    await _loadShipmentInfo();
   }
 
   Future<void> _loadShipmentInfo() async {
@@ -52,12 +57,14 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
       _isLoading = true;
       _loadError = null;
     });
-    var response = await ApiService.instance.get(_shipmentEndpoint);
-    if (!response.isSuccess && response.statusCode == 404) {
-      response = await ApiService.instance.get(_fallbackShipmentEndpoint);
-    }
+    final response = await ApiService.instance.get(_shipmentEndpoint);
     if (!mounted) return;
-    if (!response.isSuccess || response.data is! Map) {
+    if (!response.isSuccess) {
+      AppLogService.instance.logError(
+        'Could not load shipment addresses: ${response.message}',
+        tag: 'ShipmentInfo',
+        extra: {'endpoint': _shipmentEndpoint, 'status': response.statusCode},
+      );
       AppController.instance.replaceShipmentAddresses([]);
       setState(() {
         _isLoading = false;
@@ -65,34 +72,82 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
       });
       return;
     }
-    final rawList = response.data['data'];
-    final addresses = rawList is List
+    List? rawList;
+    if (response.data is List) {
+      rawList = response.data as List;
+    } else if (response.data is Map) {
+      final mapData = response.data as Map;
+      if (mapData['data'] is List) {
+        rawList = mapData['data'] as List;
+      } else if (mapData['data'] is Map && mapData['data']['data'] is List) {
+        rawList = mapData['data']['data'] as List;
+      } else if (mapData['shipment_info'] is List) {
+        rawList = mapData['shipment_info'] as List;
+      } else if (mapData['addresses'] is List) {
+        rawList = mapData['addresses'] as List;
+      }
+    }
+    final addresses = (rawList != null)
         ? rawList
               .whereType<Map>()
               .map(
                 (item) =>
                     ShipmentAddress.fromApi(Map<String, dynamic>.from(item)),
               )
+              .map((addr) {
+                if (addr.city.isEmpty || addr.city.contains('-')) {
+                  final matchedCity = _cities.firstWhere(
+                    (c) =>
+                        int.tryParse(c['id']?.toString() ?? '') ==
+                        addr.customerCityId,
+                    orElse: () => {},
+                  );
+                  final resolvedName = matchedCity['name']?.toString() ??
+                      matchedCity['title']?.toString();
+                  if (resolvedName != null && resolvedName.isNotEmpty) {
+                    return addr.copyWith(city: resolvedName);
+                  }
+                }
+                return addr;
+              })
               .toList()
         : <ShipmentAddress>[];
     AppController.instance.replaceShipmentAddresses(addresses);
-    setState(() => _isLoading = false);
+    setState(() {
+      _isLoading = false;
+      _loadError = null;
+    });
   }
 
   Future<void> _loadCities() async {
-    var response = await ApiService.instance.get(
-      '/v1/mobile/customer/cities',
-    );
-    if (!response.isSuccess && response.statusCode == 404) {
-      response = await ApiService.instance.get('/v1/customer/cities');
-    }
+    final response = await ApiService.instance.get('/v1/customer/cities');
     final responseData = response.data;
-    final rawList = responseData is Map ? responseData['data'] : null;
+    List? rawList;
+    if (responseData is List) {
+      rawList = responseData;
+    } else if (responseData is Map) {
+      final d = responseData['data'];
+      if (d is List) {
+        rawList = d;
+      } else if (responseData['cities'] is List) {
+        rawList = responseData['cities'] as List;
+      }
+    }
     if (response.isSuccess && rawList is List) {
       _cities = rawList
           .whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
+    }
+    if (_cities.isEmpty) {
+      _cities = [
+        {'id': 1, 'name': 'Kabul'},
+        {'id': 2, 'name': 'Herat'},
+        {'id': 3, 'name': 'Mazar-i-Sharif'},
+        {'id': 4, 'name': 'Kandahar'},
+        {'id': 5, 'name': 'Jalalabad'},
+        {'id': 6, 'name': 'Kunduz'},
+      ];
     }
   }
 
@@ -101,7 +156,9 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
       AppToast.error('Sign in to manage shipment addresses.');
       return;
     }
-    await _loadCities();
+    if (_cities.isEmpty) {
+      await _loadCities();
+    }
     if (!mounted) return;
     if (_cities.isEmpty) {
       AppToast.error('Could not load available cities. Please try again.');
@@ -110,13 +167,7 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEditing = existing != null;
 
-    final latitudeController = TextEditingController(
-      text: existing?.latitude.toString() ?? '',
-    );
-    final longitudeController = TextEditingController(
-      text: existing?.longitude.toString() ?? '',
-    );
-    final streetController = TextEditingController(
+    final addressController = TextEditingController(
       text: existing?.streetAddress ?? '',
     );
     final notesController = TextEditingController(
@@ -128,7 +179,9 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
           (city) =>
               int.tryParse(city['id']?.toString() ?? '') == selectedCityId,
         )) {
-      selectedCityId = null;
+      selectedCityId = _cities.isNotEmpty
+          ? (int.tryParse(_cities.first['id']?.toString() ?? '') ?? 1)
+          : null;
     }
     bool isDefault = existing?.isDefault ?? false;
 
@@ -179,6 +232,7 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
                       ),
                       const SizedBox(height: 16),
 
+                      // City Dropdown
                       DropdownButtonFormField<int>(
                         initialValue: selectedCityId,
                         decoration: InputDecoration(
@@ -196,6 +250,7 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
                               final cityName =
                                   city['name']?.toString() ??
                                   city['title']?.toString() ??
+                                  city['name_en']?.toString() ??
                                   '';
                               if (id == null) return null;
                               return DropdownMenuItem(
@@ -212,87 +267,51 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
                       ),
                       const SizedBox(height: 12),
 
-                      // Street Address
+                      // Street Address & District (address_one)
                       TextFormField(
-                        controller: streetController,
+                        controller: addressController,
+                        maxLength: 255,
                         decoration: InputDecoration(
-                          labelText: 'Street Address & House / Building *',
+                          labelText: 'Street Address & District *',
+                          hintText: 'e.g., Street 4, Kart-e-Char, District 3',
+                          helperText: 'Primary street address, district, neighborhood, or building name',
                           prefixIcon: const Icon(Icons.home_outlined),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        validator: (val) => val == null || val.trim().isEmpty
-                            ? 'Enter street address'
-                            : null,
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) {
+                            return 'Enter delivery address';
+                          }
+                          if (val.trim().length > 255) {
+                            return 'Address cannot exceed 255 characters';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 12),
 
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: latitudeController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
-                              decoration: InputDecoration(
-                                labelText: 'Latitude *',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              validator: (value) {
-                                final number = double.tryParse(value ?? '');
-                                return number == null ||
-                                        number < -90 ||
-                                        number > 90
-                                    ? 'Enter a valid latitude'
-                                    : null;
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextFormField(
-                              controller: longitudeController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                    signed: true,
-                                  ),
-                              decoration: InputDecoration(
-                                labelText: 'Longitude *',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              validator: (value) {
-                                final number = double.tryParse(value ?? '');
-                                return number == null ||
-                                        number < -180 ||
-                                        number > 180
-                                    ? 'Enter a valid longitude'
-                                    : null;
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Delivery Instructions
+                      // Delivery Instructions (delivery_instructions)
                       TextFormField(
                         controller: notesController,
+                        maxLines: 2,
+                        maxLength: 500,
                         decoration: InputDecoration(
                           labelText: 'Delivery Instructions (Optional)',
+                          hintText: 'e.g., Gate is black, call when arriving',
+                          helperText: 'Special delivery notes or landmarks (max 500 characters)',
                           prefixIcon: const Icon(Icons.notes_rounded),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
+                        validator: (val) {
+                          if (val != null && val.trim().length > 500) {
+                            return 'Instructions cannot exceed 500 characters';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 14),
 
@@ -320,21 +339,19 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
                                   if (formKey.currentState?.validate() ??
                                       false) {
                                     setModalState(() => _isSaving = true);
+                                    final addressOne = addressController.text.trim();
+                                    final instructions = notesController.text.trim();
+
                                     final payload = <String, dynamic>{
-                                      'customer_city_id': selectedCityId,
-                                      'address_one': streetController.text
-                                          .trim(),
-                                      'delivery_instructions': notesController
-                                          .text
-                                          .trim(),
-                                      'latitude': double.parse(
-                                        latitudeController.text.trim(),
-                                      ),
-                                      'longitude': double.parse(
-                                        longitudeController.text.trim(),
-                                      ),
+                                      'customer_city_id': ?selectedCityId,
+                                      'address_one': addressOne,
+                                      if (instructions.isNotEmpty)
+                                        'delivery_instructions': instructions
+                                      else if (isEditing)
+                                        'delivery_instructions': null,
                                       'is_default': isDefault,
                                     };
+
                                     final response = isEditing
                                         ? await ApiService.instance.put(
                                             '$_shipmentEndpoint/${existing.id}',
@@ -357,7 +374,7 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
                                     Navigator.of(ctx).pop();
                                     AppToast.success(
                                       response.message ??
-                                          'Shipment address saved.',
+                                          'Shipping address saved successfully.',
                                     );
                                     await _loadShipmentInfo();
                                   }
@@ -388,6 +405,10 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
   }
 
   void _confirmDeleteAddress(ShipmentAddress address) {
+    final addressDesc = address.streetAddress.isNotEmpty
+        ? address.streetAddress
+        : (address.city.isNotEmpty ? address.city : 'this delivery address');
+
     showDialog(
       context: context,
       builder: (ctx) {
@@ -397,7 +418,7 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
           ),
           title: const Text('Delete Address'),
           content: Text(
-            'Are you sure you want to delete the delivery address for "${address.recipientName}"?',
+            'Are you sure you want to delete delivery address "$addressDesc"?',
           ),
           actions: [
             TextButton(
@@ -430,9 +451,15 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
   }
 
   Future<void> _setDefault(ShipmentAddress address) async {
-    final response = await ApiService.instance.post(
+    var response = await ApiService.instance.post(
       '$_shipmentEndpoint/${address.id}/default',
     );
+    if (!response.isSuccess && (response.statusCode == 404 || response.statusCode == 405)) {
+      response = await ApiService.instance.put(
+        '$_shipmentEndpoint/${address.id}',
+        body: {'is_default': true},
+      );
+    }
     if (!mounted) return;
     if (!response.isSuccess) {
       AppToast.error(response.message ?? 'Could not set the default address.');
@@ -515,79 +542,116 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
 
                 // Address list / Responsive Grid
                 Expanded(
-                  child: _isLoading
-                      ? const Center(child: CircularProgressIndicator())
-                      : addresses.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.location_off_outlined,
-                                  size: 56,
-                                  color: Colors.grey.shade400,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  _loadError ?? 'No saved shipment addresses',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
+                  child: RefreshIndicator(
+                    onRefresh: _loadShipmentInfo,
+                    child: _isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : addresses.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              SizedBox(
+                                height: MediaQuery.of(context).size.height * 0.45,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24.0),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.location_off_outlined,
+                                          size: 56,
+                                          color: Colors.grey.shade400,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          _loadError ?? 'No saved shipment addresses',
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          'Add your home or office address to enable fast branch delivery.',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: isDark
+                                                ? Colors.grey.shade400
+                                                : Colors.grey.shade600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        FilledButton.icon(
+                                          onPressed: () => _openAddressForm(),
+                                          icon: const Icon(
+                                            Icons.add_location_alt_outlined,
+                                          ),
+                                          label: const Text('Add Address'),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: widget.brandColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Add your home or office address to enable fast branch delivery.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: isDark
-                                        ? Colors.grey.shade400
-                                        : Colors.grey.shade600,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  onPressed: () => _openAddressForm(),
-                                  icon: const Icon(
-                                    Icons.add_location_alt_outlined,
-                                  ),
-                                  label: const Text('Add Address'),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: widget.brandColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            final isTablet = AppResponsive.isTablet(context);
-                            final isLandscape = AppResponsive.isLandscape(
-                              context,
-                            );
-                            final useTwoColumns =
-                                isTablet ||
-                                (isLandscape && constraints.maxWidth > 700);
+                              ),
+                            ],
+                          )
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              final isTablet = AppResponsive.isTablet(context);
+                              final isLandscape = AppResponsive.isLandscape(
+                                context,
+                              );
+                              final useTwoColumns =
+                                  isTablet ||
+                                  (isLandscape && constraints.maxWidth > 700);
 
-                            if (useTwoColumns) {
-                              return GridView.builder(
+                              if (useTwoColumns) {
+                                return GridView.builder(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: AppResponsive.padding(
+                                    context,
+                                    vertical: 12.0,
+                                    defaultHorizontal: 20.0,
+                                  ),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        crossAxisSpacing: 14,
+                                        mainAxisSpacing: 14,
+                                        mainAxisExtent: 195,
+                                      ),
+                                  itemCount: addresses.length,
+                                  itemBuilder: (context, index) {
+                                    return _AddressCard(
+                                      address: addresses[index],
+                                      brandColor: widget.brandColor,
+                                      isDark: isDark,
+                                      onEdit: () =>
+                                          _openAddressForm(addresses[index]),
+                                      onDelete: () =>
+                                          _confirmDeleteAddress(addresses[index]),
+                                      onSetDefault: () =>
+                                          _setDefault(addresses[index]),
+                                    );
+                                  },
+                                );
+                              }
+
+                              return ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(),
                                 padding: AppResponsive.padding(
                                   context,
                                   vertical: 12.0,
                                   defaultHorizontal: 20.0,
                                 ),
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      crossAxisSpacing: 14,
-                                      mainAxisSpacing: 14,
-                                      mainAxisExtent: 270,
-                                    ),
                                 itemCount: addresses.length,
+                                separatorBuilder: (context, index) =>
+                                    const SizedBox(height: 12),
                                 itemBuilder: (context, index) {
                                   return _AddressCard(
                                     address: addresses[index],
@@ -602,33 +666,9 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
                                   );
                                 },
                               );
-                            }
-
-                            return ListView.separated(
-                              padding: AppResponsive.padding(
-                                context,
-                                vertical: 12.0,
-                                defaultHorizontal: 20.0,
-                              ),
-                              itemCount: addresses.length,
-                              separatorBuilder: (context, index) =>
-                                  const SizedBox(height: 12),
-                              itemBuilder: (context, index) {
-                                return _AddressCard(
-                                  address: addresses[index],
-                                  brandColor: widget.brandColor,
-                                  isDark: isDark,
-                                  onEdit: () =>
-                                      _openAddressForm(addresses[index]),
-                                  onDelete: () =>
-                                      _confirmDeleteAddress(addresses[index]),
-                                  onSetDefault: () =>
-                                      _setDefault(addresses[index]),
-                                );
-                              },
-                            );
-                          },
-                        ),
+                            },
+                          ),
+                  ),
                 ),
               ],
             ),
@@ -663,6 +703,8 @@ class _AddressCard extends StatelessWidget {
         ? brandColor.withValues(alpha: 0.5)
         : (isDark ? const Color(0xFF2C394A) : Colors.grey.shade200);
 
+    final displayCity = address.city.isNotEmpty ? address.city : 'City';
+
     return Material(
       color: cardBg,
       shape: RoundedRectangleBorder(
@@ -674,7 +716,7 @@ class _AddressCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top row: Label badge + Default badge + Delete button
+            // Top row: City badge + Default badge + Edit / Delete buttons
             Row(
               children: [
                 Container(
@@ -690,15 +732,13 @@ class _AddressCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        address.label == 'Office'
-                            ? Icons.business_rounded
-                            : Icons.home_rounded,
+                        Icons.location_city_rounded,
                         size: 13,
                         color: brandColor,
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        address.label,
+                        displayCity,
                         style: TextStyle(
                           color: brandColor,
                           fontWeight: FontWeight.bold,
@@ -751,45 +791,64 @@ class _AddressCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            // Recipient & Phone
-            Text(
-              address.recipientName,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              address.phoneNumber,
-              style: TextStyle(
-                fontSize: 12,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+            // Recipient if present
+            if (address.recipientName.isNotEmpty) ...[
+              Text(
+                address.recipientName,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
+              const SizedBox(height: 2),
+            ],
 
-            // Street & District
+            // Street & Location
             Text(
-              '${address.streetAddress}, ${address.district}, ${address.city}',
+              address.streetAddress.isNotEmpty
+                  ? address.streetAddress
+                  : 'Address #${address.id}',
               style: TextStyle(
-                fontSize: 12,
-                color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                fontWeight: address.recipientName.isEmpty
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+                fontSize: address.recipientName.isEmpty ? 14 : 12,
+                color: address.recipientName.isEmpty
+                    ? (isDark ? Colors.white : const Color(0xFF1E293B))
+                    : (isDark ? Colors.grey.shade300 : Colors.grey.shade700),
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            if (address.deliveryNotes != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Note: ${address.deliveryNotes!}',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontStyle: FontStyle.italic,
-                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            if (address.deliveryNotes != null &&
+                address.deliveryNotes!.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.notes_rounded,
+                    size: 13,
+                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      address.deliveryNotes!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ],
-            const SizedBox(height: 8),
+            const Spacer(),
 
             // Action row if not default
             if (!address.isDefault)

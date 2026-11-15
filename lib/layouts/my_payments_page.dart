@@ -5,6 +5,7 @@ import 'package:layatanahi_mobile/components/app_overlay_browser.dart';
 import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/payment_service.dart';
@@ -150,6 +151,7 @@ class MyPaymentsPage extends StatefulWidget {
 class _MyPaymentsPageState extends State<MyPaymentsPage> {
   String _selectedFilter = 'All';
   Timer? _countdownTimer;
+  bool _isLoading = false;
 
   final List<String> _filters = ['All', 'Paid', 'Pending', 'Refunded'];
 
@@ -160,6 +162,17 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+    _loadPaymentsFromServer();
+  }
+
+  Future<void> _loadPaymentsFromServer() async {
+    setState(() => _isLoading = true);
+    try {
+      await AppDataManager.instance.fetchUserPayments(forceRefresh: true);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -180,8 +193,9 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
       final isPaid = statusStr == 'paid' || statusStr == 'completed';
       final payMethod = o['payment_method']?.toString() ?? 'HesabPay';
       DateTime parsedDate;
+      final rawDate = o['created_at'] ?? o['order_date'] ?? o['date'];
       try {
-        parsedDate = DateTime.parse(o['order_date']?.toString() ?? '');
+        parsedDate = rawDate != null ? DateTime.parse(rawDate.toString()) : DateTime.now();
       } catch (_) {
         parsedDate = DateTime.now();
       }
@@ -195,26 +209,65 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
         exp = parsedDate.add(const Duration(minutes: 30));
       }
 
+      String desc = 'Order Purchase';
+      if (o['items'] is List && (o['items'] as List).isNotEmpty) {
+        final titles = (o['items'] as List).map((it) {
+          if (it is Map) {
+            return it['product_name'] ??
+                it['title'] ??
+                it['name'] ??
+                (it['product'] is Map ? it['product']['name'] : null);
+          }
+          return it.toString();
+        }).where((t) => t != null && t.toString().trim().isNotEmpty).toList();
+        if (titles.isNotEmpty) {
+          desc = titles.take(2).join(', ');
+          if (titles.length > 2) desc += ' +${titles.length - 2} more';
+        }
+      }
+
+      final double amount = double.tryParse(o['total_price']?.toString() ?? '') ??
+          double.tryParse(o['grand_total']?.toString() ?? '') ??
+          double.tryParse(o['total']?.toString() ?? '') ??
+          double.tryParse(o['amount']?.toString() ?? '') ??
+          0.0;
+
+      final ordNum = o['order_number']?.toString() ??
+          o['order_no']?.toString() ??
+          (o['id'] != null ? '#ORD-${o['id']}' : '#ORD');
+
+      final avatarRaw = o['business_avatar_url']?.toString();
+      final validAvatar = (avatarRaw != null && avatarRaw.isNotEmpty && avatarRaw.startsWith('http'))
+          ? avatarRaw
+          : null;
+
       liveRecords.add(PaymentRecord(
-        transactionId: 'TXN-${o['order_number'] ?? o['id']}',
-        orderNumber: o['order_number']?.toString() ?? '#ORD',
+        transactionId: o['transaction_id']?.toString() ?? 'TXN-${ordNum.replaceAll('#', '')}',
+        orderNumber: ordNum,
         businessName: o['business_name']?.toString() ?? 'Layatanahi Store',
         branchName: o['branch_name']?.toString() ?? 'Main Branch',
-        amount: double.tryParse(o['total_price']?.toString() ?? '0') ?? 0.0,
+        businessAvatarUrl: validAvatar,
+        amount: amount,
         status: isPaid ? PaymentRecordStatus.paid : PaymentRecordStatus.pending,
         date: parsedDate,
         paymentMethod: payMethod,
-        purchaseDescription: 'Order Items Purchase',
-        receiptNumber: 'RCP-${o['invoice_id'] ?? o['id']}',
+        purchaseDescription: desc,
+        receiptNumber: o['receipt_number']?.toString() ?? 'RCP-${o['invoice_id'] ?? o['id'] ?? ordNum.replaceAll('#', '')}',
         invoiceId: int.tryParse(o['invoice_id']?.toString() ?? ''),
         orderId: int.tryParse(o['id']?.toString() ?? ''),
         paymentUrl: o['payment_url']?.toString(),
         expiresAt: exp,
       ));
     }
-    final liveOrderNums = liveRecords.map((r) => r.orderNumber).toSet();
-    final remainingSamples = PaymentRecord.samplePayments.where((s) => !liveOrderNums.contains(s.orderNumber)).toList();
-    return [...liveRecords, ...remainingSamples];
+    // For authenticated users, strictly return live records with zero random/mock data
+    if (AppController.instance.isLoggedIn) {
+      return liveRecords;
+    }
+    // Only in unauthenticated test/demo mode when empty
+    if (liveRecords.isEmpty) {
+      return PaymentRecord.samplePayments;
+    }
+    return liveRecords;
   }
 
   List<PaymentRecord> get _filteredPayments {
@@ -513,7 +566,7 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
       case PaymentRecordStatus.paid:
         color = const Color(0xFF10B981);
         text = 'PAID';
-        icon = Icons.check_circle_outline_rounded;
+        icon = Icons.verified_rounded;
         break;
       case PaymentRecordStatus.pending:
         color = const Color(0xFFF59E0B);
@@ -566,7 +619,7 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final payments = _filteredPayments;
 
-    final totalPaid = PaymentRecord.samplePayments
+    final totalPaid = payments
         .where((p) => p.status == PaymentRecordStatus.paid)
         .fold<double>(0, (sum, p) => sum + p.amount);
 
@@ -582,6 +635,19 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
           l10n?.myPayments ?? 'My Payments',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
+        actions: [
+          IconButton(
+            icon: _isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh payments',
+            onPressed: _isLoading ? null : _loadPaymentsFromServer,
+          ),
+        ],
         centerTitle: false,
       ),
       body: SafeArea(
@@ -653,7 +719,7 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${PaymentRecord.samplePayments.length}',
+                          '${payments.length}',
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -674,7 +740,7 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${PaymentRecord.samplePayments.where((p) => p.status == PaymentRecordStatus.pending).length}',
+                          '${payments.where((p) => p.status == PaymentRecordStatus.pending).length}',
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
@@ -729,39 +795,80 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
 
             // Payments List / Responsive Grid
             Expanded(
-              child: payments.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.receipt_long_outlined, size: 56, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            Text(
-                              'No $_selectedFilter payments found',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              child: RefreshIndicator(
+                onRefresh: _loadPaymentsFromServer,
+                child: payments.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.45,
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24.0),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (_isLoading) ...[
+                                      CircularProgressIndicator(color: widget.brandColor),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Loading your payments from server...',
+                                        style: TextStyle(fontSize: 14, color: Colors.grey),
+                                      ),
+                                    ] else ...[
+                                      Icon(Icons.receipt_long_outlined, size: 56, color: Colors.grey.shade400),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'No $_selectedFilter payments found',
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        'Pull down to refresh or check back later.',
+                                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isTablet = AppResponsive.isTablet(context);
-                        final isLandscape = AppResponsive.isLandscape(context);
-                        final useTwoColumns = isTablet || (isLandscape && constraints.maxWidth > 700);
+                          ),
+                        ],
+                      )
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isTablet = AppResponsive.isTablet(context);
+                          final isLandscape = AppResponsive.isLandscape(context);
+                          final useTwoColumns = isTablet || (isLandscape && constraints.maxWidth > 700);
 
-                        if (useTwoColumns) {
-                          return GridView.builder(
+                          if (useTwoColumns) {
+                            return GridView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: AppResponsive.padding(context, vertical: 12.0, defaultHorizontal: 20.0),
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 14,
+                                mainAxisSpacing: 14,
+                                mainAxisExtent: 195,
+                              ),
+                              itemCount: payments.length,
+                              itemBuilder: (context, index) {
+                                return _PaymentCard(
+                                  payment: payments[index],
+                                  brandColor: widget.brandColor,
+                                  isDark: isDark,
+                                  onTap: () => _showReceiptSheet(payments[index]),
+                                );
+                              },
+                            );
+                          }
+
+                          return ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: AppResponsive.padding(context, vertical: 12.0, defaultHorizontal: 20.0),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 14,
-                              mainAxisSpacing: 14,
-                              mainAxisExtent: 195,
-                            ),
                             itemCount: payments.length,
+                            separatorBuilder: (context, index) => const SizedBox(height: 12),
                             itemBuilder: (context, index) {
                               return _PaymentCard(
                                 payment: payments[index],
@@ -771,23 +878,9 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
                               );
                             },
                           );
-                        }
-
-                        return ListView.separated(
-                          padding: AppResponsive.padding(context, vertical: 12.0, defaultHorizontal: 20.0),
-                          itemCount: payments.length,
-                          separatorBuilder: (context, index) => const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            return _PaymentCard(
-                              payment: payments[index],
-                              brandColor: widget.brandColor,
-                              isDark: isDark,
-                              onTap: () => _showReceiptSheet(payments[index]),
-                            );
-                          },
-                        );
-                      },
-                    ),
+                        },
+                      ),
+              ),
             ),
           ],
         ),
@@ -901,10 +994,14 @@ class _PaymentCard extends StatelessWidget {
                   CircleAvatar(
                     radius: 14,
                     backgroundColor: brandColor.withValues(alpha: 0.15),
-                    backgroundImage: payment.businessAvatarUrl != null
+                    backgroundImage: (payment.businessAvatarUrl != null &&
+                            payment.businessAvatarUrl!.isNotEmpty &&
+                            payment.businessAvatarUrl!.startsWith('http'))
                         ? NetworkImage(payment.businessAvatarUrl!)
                         : null,
-                    child: payment.businessAvatarUrl == null
+                    child: (payment.businessAvatarUrl == null ||
+                            payment.businessAvatarUrl!.isEmpty ||
+                            !payment.businessAvatarUrl!.startsWith('http'))
                         ? Icon(Icons.storefront_rounded, size: 14, color: brandColor)
                         : null,
                   ),

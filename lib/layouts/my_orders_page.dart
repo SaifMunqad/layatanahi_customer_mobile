@@ -5,6 +5,7 @@ import 'package:layatanahi_mobile/components/app_overlay_browser.dart';
 import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/payment_service.dart';
@@ -79,63 +80,108 @@ class UserOrder {
       paymentExpiresAt != null && DateTime.now().isAfter(paymentExpiresAt!);
 
   factory UserOrder.fromMap(Map<String, dynamic> map) {
-    final statusStr = map['payment_status']?.toString().toLowerCase() ?? 'unpaid';
-    final isPaid = statusStr == 'paid' || statusStr == 'completed';
-    final ordStatusStr = map['order_status']?.toString().toLowerCase() ?? 'processing';
+    final statusStr = (map['payment_status'] ?? map['status'] ?? '').toString().toLowerCase();
+    final isPaid = statusStr == 'paid' ||
+        statusStr == 'completed' ||
+        statusStr == 'successful' ||
+        statusStr == 'success' ||
+        map['is_paid'] == true ||
+        map['is_paid'] == 1;
+
+    final ordStatusStr = (map['order_status'] ?? map['status'] ?? map['state'] ?? 'processing').toString().toLowerCase();
     OrderStatus ordStatus = OrderStatus.processing;
-    if (ordStatusStr == 'in_transit' || ordStatusStr == 'intransit') {
+    if (ordStatusStr.contains('transit') ||
+        ordStatusStr.contains('ship') ||
+        ordStatusStr.contains('dispatch') ||
+        ordStatusStr.contains('way')) {
       ordStatus = OrderStatus.inTransit;
-    } else if (ordStatusStr == 'delivered') {
+    } else if (ordStatusStr.contains('deliver') ||
+        ordStatusStr == 'completed' ||
+        ordStatusStr == 'received') {
       ordStatus = OrderStatus.delivered;
-    } else if (ordStatusStr == 'cancelled') {
+    } else if (ordStatusStr.contains('cancel') ||
+        ordStatusStr.contains('reject') ||
+        ordStatusStr.contains('fail') ||
+        ordStatusStr.contains('refund')) {
       ordStatus = OrderStatus.cancelled;
+    } else {
+      ordStatus = OrderStatus.processing;
     }
 
     DateTime parsedDate;
+    final rawDate = map['order_date'] ?? map['created_at'] ?? map['date'];
     try {
-      parsedDate = DateTime.parse(map['order_date']?.toString() ?? '');
+      parsedDate = rawDate != null ? DateTime.parse(rawDate.toString()) : DateTime.now();
     } catch (_) {
       parsedDate = DateTime.now();
     }
 
     DateTime? expiresAt;
-    if (map['payment_expires_at'] != null) {
+    final rawExp = map['payment_expires_at'] ?? map['expires_at'];
+    if (rawExp != null) {
       try {
-        expiresAt = DateTime.parse(map['payment_expires_at'].toString());
+        expiresAt = DateTime.parse(rawExp.toString());
       } catch (_) {}
     } else if (map['payment_method']?.toString().toLowerCase().contains('hesabpay') == true && !isPaid) {
       expiresAt = parsedDate.add(const Duration(minutes: 30));
     }
 
     List<UserOrderItem> itemsList = [];
-    if (map['items'] is List) {
-      itemsList = (map['items'] as List).map((it) {
+    final rawItems = map['items'] ?? map['order_items'] ?? map['purchase_products'] ?? map['products'];
+    if (rawItems is List && rawItems.isNotEmpty) {
+      itemsList = rawItems.map((it) {
         if (it is Map) {
-          final title = it['product_name'] ?? it['title'] ?? it['name'] ?? 'Order Item';
-          final qty = it['quantity'] ?? it['ordered_quantity'] ?? 1;
-          final price = it['total_price'] ?? it['unit_price'] ?? it['price'] ?? '';
+          final title = it['product_name'] ??
+              it['title'] ??
+              it['name'] ??
+              (it['product'] is Map ? (it['product']['name'] ?? it['product']['title']) : null) ??
+              'Order Item';
+          final qty = it['quantity'] ?? it['ordered_quantity'] ?? it['qty'] ?? 1;
+          final priceRaw = it['total_price'] ?? it['unit_price'] ?? it['price'] ?? it['subtotal'] ?? '';
+          final priceStr = priceRaw.toString().isNotEmpty
+              ? (priceRaw.toString().contains('AFN') ? priceRaw.toString() : '$priceRaw AFN')
+              : '';
           return UserOrderItem(
             title: title.toString(),
             quantity: qty is int ? qty : (int.tryParse(qty.toString()) ?? 1),
-            price: price.toString().contains('AFN') ? price.toString() : '$price AFN',
+            price: priceStr,
           );
         }
-        return UserOrderItem(title: it.toString(), quantity: 1, price: '0 AFN');
+        return UserOrderItem(title: it.toString(), quantity: 1, price: '');
       }).toList();
     }
     if (itemsList.isEmpty) {
-      itemsList = [const UserOrderItem(title: 'Order Item', quantity: 1, price: '')];
+      itemsList = [const UserOrderItem(title: 'Order Items', quantity: 1, price: '')];
     }
+
+    final double totalAmount = double.tryParse(map['total_price']?.toString() ?? '') ??
+        double.tryParse(map['grand_total']?.toString() ?? '') ??
+        double.tryParse(map['total']?.toString() ?? '') ??
+        double.tryParse(map['total_amount']?.toString() ?? '') ??
+        double.tryParse(map['amount']?.toString() ?? '') ??
+        0.0;
+
+    final avatarRaw = map['business_avatar_url']?.toString();
+    final validAvatar = (avatarRaw != null && avatarRaw.isNotEmpty && avatarRaw.startsWith('http'))
+        ? avatarRaw
+        : null;
 
     return UserOrder(
       id: int.tryParse(map['id']?.toString() ?? ''),
       invoiceId: int.tryParse(map['invoice_id']?.toString() ?? ''),
-      orderNumber: map['order_number']?.toString() ?? '#ORD',
-      businessName: map['business_name']?.toString() ?? 'Layatanahi Store',
-      branchName: map['branch_name']?.toString() ?? 'Main Branch',
-      businessAvatarUrl: map['business_avatar_url']?.toString(),
+      orderNumber: map['order_number']?.toString() ??
+          map['order_no']?.toString() ??
+          map['tracking_number']?.toString() ??
+          (map['id'] != null ? '#ORD-${map['id']}' : '#ORD'),
+      businessName: map['business_name']?.toString() ??
+          (map['business'] is Map ? map['business']['name']?.toString() : null) ??
+          'Layatanahi Store',
+      branchName: map['branch_name']?.toString() ??
+          (map['branch'] is Map ? map['branch']['name']?.toString() : null) ??
+          'Main Branch',
+      businessAvatarUrl: validAvatar,
       orderDate: parsedDate,
-      totalAmount: double.tryParse(map['total_price']?.toString() ?? '0') ?? 0.0,
+      totalAmount: totalAmount,
       paymentStatus: isPaid ? OrderPaymentStatus.paid : OrderPaymentStatus.unpaid,
       orderStatus: ordStatus,
       items: itemsList,
@@ -250,6 +296,7 @@ class MyOrdersPage extends StatefulWidget {
 class _MyOrdersPageState extends State<MyOrdersPage> {
   String _selectedFilter = 'All';
   Timer? _countdownTimer;
+  bool _isLoading = false;
 
   final List<String> _filters = ['All', 'In Transit', 'Processing', 'Delivered', 'Cancelled'];
 
@@ -260,6 +307,17 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
+    _loadOrdersFromServer();
+  }
+
+  Future<void> _loadOrdersFromServer() async {
+    setState(() => _isLoading = true);
+    try {
+      await AppDataManager.instance.fetchUserOrders(forceRefresh: true);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -275,9 +333,13 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
 
   List<UserOrder> get _allOrders {
     final dbOrders = AppDataManager.instance.orders.map(UserOrder.fromMap).toList();
-    final dbNums = dbOrders.map((o) => o.orderNumber).toSet();
-    final samples = UserOrder.sampleOrders.where((s) => !dbNums.contains(s.orderNumber)).toList();
-    return [...dbOrders, ...samples];
+    if (AppController.instance.isLoggedIn) {
+      return dbOrders;
+    }
+    if (dbOrders.isEmpty) {
+      return UserOrder.sampleOrders;
+    }
+    return dbOrders;
   }
 
   List<UserOrder> get _filteredOrders {
@@ -682,7 +744,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     final isPaid = status == OrderPaymentStatus.paid;
     final color = isPaid ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
     final text = isPaid ? 'PAID' : 'UNPAID';
-    final icon = isPaid ? Icons.check_circle_outline_rounded : Icons.pending_outlined;
+    final icon = isPaid ? Icons.verified_rounded : Icons.pending_outlined;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -782,6 +844,19 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           l10n?.myOrders ?? 'My Orders',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
+        actions: [
+          IconButton(
+            icon: _isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded),
+            tooltip: 'Refresh orders',
+            onPressed: _isLoading ? null : _loadOrdersFromServer,
+          ),
+        ],
         centerTitle: false,
       ),
       body: SafeArea(
@@ -837,39 +912,81 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
 
             // Orders List / Responsive Grid
             Expanded(
-              child: orders.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.inbox_outlined, size: 56, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            Text(
-                              'No $_selectedFilter orders found',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              child: RefreshIndicator(
+                onRefresh: _loadOrdersFromServer,
+                child: orders.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.45,
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24.0),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (_isLoading) ...[
+                                      CircularProgressIndicator(color: widget.brandColor),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Loading your orders from server...',
+                                        style: TextStyle(fontSize: 14, color: Colors.grey),
+                                      ),
+                                    ] else ...[
+                                      Icon(Icons.inbox_outlined, size: 56, color: Colors.grey.shade400),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'No $_selectedFilter orders found',
+                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      const Text(
+                                        'Pull down to refresh or check back later.',
+                                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isTablet = AppResponsive.isTablet(context);
-                        final isLandscape = AppResponsive.isLandscape(context);
-                        final useTwoColumns = isTablet || (isLandscape && constraints.maxWidth > 700);
+                          ),
+                        ],
+                      )
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isTablet = AppResponsive.isTablet(context);
+                          final isLandscape = AppResponsive.isLandscape(context);
+                          final useTwoColumns = isTablet || (isLandscape && constraints.maxWidth > 700);
 
-                        if (useTwoColumns) {
-                          return GridView.builder(
+                          if (useTwoColumns) {
+                            return GridView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: AppResponsive.padding(context, vertical: 12.0, defaultHorizontal: 20.0),
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 14,
+                                mainAxisSpacing: 14,
+                                mainAxisExtent: 225,
+                              ),
+                              itemCount: orders.length,
+                              itemBuilder: (context, index) {
+                                return _OrderCard(
+                                  order: orders[index],
+                                  brandColor: widget.brandColor,
+                                  isDark: isDark,
+                                  onTap: () => _showOrderDetails(orders[index]),
+                                  onPayNow: () => _payOrderWithHesabPay(orders[index]),
+                                );
+                              },
+                            );
+                          }
+
+                          return ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: AppResponsive.padding(context, vertical: 12.0, defaultHorizontal: 20.0),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 14,
-                              mainAxisSpacing: 14,
-                              mainAxisExtent: 225,
-                            ),
                             itemCount: orders.length,
+                            separatorBuilder: (context, index) => const SizedBox(height: 12),
                             itemBuilder: (context, index) {
                               return _OrderCard(
                                 order: orders[index],
@@ -880,24 +997,9 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                               );
                             },
                           );
-                        }
-
-                        return ListView.separated(
-                          padding: AppResponsive.padding(context, vertical: 12.0, defaultHorizontal: 20.0),
-                          itemCount: orders.length,
-                          separatorBuilder: (context, index) => const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            return _OrderCard(
-                              order: orders[index],
-                              brandColor: widget.brandColor,
-                              isDark: isDark,
-                              onTap: () => _showOrderDetails(orders[index]),
-                              onPayNow: () => _payOrderWithHesabPay(orders[index]),
-                            );
-                          },
-                        );
-                      },
-                    ),
+                        },
+                      ),
+              ),
             ),
           ],
         ),
