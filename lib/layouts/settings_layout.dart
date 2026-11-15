@@ -9,6 +9,7 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_guard.dart';
 import 'package:layatanahi_mobile/layouts/language_page.dart';
+import 'package:layatanahi_mobile/layouts/log_files_page.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
@@ -176,7 +177,7 @@ class _SettingsLayoutState extends State<SettingsLayout> {
                                 ),
                               ),
                               if (isSelected)
-                                const Icon(Icons.check_circle_rounded, color: brandColor, size: 20),
+                                const Icon(Icons.verified_rounded, color: Colors.green, size: 20),
                             ],
                           ),
                         ),
@@ -546,6 +547,24 @@ class _SettingsLayoutState extends State<SettingsLayout> {
                   onTap: () async {
                     await AppDataManager.instance.clearProductsCache();
                     AppToast.success('Product cache cleared! Reloaded from server.');
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Log Files & System Errors Tile
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AppMenuTile(
+                  icon: Icons.bug_report_outlined,
+                  title: 'Log Files & System Errors',
+                  subtitle: 'View persistent error logs, network diagnostics & stack traces',
+                  brandColor: brandColor,
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      RtlSlideRoute(page: LogFilesPage(brandColor: brandColor)),
+                    );
                   },
                 ),
               ),

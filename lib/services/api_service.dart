@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/app_log_service.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 
 /// Configuration for local and remote Laravel API backend.
@@ -260,17 +261,37 @@ class ApiService {
     bool includeAuth = true,
     Duration timeout = const Duration(seconds: 12),
   }) async {
+    Uri? uri;
     try {
-      final uri = _resolveUri(endpoint, query);
+      uri = _resolveUri(endpoint, query);
       final reqHeaders = await _buildHeaders(headers, includeAuth: includeAuth);
 
       final response = await _client.get(uri, headers: reqHeaders).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException {
+    } on SocketException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'GET',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 0,
+        error: e,
+      );
       return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'GET',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 408,
+        error: e,
+      );
       return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogService.instance.logNetworkError(
+        method: 'GET',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 500,
+        error: e,
+        extra: {'stack': stack.toString()},
+      );
       return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
@@ -284,18 +305,38 @@ class ApiService {
     bool includeAuth = true,
     Duration timeout = const Duration(seconds: 15),
   }) async {
+    Uri? uri;
     try {
-      final uri = _resolveUri(endpoint);
+      uri = _resolveUri(endpoint);
       final reqHeaders = await _buildHeaders(headers, includeAuth: includeAuth);
       final payload = body != null ? jsonEncode(body) : null;
 
       final response = await _client.post(uri, headers: reqHeaders, body: payload).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException {
+    } on SocketException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'POST',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 0,
+        error: e,
+      );
       return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'POST',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 408,
+        error: e,
+      );
       return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogService.instance.logNetworkError(
+        method: 'POST',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 500,
+        error: e,
+        extra: {'stack': stack.toString()},
+      );
       return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
@@ -307,18 +348,38 @@ class ApiService {
     Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 15),
   }) async {
+    Uri? uri;
     try {
-      final uri = _resolveUri(endpoint);
+      uri = _resolveUri(endpoint);
       final reqHeaders = await _buildHeaders(headers);
       final payload = body != null ? jsonEncode(body) : null;
 
       final response = await _client.put(uri, headers: reqHeaders, body: payload).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException {
+    } on SocketException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'PUT',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 0,
+        error: e,
+      );
       return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'PUT',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 408,
+        error: e,
+      );
       return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogService.instance.logNetworkError(
+        method: 'PUT',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 500,
+        error: e,
+        extra: {'stack': stack.toString()},
+      );
       return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
@@ -329,17 +390,37 @@ class ApiService {
     Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 15),
   }) async {
+    Uri? uri;
     try {
-      final uri = _resolveUri(endpoint);
+      uri = _resolveUri(endpoint);
       final reqHeaders = await _buildHeaders(headers);
 
       final response = await _client.delete(uri, headers: reqHeaders).timeout(timeout);
       return _parseResponse(response);
-    } on SocketException {
+    } on SocketException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'DELETE',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 0,
+        error: e,
+      );
       return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
-    } on TimeoutException {
+    } on TimeoutException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'DELETE',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 408,
+        error: e,
+      );
       return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogService.instance.logNetworkError(
+        method: 'DELETE',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 500,
+        error: e,
+        extra: {'stack': stack.toString()},
+      );
       return ApiResponse.error(500, 'Connection problem. Please try again.');
     }
   }
@@ -414,6 +495,13 @@ class ApiService {
       return ApiResponse.success(code, decodedData, message);
     } else {
       final errorMsg = message ?? 'Server returned status $code';
+      AppLogService.instance.logNetworkError(
+        method: response.request?.method ?? 'HTTP',
+        url: response.request?.url.toString() ?? '',
+        statusCode: code,
+        responseBody: response.body,
+        error: errorMsg,
+      );
       return ApiResponse.error(code, errorMsg, decodedData);
     }
   }
