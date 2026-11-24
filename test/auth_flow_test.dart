@@ -502,6 +502,31 @@ void main() {
       expect(find.textContaining('Photo by Photographer Name'), findsOneWidget);
     });
 
+    testWidgets('AuthDialog hides image section on portrait phones and tablets for both Sign In and Register', (tester) async {
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      for (final size in const [Size(390, 844), Size(768, 1024)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+
+        await tester.pumpWidget(_app(const Scaffold(body: AuthDialog(initialIsRegister: false))));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('auth_image_panel_banner')), findsNothing);
+        expect(find.byKey(const ValueKey('auth_image_panel_half')), findsNothing);
+        expect(find.text('Welcome to Layatanahi'), findsOneWidget);
+
+        await tester.pumpWidget(_app(const Scaffold(body: AuthDialog(key: ValueKey('register_auth'), initialIsRegister: true))));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('auth_image_panel_banner')), findsNothing);
+        expect(find.byKey(const ValueKey('auth_image_panel_half')), findsNothing);
+        expect(find.text('Join Layatanahi'), findsOneWidget);
+      }
+    });
+
     testWidgets('AuthDialog supports in-app Forgot Password request and password reset without leaving the app', (tester) async {
       Map<String, dynamic>? forgotPayload;
       Map<String, dynamic>? resetPayload;
@@ -694,6 +719,195 @@ void main() {
       expect(AppController.instance.userProfile.isFacebookConnected, isTrue);
       expect(facebookBackendBody?['access_token'], equals('fb_oauth_token_999'));
       expect(facebookBackendBody?['device_name'], equals('Pixel 8 Pro'));
+    });
+
+    testWidgets(
+      'AuthDialog keeps Passkey, Google, and Facebook stationary behind keyboard when viewInsets.bottom > 0',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetViewInsets();
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(_app(const AuthDialog()));
+        await tester.pumpAndSettle();
+
+        final bottomFinder = find.byKey(const ValueKey('auth_bottom_section'));
+        final scrollFinder = find.byType(SingleChildScrollView).first;
+        final bottomTopBefore = tester.getTopLeft(bottomFinder).dy;
+
+        tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+        await tester.pumpAndSettle();
+
+        expect(tester.getTopLeft(bottomFinder).dy, equals(bottomTopBefore));
+        expect(tester.getBottomLeft(scrollFinder).dy, equals(844 - 320));
+        expect(
+          tester.getBottomLeft(find.byType(TextFormField).at(1)).dy,
+          lessThanOrEqualTo(844 - 320),
+        );
+      },
+    );
+
+    testWidgets(
+      'AuthDialog moves focus from email to password on return and submits on password return',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        Map<String, dynamic>? loginBody;
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            if (request.url.path.endsWith('/v1/auth/image')) {
+              return http.Response('{}', 404);
+            }
+            if (request.url.path.endsWith('/v1/auth/login')) {
+              loginBody = jsonDecode(request.body) as Map<String, dynamic>;
+              return http.Response(
+                jsonEncode({
+                  'data': {
+                    'token': '55|sanctum_return_token',
+                    'user': {
+                      'id': 7,
+                      'first_name': 'Ali',
+                      'last_name': 'Ahmadi',
+                      'email': 'ali@example.com',
+                    },
+                  },
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('{}', 200);
+          }),
+        );
+
+        await tester.pumpWidget(_app(const AuthDialog()));
+        await tester.pumpAndSettle();
+
+        final emailField = find.byType(TextFormField).at(0);
+        final passwordField = find.byType(TextFormField).at(1);
+
+        await tester.enterText(emailField, 'ali@example.com');
+        await tester.testTextInput.receiveAction(TextInputAction.next);
+        await tester.pump();
+
+        final passwordEditable = tester.widget<EditableText>(
+          find.descendant(
+            of: passwordField,
+            matching: find.byType(EditableText),
+          ),
+        );
+        expect(passwordEditable.focusNode.hasFocus, isTrue);
+
+        await tester.enterText(passwordField, 'Secret123!');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        expect(loginBody?['email'], equals('ali@example.com'));
+        expect(loginBody?['password'], equals('Secret123!'));
+        expect(AppController.instance.isLoggedIn, isTrue);
+      },
+    );
+  });
+
+  group('Multi-account switcher & app-scoped logout', () {
+    test('loginAndPersist, switchAccount, and app-scoped logoutAccount preserve remaining account', () async {
+      await AppController.instance.debugResetAccountRegistry();
+
+      final revokedAuthHeaders = <String>[];
+      ApiService.instance.setClientForTesting(
+        MockClient((req) async {
+          if (req.url.path.endsWith('/auth/logout')) {
+            final auth = req.headers['Authorization'] ?? '';
+            if (auth.isNotEmpty) revokedAuthHeaders.add(auth);
+            return http.Response('{"success": true, "message": "Signed out"}', 200);
+          }
+          return http.Response('{"data": []}', 200);
+        }),
+      );
+
+      await AppController.instance.loginAndPersist(
+        userId: 1,
+        email: 'alice@layatanahi.store',
+        username: 'alice',
+        firstName: 'Alice',
+        lastName: 'Customer',
+        authToken: '11|token-a',
+      );
+      await AppController.instance.loginAndPersist(
+        userId: 2,
+        email: 'bob@layatanahi.store',
+        username: 'bob',
+        firstName: 'Bob',
+        lastName: 'Shopper',
+        authToken: '22|token-b',
+      );
+
+      expect(AppController.instance.savedAccounts.length, 2);
+      expect(AppController.instance.activeAccountId, 'user_2');
+      expect(AppController.instance.authToken, '22|token-b');
+      expect(AppController.instance.userProfile.email, 'bob@layatanahi.store');
+
+      // Switch back to Alice
+      final alice = AppController.instance.savedAccounts
+          .firstWhere((a) => a.accountId == 'user_1');
+      final switched = await AppController.instance.switchAccount(alice);
+      expect(switched, isTrue);
+      expect(AppController.instance.activeAccountId, 'user_1');
+      expect(AppController.instance.authToken, '11|token-a');
+      expect(AppController.instance.userProfile.email, 'alice@layatanahi.store');
+
+      // Sign out Bob only -> Alice remains logged in, only Bob's token revoked
+      await AppController.instance.logoutAccount('user_2');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(AppController.instance.savedAccounts.length, 1);
+      expect(AppController.instance.activeAccountId, 'user_1');
+      expect(AppController.instance.isLoggedIn, isTrue);
+      expect(AppController.instance.authToken, '11|token-a');
+      expect(revokedAuthHeaders, contains('Bearer 22|token-b'));
+      expect(revokedAuthHeaders, isNot(contains('Bearer 11|token-a')));
+
+      // Sign out remaining account (Alice) -> returns to guest mode
+      await AppController.instance.logout();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(AppController.instance.isLoggedIn, isFalse);
+      expect(AppController.instance.savedAccounts, isEmpty);
+      expect(revokedAuthHeaders, contains('Bearer 11|token-a'));
+    });
+
+    testWidgets('SwitchAccountTile opens multi-account switcher sheet', (tester) async {
+      await AppController.instance.debugResetAccountRegistry();
+      await AppController.instance.loginAndPersist(
+        userId: 1,
+        email: 'alice@layatanahi.store',
+        username: 'alice',
+        firstName: 'Alice',
+        lastName: 'Customer',
+        authToken: '11|token-a',
+      );
+
+      await tester.pumpWidget(
+        _app(const Scaffold(body: SwitchAccountTile())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('switch_account_tile')), findsOneWidget);
+      expect(find.text('Switch or Add Account'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('switch_account_tile')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Layatanahi Accounts'), findsOneWidget);
+      expect(find.text('Alice Customer'), findsOneWidget);
+      expect(find.text('Add another account'), findsOneWidget);
     });
   });
 }

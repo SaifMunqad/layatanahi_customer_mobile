@@ -1,6 +1,7 @@
+import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
-import 'package:layatanahi_mobile/services/secure_token_storage.dart';
+import 'package:layatanahi_mobile/services/mobile_auth_adapter.dart';
 
 /// Public login/register screen image metadata returned by `GET /api/v1/auth/image`.
 class AuthScreenImage {
@@ -13,6 +14,13 @@ class AuthScreenImage {
     this.photographerName,
     this.photographerUrl,
   });
+
+  factory AuthScreenImage.fromShared(SharedAuthScreenImage img) =>
+      AuthScreenImage(
+        imageUrl: img.imageUrl,
+        photographerName: img.photographerName,
+        photographerUrl: img.photographerUrl,
+      );
 
   bool get hasNetworkImage =>
       imageUrl != null && imageUrl!.trim().isNotEmpty;
@@ -35,18 +43,16 @@ class TwoFactorStatus {
   bool get hasApp => availableMethods.contains('app');
   bool get hasEmail => availableMethods.contains('email');
 
-  factory TwoFactorStatus.fromMap(Map<String, dynamic> map) {
-    final methods = (map['available_methods'] as List?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [];
-    return TwoFactorStatus(
-      enabled: map['enabled'] == true,
-      availableMethods: methods,
-      confirmedAt: map['confirmed_at'] as String?,
-      hasRecoveryCodes: map['has_recovery_codes'] == true,
-    );
-  }
+  factory TwoFactorStatus.fromShared(SharedTwoFactorStatus s) =>
+      TwoFactorStatus(
+        enabled: s.enabled,
+        availableMethods: s.availableMethods,
+        confirmedAt: s.confirmedAt,
+        hasRecoveryCodes: s.hasRecoveryCodes,
+      );
+
+  factory TwoFactorStatus.fromMap(Map<String, dynamic> map) =>
+      TwoFactorStatus.fromShared(SharedTwoFactorStatus.fromMap(map));
 
   @override
   String toString() =>
@@ -65,13 +71,15 @@ class TwoFactorAppSetup {
     required this.manualEntryKey,
   });
 
-  factory TwoFactorAppSetup.fromMap(Map<String, dynamic> map) {
-    return TwoFactorAppSetup(
-      secret: map['secret']?.toString() ?? '',
-      qrCodeUrl: map['qr_code_url']?.toString() ?? '',
-      manualEntryKey: map['manual_entry_key']?.toString() ?? '',
-    );
-  }
+  factory TwoFactorAppSetup.fromShared(SharedTwoFactorAppSetup s) =>
+      TwoFactorAppSetup(
+        secret: s.secret,
+        qrCodeUrl: s.qrCodeUrl,
+        manualEntryKey: s.manualEntryKey,
+      );
+
+  factory TwoFactorAppSetup.fromMap(Map<String, dynamic> map) =>
+      TwoFactorAppSetup.fromShared(SharedTwoFactorAppSetup.fromMap(map));
 }
 
 /// Represents the outcome of a customer login or 2FA challenge response.
@@ -95,6 +103,17 @@ class LoginResult {
     this.customer,
     this.message,
   });
+
+  factory LoginResult.fromShared(SharedLoginResult res) => LoginResult(
+        isSuccess: res.isSuccess,
+        twoFactorRequired: res.twoFactorRequired,
+        challengeToken: res.challengeToken,
+        availableMethods: res.availableMethods,
+        token: res.token,
+        user: res.user,
+        customer: res.customer,
+        message: res.message,
+      );
 
   factory LoginResult.twoFactorRequired({
     required String challengeToken,
@@ -167,102 +186,79 @@ class DeviceSession {
   bool get isMobile => !isWeb;
   String get platformBadge => isWeb ? 'WEB' : 'MOBILE';
 
-  factory DeviceSession.fromMap(Map<String, dynamic> map) {
-    final rawId = map['id']?.toString() ?? '';
-    final typeStr = map['type']?.toString().toLowerCase() ?? 'mobile';
+  factory DeviceSession.fromShared(SharedDeviceSession s) => DeviceSession(
+        id: s.id,
+        type: s.type,
+        deviceName: s.deviceName,
+        ipAddress: s.ipAddress,
+        location: s.location,
+        browser: s.browser,
+        os: s.os,
+        isDesktop: s.isDesktop,
+        lastUsedAt: s.lastUsedAt,
+        createdAt: s.createdAt,
+        isCurrent: s.isCurrent,
+      );
 
-    Map<String, dynamic>? agentMap;
-    if (map['agent'] is Map<String, dynamic>) {
-      agentMap = map['agent'] as Map<String, dynamic>;
-    } else if (map['agent'] is Map) {
-      agentMap = Map<String, dynamic>.from(map['agent'] as Map);
-    }
-
-    return DeviceSession(
-      id: rawId,
-      type: typeStr,
-      deviceName: map['device_name']?.toString() ??
-          (typeStr == 'web' ? 'Web Browser' : 'Mobile Device'),
-      ipAddress: map['ip_address']?.toString(),
-      location: map['location']?.toString(),
-      browser: agentMap?['browser']?.toString(),
-      os: agentMap?['os']?.toString(),
-      isDesktop: agentMap?['is_desktop'] == true,
-      lastUsedAt: map['last_used_at']?.toString(),
-      createdAt: map['created_at']?.toString(),
-      isCurrent: map['is_current'] == true || map['is_current_device'] == true,
-    );
-  }
+  factory DeviceSession.fromMap(Map<String, dynamic> map) =>
+      DeviceSession.fromShared(SharedDeviceSession.fromMap(map));
 }
 
 /// Central service managing Two-Factor Authentication, Multi-Factor Authentication,
-/// Password Security, and Active Device Sessions.
+/// Password Security, and Active Device Sessions — backed by `layatanahi_auth_kit`.
 class TwoFactorService {
   TwoFactorService._();
   static final TwoFactorService instance = TwoFactorService._();
 
   /// Fetches the current 2FA status of the authenticated customer.
   Future<TwoFactorStatus> getStatus() async {
-    final res = await ApiService.instance.get('/v1/auth/two-factor/status');
-    if (res.isSuccess && res.data is Map && res.data['data'] is Map) {
-      return TwoFactorStatus.fromMap(res.data['data'] as Map<String, dynamic>);
-    }
-    return const TwoFactorStatus();
+    final status = await MobileAuthKit.security.getTwoFactorStatus();
+    return TwoFactorStatus.fromShared(status);
   }
 
   /// Initiates Authenticator App setup, generating a TOTP secret and QR code URL.
   Future<TwoFactorAppSetup?> enableApp() async {
-    final res = await ApiService.instance.post('/v1/auth/two-factor/app/enable');
-    if (res.isSuccess && res.data is Map && res.data['data'] is Map) {
-      return TwoFactorAppSetup.fromMap(res.data['data'] as Map<String, dynamic>);
-    }
-    return null;
+    final setup = await MobileAuthKit.security.enableApp2fa();
+    return setup != null ? TwoFactorAppSetup.fromShared(setup) : null;
   }
 
   /// Confirms Authenticator App setup by verifying a 6-digit TOTP code.
   /// Returns the API response containing the freshly generated recovery codes on success.
   Future<ApiResponse> confirmApp(String code) async {
-    return await ApiService.instance.post(
-      '/v1/auth/two-factor/app/confirm',
-      body: {'code': code.trim()},
-    );
+    final res = await MobileAuthKit.security.confirmApp2fa(code);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Initiates Email 2FA setup by sending an OTP to the user's registered email.
   Future<ApiResponse> enableEmail() async {
-    return await ApiService.instance.post('/v1/auth/two-factor/email/enable');
+    final res = await MobileAuthKit.security.enableEmail2fa();
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Confirms Email 2FA setup by validating the 6-digit email code.
   Future<ApiResponse> confirmEmail(String code) async {
-    return await ApiService.instance.post(
-      '/v1/auth/two-factor/email/confirm',
-      body: {'code': code.trim()},
-    );
+    final res = await MobileAuthKit.security.confirmEmail2fa(code);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Disables Two-Factor Authentication across all providers after password verification.
   Future<ApiResponse> disable(String password) async {
-    return await ApiService.instance.post(
-      '/v1/auth/two-factor/disable',
-      body: {'password': password},
-    );
+    final res = await MobileAuthKit.security.disable2fa(password: password);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Checks recovery code availability or status (requires current password).
   Future<ApiResponse> getRecoveryCodes(String password) async {
-    return await ApiService.instance.post(
-      '/v1/auth/two-factor/recovery-codes',
-      body: {'password': password},
-    );
+    final res =
+        await MobileAuthKit.security.getRecoveryCodes(password: password);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Regenerates a fresh set of 8 recovery codes (requires current password).
   Future<ApiResponse> regenerateRecoveryCodes(String password) async {
-    return await ApiService.instance.post(
-      '/v1/auth/two-factor/recovery-codes/regenerate',
-      body: {'password': password},
-    );
+    final res = await MobileAuthKit.security
+        .regenerateRecoveryCodes(password: password);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   Future<String> _resolveDeviceName(String? deviceName) async {
@@ -275,68 +271,14 @@ class TwoFactorService {
   /// Fetches the public login/register screen image (`GET /api/v1/auth/image`)
   /// without sending an authentication token.
   Future<AuthScreenImage> fetchAuthImage() async {
-    try {
-      final res = await ApiService.instance.get(
-        '/v1/auth/image',
-        includeAuth: false,
-      );
-      if (res.isSuccess && res.data is Map) {
-        final root = res.data as Map;
-        final payload = root['data'] is Map ? root['data'] as Map : root;
-        final rawUrl =
-            (payload['image_url'] ?? root['image_url'])?.toString().trim() ??
-                '';
-        final resolvedUrl =
-            rawUrl.isNotEmpty ? ApiConfig.resolvePublicUrl(rawUrl) : null;
-        final photographerName =
-            (payload['photographer_name'] ?? root['photographer_name'])
-                ?.toString()
-                .trim();
-        final photographerUrl =
-            (payload['photographer_url'] ?? root['photographer_url'])
-                ?.toString()
-                .trim();
-        return AuthScreenImage(
-          imageUrl: (resolvedUrl != null && resolvedUrl.isNotEmpty)
-              ? resolvedUrl
-              : null,
-          photographerName:
-              (photographerName != null && photographerName.isNotEmpty)
-                  ? photographerName
-                  : null,
-          photographerUrl:
-              (photographerUrl != null && photographerUrl.isNotEmpty)
-                  ? photographerUrl
-                  : null,
-        );
-      }
-    } catch (_) {}
-    return const AuthScreenImage();
+    final img = await MobileAuthKit.auth.fetchAuthImage();
+    return AuthScreenImage.fromShared(img);
   }
 
   /// Requests an in-app password reset code / link for [email] (`POST /api/v1/auth/forgot-password`).
   Future<ApiResponse> requestPasswordReset({required String email}) async {
-    final cleanEmail = email.trim();
-    var res = await ApiService.instance.post(
-      '/v1/auth/forgot-password',
-      body: {'email': cleanEmail},
-      includeAuth: false,
-    );
-    if (res.statusCode == 404) {
-      res = await ApiService.instance.post(
-        '/v1/auth/password/email',
-        body: {'email': cleanEmail},
-        includeAuth: false,
-      );
-    }
-    if (res.statusCode == 404) {
-      res = await ApiService.instance.post(
-        '/v1/auth/password/forgot',
-        body: {'email': cleanEmail},
-        includeAuth: false,
-      );
-    }
-    return res;
+    final res = await MobileAuthKit.auth.requestPasswordReset(email: email);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Resets the customer's password in-app using the code/token sent to [email]
@@ -347,96 +289,29 @@ class TwoFactorService {
     required String password,
     String? passwordConfirmation,
   }) async {
-    final body = <String, dynamic>{
-      'email': email.trim(),
-      'token': token.trim(),
-      'code': token.trim(),
-      'password': password,
-      'password_confirmation': passwordConfirmation ?? password,
-    };
-    var res = await ApiService.instance.post(
-      '/v1/auth/reset-password',
-      body: body,
-      includeAuth: false,
+    final res = await MobileAuthKit.auth.resetPassword(
+      email: email,
+      token: token,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
     );
-    if (res.statusCode == 404) {
-      res = await ApiService.instance.post(
-        '/v1/auth/password/reset',
-        body: body,
-        includeAuth: false,
-      );
-    }
-    return res;
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Performs mobile customer login (`POST /api/v1/auth/login`) with required `device_name`.
-  /// Reads `response.data.token` and stores it securely in [SecureTokenStorage].
+  /// Reads `response.data.token` and stores it securely via `MobileAuthTokenStore`.
   Future<LoginResult> login({
     required String email,
     required String password,
     String? deviceName,
   }) async {
     final resolvedDeviceName = await _resolveDeviceName(deviceName);
-    final res = await ApiService.instance.post(
-      '/v1/auth/login',
-      body: {
-        'email': email.trim(),
-        'password': password,
-        'device_name': resolvedDeviceName,
-      },
-      includeAuth: false,
+    final res = await MobileAuthKit.auth.login(
+      email: email,
+      password: password,
+      deviceName: resolvedDeviceName,
     );
-
-    if (!res.isSuccess) {
-      return LoginResult.error(res.message ?? 'Login failed. Please check your credentials.');
-    }
-
-    final data = res.data;
-    if (data is Map) {
-      // Check if 2FA challenge is requested
-      if (data['two_factor_required'] == true) {
-        final challengeToken = data['challenge_token']?.toString() ?? '';
-        final methods = (data['available_methods'] as List?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            [];
-        return LoginResult.twoFactorRequired(
-          challengeToken: challengeToken,
-          availableMethods: methods,
-          message: data['message']?.toString(),
-        );
-      }
-
-      // Normal direct login: read response.data.token
-      final payload = data['data'] is Map
-          ? Map<String, dynamic>.from(data['data'] as Map)
-          : Map<String, dynamic>.from(data);
-      final token = (payload['token'] ??
-              payload['access_token'] ??
-              data['token'] ??
-              data['access_token'])
-          ?.toString();
-      if (token != null && token.trim().isNotEmpty) {
-        final cleanToken = token.trim();
-        await SecureTokenStorage.instance.writeToken(cleanToken);
-        return LoginResult.success(
-          token: cleanToken,
-          user: payload['user'] is Map
-              ? Map<String, dynamic>.from(payload['user'] as Map)
-              : (data['user'] is Map
-                  ? Map<String, dynamic>.from(data['user'] as Map)
-                  : null),
-          customer: payload['customer'] is Map
-              ? Map<String, dynamic>.from(payload['customer'] as Map)
-              : (data['customer'] is Map
-                  ? Map<String, dynamic>.from(data['customer'] as Map)
-                  : null),
-          message: data['message']?.toString(),
-        );
-      }
-    }
-
-    return LoginResult.error(res.message ?? 'Unexpected server response.');
+    return LoginResult.fromShared(res);
   }
 
   /// Creates a customer account on the backend (`POST /api/v1/auth/register`)
@@ -452,54 +327,24 @@ class TwoFactorService {
     String? deviceName,
   }) async {
     final resolvedDeviceName = await _resolveDeviceName(deviceName);
-    final body = <String, dynamic>{
-      'first_name': firstName.trim(),
-      'last_name': lastName.trim(),
-      'email': email.trim(),
-      'password': password,
-      'password_confirmation': passwordConfirmation ?? password,
-      'device_name': resolvedDeviceName,
-    };
-    if (username.trim().isNotEmpty) {
-      body['username'] = username.trim();
-    }
-    if (phone.trim().isNotEmpty) {
-      body['phone'] = phone.trim();
-    }
-
-    final res = await ApiService.instance.post(
-      '/v1/auth/register',
-      body: body,
-      includeAuth: false,
+    final res = await MobileAuthKit.auth.register(
+      firstName: firstName,
+      lastName: lastName,
+      userName: username,
+      email: email,
+      phone: phone,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+      deviceName: resolvedDeviceName,
+      persistToken: true,
     );
-
-    if (res.isSuccess && res.data is Map) {
-      final rootMap = res.data as Map;
-      final payload =
-          rootMap['data'] is Map ? rootMap['data'] as Map : rootMap;
-      final token = (payload['token'] ??
-              payload['access_token'] ??
-              rootMap['token'] ??
-              rootMap['access_token'])
-          ?.toString();
-      if (token != null && token.trim().isNotEmpty) {
-        await SecureTokenStorage.instance.writeToken(token.trim());
-      }
-    }
-
-    return res;
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Revokes the current user's active Sanctum token on the backend.
   Future<ApiResponse> logout({String? token}) async {
-    final headers = token != null && token.trim().isNotEmpty
-        ? <String, String>{'Authorization': 'Bearer ${token.trim()}'}
-        : null;
-    return ApiService.instance.post(
-      '/v1/auth/logout',
-      headers: headers,
-      timeout: const Duration(seconds: 6),
-    );
+    final res = await MobileAuthKit.auth.logout(token: token);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Updates the authenticated customer's profile on the backend.
@@ -510,16 +355,14 @@ class TwoFactorService {
     required String email,
     required String phone,
   }) async {
-    return ApiService.instance.put(
-      '/v1/customer/profile',
-      body: {
-        'first_name': firstName.trim(),
-        'last_name': lastName.trim(),
-        'username': username.trim(),
-        'email': email.trim(),
-        'phone': phone.trim(),
-      },
+    final res = await MobileAuthKit.profileService.updateProfile(
+      firstName: firstName,
+      lastName: lastName,
+      userName: username,
+      email: email,
+      phone: phone,
     );
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Submits the 2FA verification challenge using either a TOTP code, Email code,
@@ -532,66 +375,20 @@ class TwoFactorService {
     String? deviceName,
   }) async {
     final resolvedDeviceName = await _resolveDeviceName(deviceName);
-    final payload = <String, dynamic>{
-      'challenge_token': challengeToken,
-      'device_name': resolvedDeviceName,
-    };
-    if (code != null && code.trim().isNotEmpty) {
-      payload['code'] = code.trim();
-    }
-    if (recoveryCode != null && recoveryCode.trim().isNotEmpty) {
-      payload['recovery_code'] = recoveryCode.trim();
-    }
-    if (type != null && type.isNotEmpty) {
-      payload['type'] = type;
-    }
-
-    final res = await ApiService.instance.post(
-      '/v1/auth/two-factor-challenge',
-      body: payload,
-      includeAuth: false,
+    final res = await MobileAuthKit.auth.verifyTwoFactorChallenge(
+      challengeToken: challengeToken,
+      code: code,
+      recoveryCode: recoveryCode,
+      type: type,
+      deviceName: resolvedDeviceName,
     );
-
-    if (!res.isSuccess) {
-      return LoginResult.error(res.message ?? 'Two-factor authentication code is invalid.');
-    }
-
-    final data = res.data;
-    if (data is Map) {
-      final subData = data['data'] is Map
-          ? Map<String, dynamic>.from(data['data'] as Map)
-          : Map<String, dynamic>.from(data);
-      final token = (subData['token'] ??
-              subData['access_token'] ??
-              data['token'] ??
-              data['access_token'])
-          ?.toString();
-      if (token != null && token.trim().isNotEmpty) {
-        final cleanToken = token.trim();
-        await SecureTokenStorage.instance.writeToken(cleanToken);
-        return LoginResult.success(
-          token: cleanToken,
-          user: subData['user'] is Map
-              ? Map<String, dynamic>.from(subData['user'] as Map)
-              : null,
-          customer: subData['customer'] is Map
-              ? Map<String, dynamic>.from(subData['customer'] as Map)
-              : null,
-          message: data['message']?.toString(),
-        );
-      }
-    }
-
-    return LoginResult.error('Failed to parse authentication result.');
+    return LoginResult.fromShared(res);
   }
 
   /// Resends an Email OTP code during a login 2FA challenge.
   Future<ApiResponse> resendEmailCode(String challengeToken) async {
-    return await ApiService.instance.post(
-      '/v1/auth/two-factor-resend',
-      body: {'challenge_token': challengeToken},
-      includeAuth: false,
-    );
+    final res = await MobileAuthKit.auth.resendTwoFactorCode(challengeToken);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Updates customer account password.
@@ -600,44 +397,35 @@ class TwoFactorService {
     required String newPassword,
     required String confirmPassword,
   }) async {
-    return await ApiService.instance.post(
-      '/v1/auth/security/update-password',
-      body: {
-        'current_password': currentPassword,
-        'password': newPassword,
-        'password_confirmation': confirmPassword,
-      },
+    final res = await MobileAuthKit.security.updatePassword(
+      currentPassword: currentPassword,
+      password: newPassword,
+      passwordConfirmation: confirmPassword,
     );
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Confirms password for sensitive operations.
   Future<ApiResponse> confirmPassword(String password) async {
-    return await ApiService.instance.post(
-      '/v1/auth/security/confirm-password',
-      body: {'password': password},
-    );
+    final res = await MobileAuthKit.security.confirmPassword(password);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Lists all active cross-platform sessions (mobile tokens & web sessions) for this user.
   Future<List<DeviceSession>> getDevices() async {
-    final res = await ApiService.instance.get('/v1/auth/devices');
-    if (res.isSuccess && res.data is Map && res.data['data'] is List) {
-      final list = res.data['data'] as List;
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map(DeviceSession.fromMap)
-          .toList();
-    }
-    return [];
+    final list = await MobileAuthKit.security.getDevices();
+    return list.map(DeviceSession.fromShared).toList();
   }
 
   /// Revokes a specific device token session or web session by ID (e.g. '3', 'token_3', or 'web_...').
   Future<ApiResponse> revokeDevice(dynamic sessionId) async {
-    return await ApiService.instance.delete('/v1/auth/devices/$sessionId');
+    final res = await MobileAuthKit.security.revokeDevice(sessionId);
+    return MobileAuthTransport.toApiResponse(res);
   }
 
   /// Revokes all other device sessions (mobile tokens and web browser sessions) keeping only the current one.
   Future<ApiResponse> revokeOtherDevices() async {
-    return await ApiService.instance.post('/v1/auth/devices/revoke-others');
+    final res = await MobileAuthKit.security.revokeOtherDevices();
+    return MobileAuthTransport.toApiResponse(res);
   }
 }

@@ -1,12 +1,10 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/two_factor_challenge_dialog.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/services/passkey_service.dart';
@@ -30,10 +28,12 @@ import 'package:layatanahi_mobile/widgets/brand_logos.dart';
 ///   Google + Facebook fixed at bottom.
 class AuthDialog extends StatefulWidget {
   final bool initialIsRegister;
+  final bool addAccountMode;
 
   const AuthDialog({
     super.key,
     this.initialIsRegister = false,
+    this.addAccountMode = false,
   });
 
   @override
@@ -55,6 +55,14 @@ class _AuthDialogState extends State<AuthDialog> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  final _firstNameFocusNode = FocusNode();
+  final _lastNameFocusNode = FocusNode();
+  final _usernameFocusNode = FocusNode();
+  final _emailFocusNode = FocusNode();
+  final _phoneFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
+  final _confirmPasswordFocusNode = FocusNode();
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isUsernameCustomized = false;
@@ -71,15 +79,10 @@ class _AuthDialogState extends State<AuthDialog> {
     _firstNameController.addListener(_autoRecommendUsername);
     _lastNameController.addListener(_autoRecommendUsername);
 
-    // Pre-fill the last used email so returning users only need their password
-    // (which the system password manager fills in).
-    _prefillLastEmail();
-
     // Load the public login/register screen image from GET /api/v1/auth/image
     _loadAuthScreenImage();
+    AppController.instance.refreshCrossAppHints();
   }
-
-  static const String _lastEmailPrefKey = 'last_login_email';
 
   Future<void> _loadAuthScreenImage() async {
     final img = await TwoFactorService.instance.fetchAuthImage();
@@ -89,44 +92,10 @@ class _AuthDialogState extends State<AuthDialog> {
     });
   }
 
-  Future<void> _prefillLastEmail() async {
-    try {
-      if (!AppDatabase.instance.isOpen) return;
-      final saved = await AppDatabase.instance.getPreference(_lastEmailPrefKey);
-      if (!mounted) return;
-      if (saved != null && saved.isNotEmpty && _emailController.text.isEmpty) {
-        _emailController.text = saved;
-      }
-    } catch (_) {}
-  }
-
-  /// Remembers the email (never the password) for the next sign in.
-  Future<void> _rememberEmail(String email) async {
-    try {
-      if (!AppDatabase.instance.isOpen) return;
-      await AppDatabase.instance.savePreference(_lastEmailPrefKey, email);
-    } catch (_) {}
-  }
-
   /// Generates a strong random password and fills both password fields so the
   /// system password manager can offer to save it.
-  static String generateStrongPassword() {
-    const lower = 'abcdefghijkmnopqrstuvwxyz';
-    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    const digits = '23456789';
-    const symbols = '!@#\$%^&*-_+=?';
-    const all = lower + upper + digits + symbols;
-    final rnd = Random.secure();
-
-    final chars = <String>[
-      lower[rnd.nextInt(lower.length)],
-      upper[rnd.nextInt(upper.length)],
-      digits[rnd.nextInt(digits.length)],
-      symbols[rnd.nextInt(symbols.length)],
-      for (var i = 0; i < 12; i++) all[rnd.nextInt(all.length)],
-    ]..shuffle(rnd);
-    return chars.join();
-  }
+  static String generateStrongPassword() =>
+      SharedAuthService.generateStrongPassword();
 
   void _suggestStrongPassword() {
     final password = generateStrongPassword();
@@ -145,7 +114,7 @@ class _AuthDialogState extends State<AuthDialog> {
   /// Tells the OS the credentials were used successfully so the password
   /// manager can save / update the email + password for next time.
   void _saveCredentialsWithPasswordManager() {
-    TextInput.finishAutofillContext(shouldSave: true);
+    finishSharedAutofillContext(shouldSave: true);
   }
 
   void _autoRecommendUsername() {
@@ -168,16 +137,65 @@ class _AuthDialogState extends State<AuthDialog> {
     _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _firstNameFocusNode.dispose();
+    _lastNameFocusNode.dispose();
+    _usernameFocusNode.dispose();
+    _emailFocusNode.dispose();
+    _phoneFocusNode.dispose();
+    _passwordFocusNode.dispose();
+    _confirmPasswordFocusNode.dispose();
     super.dispose();
   }
 
   Future<void> _openForgotPasswordFlow() async {
-    final resetEmail = await showDialog<String>(
-      context: context,
-      builder: (ctx) => _ForgotPasswordDialog(
-        initialEmail: _emailController.text.trim(),
-        brandColor: brandColor,
-      ),
+    final l10n = AppLocalizations.of(context);
+    final resetEmail = await SharedForgotPasswordDialog.show(
+      context,
+      initialEmail: _emailController.text.trim(),
+      brandColor: brandColor,
+      suggestStrongPasswordLabel:
+          l10n?.suggestStrongPassword ?? 'Suggest a strong password',
+      onNotify: (msg, {isError = false}) {
+        if (isError) {
+          AppToast.error(msg);
+        } else {
+          AppToast.success(msg);
+        }
+      },
+      onRequestReset: (email) async {
+        final res =
+            await TwoFactorService.instance.requestPasswordReset(email: email);
+        if (!res.isSuccess) {
+          throw AuthApiException(
+            res.message ??
+                'Could not send reset code. Please check your email and try again.',
+            statusCode: res.statusCode,
+          );
+        }
+        return null;
+      },
+      onConfirmReset: ({
+        required String email,
+        required String token,
+        required String password,
+        required String passwordConfirmation,
+      }) async {
+        final res = await TwoFactorService.instance.resetPassword(
+          email: email,
+          token: token,
+          password: password,
+          passwordConfirmation: passwordConfirmation,
+        );
+        if (!res.isSuccess) {
+          throw AuthApiException(
+            res.message ??
+                'Password reset failed. Please check your reset code.',
+            statusCode: res.statusCode,
+          );
+        }
+        return res.message ??
+            'Your password has been reset! You can now sign in.';
+      },
     );
     if (!mounted) return;
     if (resetEmail != null && resetEmail.isNotEmpty) {
@@ -255,15 +273,22 @@ class _AuthDialogState extends State<AuthDialog> {
             return;
           }
 
+          final userId = (user['id'] as num?)?.toInt() ??
+              int.tryParse(user['id']?.toString() ?? '') ??
+              (customer['user_id'] as num?)?.toInt();
+          final avatarUrl =
+              (user['photo_link'] ?? user['avatar_url'])?.toString();
+
           AppController.instance.login(
             email: email,
             username: accountUsername,
+            userId: userId,
+            avatarUrl: avatarUrl,
             authToken: token.trim(),
             firstName: firstName,
             lastName: lastName,
             phone: phone,
           );
-          _rememberEmail(email);
           _saveCredentialsWithPasswordManager();
           Navigator.of(context).pop(true);
           AppToast.success(response.message ?? 'Account created successfully! Welcome to Layatanahi.');
@@ -348,16 +373,23 @@ class _AuthDialogState extends State<AuthDialog> {
         : (userData['email']?.toString().split('@').first ??
             email.split('@').first);
 
+    final userId = (userData['id'] as num?)?.toInt() ??
+        int.tryParse(userData['id']?.toString() ?? '') ??
+        (customerData['user_id'] as num?)?.toInt();
+    final avatarUrl =
+        (userData['photo_link'] ?? userData['avatar_url'])?.toString();
+
     AppController.instance.login(
       email: email,
       username: username,
+      userId: userId,
+      avatarUrl: avatarUrl,
       authToken: result.token,
       firstName: firstName.isNotEmpty ? firstName : null,
       lastName: lastName.isNotEmpty ? lastName : null,
       phone: phone.isNotEmpty ? phone : null,
     );
 
-    _rememberEmail(email);
     _saveCredentialsWithPasswordManager();
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop(true);
@@ -460,9 +492,17 @@ class _AuthDialogState extends State<AuthDialog> {
         ? rawUsername
         : email.split('@').first;
 
+    final userId = (userData['id'] as num?)?.toInt() ??
+        int.tryParse(userData['id']?.toString() ?? '') ??
+        (customerData['user_id'] as num?)?.toInt();
+    final avatarUrl =
+        (userData['photo_link'] ?? userData['avatar_url'])?.toString();
+
     AppController.instance.login(
       email: email,
       username: username,
+      userId: userId,
+      avatarUrl: avatarUrl,
       authToken: result.token,
       firstName: firstName.isNotEmpty ? firstName : null,
       lastName: lastName.isNotEmpty ? lastName : null,
@@ -474,7 +514,6 @@ class _AuthDialogState extends State<AuthDialog> {
       isFacebookConnected: cleanProvider == 'facebook' ? true : null,
     );
 
-    _rememberEmail(email);
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop(true);
     } else if (mounted) {
@@ -487,51 +526,14 @@ class _AuthDialogState extends State<AuthDialog> {
 
   Future<void> _handlePasskeyLogin() async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            const Icon(Icons.key_rounded, color: brandColor, size: 28),
-            const SizedBox(width: 10),
-            Text(l10n?.signInWithPasskey ?? 'Sign In with Passkey'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n?.passkeyDialogMessage ??
-                  'Verifying your biometric credential (Fingerprint / Face ID)...',
-            ),
-            const SizedBox(height: 20),
-            const Center(
-              child: CircleAvatar(
-                radius: 36,
-                backgroundColor: Color(0x2600BCD4),
-                child: Icon(Icons.fingerprint_rounded, size: 48, color: brandColor),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n?.cancel ?? 'Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: brandColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n?.verifyAndContinue ?? 'Verify & Continue'),
-          ),
-        ],
-      ),
+    final confirmed = await SharedPasskeyPromptDialog.show(
+      context,
+      brandColor: brandColor,
+      title: l10n?.signInWithPasskey ?? 'Sign In with Passkey',
+      message: l10n?.passkeyDialogMessage ??
+          'Verifying your biometric credential (Fingerprint / Face ID)...',
+      cancelLabel: l10n?.cancel ?? 'Cancel',
+      confirmLabel: l10n?.verifyAndContinue ?? 'Verify & Continue',
     );
 
     if (confirmed != true) return;
@@ -561,15 +563,40 @@ class _AuthDialogState extends State<AuthDialog> {
     }
   }
 
+  Future<void> _handleCrossAppHintTap(CrossAppAccountHint hint) async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      final ok = await AppController.instance.loginWithCrossAppHint(hint);
+      if (!mounted) return;
+      if (ok) {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(true);
+        }
+        AppToast.success('Welcome back, ${hint.fullName}!');
+      } else {
+        AppToast.error(
+          'Could not continue with ${hint.fullName}. Please sign in with email & password.',
+        );
+      }
+    } catch (e) {
+      if (mounted) AppToast.error('Cross-app sign-in error: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final isPortrait = !AppResponsive.isLandscape(context);
     final isTabletLandscape =
-        AppResponsive.isTablet(context) && AppResponsive.isLandscape(context);
+        AppResponsive.isTablet(context) && !isPortrait;
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         leading: IconButton(
           icon: Icon(isRtl ? Icons.arrow_forward : Icons.arrow_back),
@@ -577,15 +604,25 @@ class _AuthDialogState extends State<AuthDialog> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          _isRegister
-              ? (l10n?.createAccountTitle ?? 'Create Account')
-              : (l10n?.signInTitle ?? 'Sign In'),
+          widget.addAccountMode
+              ? 'Add Account'
+              : (_isRegister
+                  ? (l10n?.createAccountTitle ?? 'Create Account')
+                  : (l10n?.signInTitle ?? 'Sign In')),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: SafeArea(
-        child: isTabletLandscape
-            ? Row(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+            final isCompactHeight = constraints.maxHeight < 460;
+            final usePinnedBottom =
+                !isTabletLandscape && constraints.maxHeight >= 540;
+
+            if (isTabletLandscape) {
+              return Row(
                 key: const ValueKey('tablet_landscape_split_row'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -597,12 +634,7 @@ class _AuthDialogState extends State<AuthDialog> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(24),
-                        child: _AuthHeroImagePanel(
-                          authImage: _authImage,
-                          isRegister: _isRegister,
-                          brandColor: brandColor,
-                          isFullHeight: true,
-                        ),
+                        child: _buildHeroImagePanel(isFullHeight: true),
                       ),
                     ),
                   ),
@@ -611,9 +643,11 @@ class _AuthDialogState extends State<AuthDialog> {
                     flex: 1,
                     child: SingleChildScrollView(
                       key: const ValueKey('auth_form_section_half'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24.0,
-                        vertical: 12.0,
+                      padding: EdgeInsets.fromLTRB(
+                        24.0,
+                        12.0,
+                        24.0,
+                        12.0 + keyboardInset,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -631,38 +665,91 @@ class _AuthDialogState extends State<AuthDialog> {
                     ),
                   ),
                 ],
-              )
-            : SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24.0,
-                  vertical: 16.0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Hero Image Banner for Portrait / Phone screens
+              );
+            }
+
+            final verticalPadding = isCompactHeight ? 8.0 : 16.0;
+            final scrollBody = SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                24.0,
+                verticalPadding,
+                24.0,
+                verticalPadding + (usePinnedBottom ? 0.0 : keyboardInset),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!isPortrait) ...[
+                    // Hero Image Banner for landscape phone screens
                     ClipRRect(
+                      key: const ValueKey('auth_image_panel_banner'),
                       borderRadius: BorderRadius.circular(20),
                       child: SizedBox(
                         height: 148,
-                        child: _AuthHeroImagePanel(
-                          authImage: _authImage,
-                          isRegister: _isRegister,
-                          brandColor: brandColor,
-                          isFullHeight: false,
-                        ),
+                        child: _buildHeroImagePanel(isFullHeight: false),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildFormContent(context, l10n, isDark),
                   ],
-                ),
+                  _buildFormContent(context, l10n, isDark),
+                  if (!usePinnedBottom) ...[
+                    const SizedBox(height: 8),
+                    _buildBottomAuthSection(
+                      context,
+                      l10n,
+                      isDark,
+                      isInline: true,
+                    ),
+                  ],
+                ],
               ),
+            );
+
+            if (usePinnedBottom) {
+              return SharedAuthPinnedBottomLayout(
+                keyboardInset: keyboardInset,
+                form: scrollBody,
+                bottom: _buildBottomAuthSection(context, l10n, isDark),
+              );
+            }
+
+            return scrollBody;
+          },
+        ),
       ),
-      // On phones & portrait tablets, keep the bottom auth options pinned at the bottom
-      bottomNavigationBar: isTabletLandscape
-          ? null
-          : _buildBottomAuthSection(context, l10n, isDark),
+    );
+  }
+
+  Widget _buildHeroImagePanel({required bool isFullHeight}) {
+    return SharedAuthHeroImagePanel(
+      authImage: SharedAuthScreenImage(
+        imageUrl: _authImage.imageUrl,
+        photographerName: _authImage.photographerName,
+        photographerUrl: _authImage.photographerUrl,
+      ),
+      brandColor: brandColor,
+      brandTitle: 'Layatanahi',
+      tagline: 'Login or register to use all of the system\'s features.',
+      isFullHeight: isFullHeight,
+      logoWidget: LayatanahiLogo(
+        width: isFullHeight ? 26 : 20,
+        color: Colors.white,
+      ),
+      fallbackTopAccentColor: Colors.cyanAccent.withValues(alpha: 0.12),
+      fallbackBottomAccentColor: Colors.tealAccent.withValues(alpha: 0.10),
+      fallbackCenterArtwork: LayatanahiLogo(
+        width: 100,
+        color: Colors.white.withValues(alpha: 0.16),
+      ),
+      onPhotographerTap: (_authImage.photographerUrl != null &&
+              _authImage.photographerUrl!.isNotEmpty)
+          ? () => ExternalLauncherService.openWebsite(
+                context,
+                _authImage.photographerUrl!,
+                title: _authImage.photographerName ?? 'Photographer',
+                brandColor: brandColor,
+              )
+          : null,
     );
   }
 
@@ -722,7 +809,7 @@ class _AuthDialogState extends State<AuthDialog> {
               brandColor: brandColor,
               onSelected: (isReg) {
                 // Discard any in-flight autofill context of the other mode.
-                TextInput.finishAutofillContext(shouldSave: false);
+                finishSharedAutofillContext(shouldSave: false);
                 setState(() => _isRegister = isReg);
               },
             ),
@@ -739,6 +826,10 @@ class _AuthDialogState extends State<AuthDialog> {
                   Expanded(
                     child: TextFormField(
                       controller: _firstNameController,
+                      focusNode: _firstNameFocusNode,
+                      textInputAction: TextInputAction.next,
+                      onFieldSubmitted: (_) =>
+                          _lastNameFocusNode.requestFocus(),
                       decoration: InputDecoration(
                         labelText: l10n?.firstName ?? 'First Name',
                         prefixIcon: const Icon(Icons.person_outline, color: brandColor),
@@ -754,6 +845,10 @@ class _AuthDialogState extends State<AuthDialog> {
                   Expanded(
                     child: TextFormField(
                       controller: _lastNameController,
+                      focusNode: _lastNameFocusNode,
+                      textInputAction: TextInputAction.next,
+                      onFieldSubmitted: (_) =>
+                          _usernameFocusNode.requestFocus(),
                       decoration: InputDecoration(
                         labelText: l10n?.lastName ?? 'Last Name',
                         prefixIcon: const Icon(Icons.badge_outlined, color: brandColor),
@@ -772,6 +867,9 @@ class _AuthDialogState extends State<AuthDialog> {
               // Auto-recommended Username
               TextFormField(
                 controller: _usernameController,
+                focusNode: _usernameFocusNode,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => _emailFocusNode.requestFocus(),
                 onChanged: (_) => _isUsernameCustomized = true,
                 decoration: InputDecoration(
                   labelText: l10n?.username ?? 'Username',
@@ -803,6 +901,9 @@ class _AuthDialogState extends State<AuthDialog> {
               // Phone Number
               TextFormField(
                 controller: _phoneController,
+                focusNode: _phoneFocusNode,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
                   labelText: l10n?.phone ?? 'Phone Number',
@@ -850,6 +951,28 @@ class _AuthDialogState extends State<AuthDialog> {
                 ),
               ),
             ] else ...[
+              // -----------------------------------------------------------
+              // Cross-App Quick Continue from Layatanahi Business
+              // -----------------------------------------------------------
+              ListenableBuilder(
+                listenable: AppController.instance,
+                builder: (context, _) {
+                  final hints = AppController.instance.crossAppHints;
+                  if (hints.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: SharedCrossAppQuickContinueSection(
+                      title: 'Quick Continue from Layatanahi Business',
+                      hints: hints,
+                      brandColor: brandColor,
+                      busy: _isLoading,
+                      resolveAvatarUrl: (url) =>
+                          url != null ? ApiConfig.resolvePublicUrl(url) : null,
+                      onTapHint: _handleCrossAppHintTap,
+                    ),
+                  );
+                },
+              ),
               // -----------------------------------------------------------
               // Sign In Fields: Email, Password, & In-App Forgot Password
               // -----------------------------------------------------------
@@ -922,9 +1045,11 @@ class _AuthDialogState extends State<AuthDialog> {
     bool isInline = false,
   }) {
     return Container(
+      key: isInline ? null : const ValueKey('auth_bottom_section'),
       color: isInline ? Colors.transparent : Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
         top: false,
+        maintainBottomViewPadding: true,
         child: Padding(
           padding: isInline
               ? const EdgeInsets.only(top: 4.0, bottom: 16.0)
@@ -932,11 +1057,12 @@ class _AuthDialogState extends State<AuthDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildOrDivider(isDark, l10n?.orContinueWith ?? 'or continue with'),
+              SharedAuthOrDivider(
+                text: l10n?.orContinueWith ?? 'or continue with',
+              ),
               if (!_isRegister) ...[
                 const SizedBox(height: 12),
-                _PasskeyButton(
-                  isDark: isDark,
+                SharedPasskeyButton(
                   brandColor: brandColor,
                   label: l10n?.signInWithPasskey ?? 'Sign In with Passkey',
                   onTap: _handlePasskeyLogin,
@@ -946,19 +1072,17 @@ class _AuthDialogState extends State<AuthDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: _SocialAuthButton(
+                    child: SharedSocialAuthButton(
                       iconWidget: const GoogleLogo(size: 20),
                       label: 'Google',
-                      isDark: isDark,
                       onTap: () => _handleSocialLogin('Google'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _SocialAuthButton(
+                    child: SharedSocialAuthButton(
                       iconWidget: const FacebookLogo(size: 20),
                       label: 'Facebook',
-                      isDark: isDark,
                       onTap: () => _handleSocialLogin('Facebook'),
                     ),
                   ),
@@ -974,6 +1098,10 @@ class _AuthDialogState extends State<AuthDialog> {
   Widget _buildEmailField(AppLocalizations? l10n) {
     return TextFormField(
       controller: _emailController,
+      focusNode: _emailFocusNode,
+      textInputAction: TextInputAction.next,
+      onFieldSubmitted: (_) =>
+          (_isRegister ? _phoneFocusNode : _passwordFocusNode).requestFocus(),
       keyboardType: TextInputType.emailAddress,
       autofillHints: _isRegister
           ? const [AutofillHints.newUsername, AutofillHints.email]
@@ -998,8 +1126,18 @@ class _AuthDialogState extends State<AuthDialog> {
   Widget _buildPasswordField(AppLocalizations? l10n) {
     return TextFormField(
       controller: _passwordController,
+      focusNode: _passwordFocusNode,
       obscureText: _obscurePassword,
       keyboardType: TextInputType.visiblePassword,
+      textInputAction:
+          _isRegister ? TextInputAction.next : TextInputAction.done,
+      onFieldSubmitted: (_) {
+        if (_isRegister) {
+          _confirmPasswordFocusNode.requestFocus();
+        } else if (!_isLoading) {
+          _submit();
+        }
+      },
       autofillHints: _isRegister
           ? const [AutofillHints.newPassword]
           : const [AutofillHints.password],
@@ -1026,8 +1164,15 @@ class _AuthDialogState extends State<AuthDialog> {
   Widget _buildConfirmPasswordField(AppLocalizations? l10n) {
     return TextFormField(
       controller: _confirmPasswordController,
+      focusNode: _confirmPasswordFocusNode,
       obscureText: _obscureConfirmPassword,
       keyboardType: TextInputType.visiblePassword,
+      textInputAction: TextInputAction.done,
+      onFieldSubmitted: (_) {
+        if (!_isLoading) {
+          _submit();
+        }
+      },
       autofillHints: const [AutofillHints.newPassword],
       decoration: InputDecoration(
         labelText: l10n?.confirmPassword ?? 'Confirm Password',
@@ -1054,725 +1199,5 @@ class _AuthDialogState extends State<AuthDialog> {
       },
     );
   }
-
-  Widget _buildOrDivider(bool isDark, String text) {
-    return Row(
-      children: [
-        Expanded(
-          child: Divider(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12.0),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.grey.shade500 : Colors.grey.shade600,
-            ),
-          ),
-        ),
-        Expanded(
-          child: Divider(color: isDark ? Colors.grey.shade800 : Colors.grey.shade300),
-        ),
-      ],
-    );
-  }
 }
 
-/// Displays the login/register visual loaded from `GET /api/v1/auth/image`
-/// or falls back to [_LocalLoginFallbackImage] when offline or unavailable.
-class _AuthHeroImagePanel extends StatelessWidget {
-  final AuthScreenImage authImage;
-  final bool isRegister;
-  final Color brandColor;
-  final bool isFullHeight;
-
-  const _AuthHeroImagePanel({
-    required this.authImage,
-    required this.isRegister,
-    required this.brandColor,
-    required this.isFullHeight,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // 1. Network image from GET /api/v1/auth/image or bundled local fallback
-        if (authImage.hasNetworkImage)
-          Image.network(
-            authImage.imageUrl!,
-            key: const ValueKey('network_login_image'),
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const _LocalLoginFallbackImage(),
-          )
-        else
-          const _LocalLoginFallbackImage(),
-
-        // 2. Subtle gradient overlay for text contrast
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withValues(alpha: 0.25),
-                Colors.black.withValues(alpha: 0.68),
-              ],
-            ),
-          ),
-        ),
-
-        // 3. Brand identity overlay
-        Padding(
-          padding: EdgeInsets.all(isFullHeight ? 28.0 : 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: isFullHeight ? 22 : 18,
-                    backgroundColor: brandColor.withValues(alpha: 0.25),
-                    child: LayatanahiLogo(
-                      width: isFullHeight ? 26 : 20,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Layatanahi',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Login or register to use all of the system\'s features.',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.90),
-                      fontSize: isFullHeight ? 14 : 12,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
-                    ),
-                  ),
-                  if (authImage.photographerName != null &&
-                      authImage.photographerName!.isNotEmpty) ...[
-                    SizedBox(height: isFullHeight ? 10 : 6),
-                    Align(
-                      alignment: AlignmentDirectional.bottomEnd,
-                      child: InkWell(
-                        key: const ValueKey('photographer_credit_badge'),
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: (authImage.photographerUrl != null &&
-                                authImage.photographerUrl!.isNotEmpty)
-                            ? () => ExternalLauncherService.openWebsite(
-                                  context,
-                                  authImage.photographerUrl!,
-                                  title: authImage.photographerName!,
-                                  brandColor: brandColor,
-                                )
-                            : null,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.camera_alt_outlined,
-                                size: 12,
-                                color: Colors.white70,
-                              ),
-                              const SizedBox(width: 5),
-                              Flexible(
-                                child: Text(
-                                  'Photo by ${authImage.photographerName}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Bundled local login artwork used when `GET /api/v1/auth/image` fails or is offline.
-class _LocalLoginFallbackImage extends StatelessWidget {
-  const _LocalLoginFallbackImage();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('local_login_image'),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF004D61),
-            Color(0xFF00838F),
-            Color(0xFF0F2027),
-          ],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            right: -30,
-            top: -30,
-            child: Container(
-              width: 160,
-              height: 160,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.cyanAccent.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -20,
-            bottom: -40,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.tealAccent.withValues(alpha: 0.10),
-              ),
-            ),
-          ),
-          Center(
-            child: LayatanahiLogo(
-              width: 100,
-              color: Colors.white.withValues(alpha: 0.16),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// In-app Forgot Password & Password Reset Dialog so users can request a reset
-/// code and set a new password directly inside the mobile app without visiting the website.
-class _ForgotPasswordDialog extends StatefulWidget {
-  final String initialEmail;
-  final Color brandColor;
-
-  const _ForgotPasswordDialog({
-    required this.initialEmail,
-    required this.brandColor,
-  });
-
-  @override
-  State<_ForgotPasswordDialog> createState() => _ForgotPasswordDialogState();
-}
-
-class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _emailController;
-  final _tokenController = TextEditingController();
-  final _newPasswordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-
-  bool _codeSentStep = false;
-  bool _isSubmitting = false;
-  bool _obscureNew = true;
-  bool _obscureConfirm = true;
-  String? _statusMessage;
-  String? _errorMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    _emailController = TextEditingController(text: widget.initialEmail);
-  }
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _tokenController.dispose();
-    _newPasswordController.dispose();
-    _confirmPasswordController.dispose();
-    super.dispose();
-  }
-
-  void _suggestResetPassword() {
-    final generated = _AuthDialogState.generateStrongPassword();
-    setState(() {
-      _newPasswordController.text = generated;
-      _confirmPasswordController.text = generated;
-      _obscureNew = false;
-      _obscureConfirm = false;
-    });
-  }
-
-  Future<void> _sendResetCode() async {
-    final email = _emailController.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
-      setState(() => _errorMessage = 'Please enter a valid email address.');
-      return;
-    }
-
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-      _statusMessage = null;
-    });
-
-    final res = await TwoFactorService.instance.requestPasswordReset(
-      email: email,
-    );
-
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    if (res.isSuccess) {
-      setState(() {
-        _codeSentStep = true;
-        _statusMessage = res.message ??
-            'A password reset code has been sent to $email. Enter it below with your new password.';
-      });
-    } else {
-      setState(() {
-        _errorMessage =
-            res.message ?? 'Could not send reset code. Please check your email and try again.';
-      });
-    }
-  }
-
-  Future<void> _submitNewPassword() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
-
-    final email = _emailController.text.trim();
-    final res = await TwoFactorService.instance.resetPassword(
-      email: email,
-      token: _tokenController.text.trim(),
-      password: _newPasswordController.text,
-      passwordConfirmation: _confirmPasswordController.text,
-    );
-
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    if (res.isSuccess) {
-      TextInput.finishAutofillContext(shouldSave: true);
-      Navigator.of(context).pop(email);
-      AppToast.success(
-        res.message ?? 'Your password has been reset! You can now sign in.',
-      );
-    } else {
-      setState(() {
-        _errorMessage =
-            res.message ?? 'Password reset failed. Please check your reset code.';
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      title: Row(
-        children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: widget.brandColor.withValues(alpha: 0.15),
-            child: Icon(
-              Icons.lock_reset_rounded,
-              color: widget.brandColor,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              _codeSentStep ? 'Set New Password' : 'Forgot Password',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: 400,
-        child: SingleChildScrollView(
-          child: AutofillGroup(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _codeSentStep
-                        ? 'Enter the reset code/token sent to your email along with your new password.'
-                        : 'Enter your account email address to receive a password reset code directly in the app.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    key: const ValueKey('forgot_email_field'),
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.username, AutofillHints.email],
-                    decoration: InputDecoration(
-                      labelText: l10n?.email ?? 'Email Address',
-                      prefixIcon: Icon(Icons.email_outlined, color: widget.brandColor),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty || !val.contains('@')) {
-                        return l10n?.reqValidEmail ?? 'Please enter valid email';
-                      }
-                      return null;
-                    },
-                  ),
-                  if (_codeSentStep) ...[
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('reset_token_field'),
-                      controller: _tokenController,
-                      decoration: InputDecoration(
-                        labelText: 'Reset Code / Token',
-                        prefixIcon: Icon(Icons.pin_outlined, color: widget.brandColor),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      validator: (val) => (val == null || val.trim().isEmpty)
-                          ? 'Please enter the reset code'
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('reset_new_password_field'),
-                      controller: _newPasswordController,
-                      obscureText: _obscureNew,
-                      autofillHints: const [AutofillHints.newPassword],
-                      decoration: InputDecoration(
-                        labelText: 'New Password',
-                        prefixIcon: Icon(
-                          Icons.lock_outline_rounded,
-                          color: widget.brandColor,
-                        ),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureNew ? Icons.visibility_off : Icons.visibility,
-                          ),
-                          onPressed: () =>
-                              setState(() => _obscureNew = !_obscureNew),
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      validator: (val) => (val == null || val.length < 6)
-                          ? (l10n?.reqPasswordLength ??
-                              'Password must be at least 6 characters')
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      key: const ValueKey('reset_confirm_password_field'),
-                      controller: _confirmPasswordController,
-                      obscureText: _obscureConfirm,
-                      autofillHints: const [AutofillHints.newPassword],
-                      decoration: InputDecoration(
-                        labelText: l10n?.confirmPassword ?? 'Confirm Password',
-                        prefixIcon: Icon(
-                          Icons.lock_reset_rounded,
-                          color: widget.brandColor,
-                        ),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirm
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                          onPressed: () => setState(
-                            () => _obscureConfirm = !_obscureConfirm,
-                          ),
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      validator: (val) => val != _newPasswordController.text
-                          ? (l10n?.reqPasswordMatch ?? 'Passwords do not match')
-                          : null,
-                    ),
-                    const SizedBox(height: 6),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        key: const ValueKey('reset_suggest_password_button'),
-                        onPressed: _suggestResetPassword,
-                        icon: Icon(
-                          Icons.auto_fix_high_rounded,
-                          size: 16,
-                          color: widget.brandColor,
-                        ),
-                        label: Text(
-                          l10n?.suggestStrongPassword ??
-                              'Suggest a strong password',
-                          style: TextStyle(
-                            color: widget.brandColor,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (_statusMessage != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      _statusMessage!,
-                      style: TextStyle(
-                        color: widget.brandColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                  if (_errorMessage != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      _errorMessage!,
-                      style: const TextStyle(
-                        color: Colors.redAccent,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
-                      key: const ValueKey('already_have_code_button'),
-                      onPressed: () {
-                        setState(() {
-                          _codeSentStep = !_codeSentStep;
-                          _errorMessage = null;
-                        });
-                      },
-                      child: Text(
-                        _codeSentStep
-                            ? 'Resend code to email'
-                            : 'I already have a reset code',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n?.cancel ?? 'Cancel'),
-        ),
-        ElevatedButton(
-          key: ValueKey(
-            _codeSentStep
-                ? 'submit_reset_password_button'
-                : 'send_reset_code_button',
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: widget.brandColor,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onPressed: _isSubmitting
-              ? null
-              : (_codeSentStep ? _submitNewPassword : _sendResetCode),
-          child: _isSubmitting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : Text(_codeSentStep ? 'Reset Password' : 'Send Reset Code'),
-        ),
-      ],
-    );
-  }
-}
-
-/// Standalone Passkey Login Option Tile
-class _PasskeyButton extends StatelessWidget {
-  final bool isDark;
-  final Color brandColor;
-  final String? label;
-  final VoidCallback onTap;
-
-  const _PasskeyButton({
-    required this.isDark,
-    required this.brandColor,
-    this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(14);
-
-    return Material(
-      color: isDark ? const Color(0xFF1B232D) : Colors.grey.shade50,
-      shape: RoundedRectangleBorder(
-        borderRadius: borderRadius,
-        side: BorderSide(
-          color: brandColor.withValues(alpha: 0.5),
-          width: 1.5,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: brandColor.withValues(alpha: 0.15),
-                child: Icon(Icons.key_rounded, color: brandColor, size: 20),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label ?? 'Sign In with Passkey',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
-                    const Text(
-                      'Fast & secure with biometric or screen lock',
-                      style: TextStyle(fontSize: 11, color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Standalone Social Provider Login Button with custom logo
-class _SocialAuthButton extends StatelessWidget {
-  final Widget iconWidget;
-  final String label;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  const _SocialAuthButton({
-    required this.iconWidget,
-    required this.label,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(14);
-
-    return Material(
-      color: isDark ? const Color(0xFF1B232D) : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: borderRadius,
-        side: BorderSide(
-          color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              iconWidget,
-              const SizedBox(width: 10),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

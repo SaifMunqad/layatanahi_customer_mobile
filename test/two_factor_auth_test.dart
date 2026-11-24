@@ -532,7 +532,6 @@ void main() {
   group('Live Laravel Backend 2FA Integration Test', () {
     test('Can query real backend 2FA status with test token', () async {
       ApiService.instance.setClientForTesting(http.Client());
-      ApiConfig.setCustomBaseUrl('http://127.0.0.1:8000/api');
 
       final status = await TwoFactorService.instance.getStatus();
       // Server returned a valid status (enabled is boolean)

@@ -74,17 +74,23 @@
 
 ## Architecture
 
-### Build-time API authentication
+### API environments
 
-API requests use the signed-in user's session token when available. Builds without a signed-in user omit the `Authorization` header by default. For local development or test builds that need a fixed token, create `test.env.json` from `test.env.json.example`, then put the token in its `API_AUTH_TOKEN` value. The local file is ignored by Git. Load it for each run or build with `--dart-define-from-file`:
+API requests use the signed-in user's session token stored locally on the device. Builds without a signed-in user omit the `Authorization` header.
+
+API endpoints are selected at build time with `--dart-define-from-file`:
+
+- `config/dev.json`: localhost development (host/Linux or with `adb reverse`)
+- `config/dev-phone.json`: development from a phone on the same network (`http://192.168.100.145`)
+- `config/production.json`: production (`https://layatanahi.store`)
 
 ```sh
-cp test.env.json.example test.env.json
-flutter run --dart-define-from-file=test.env.json
-flutter build apk --dart-define-from-file=test.env.json
+flutter run --dart-define-from-file=config/dev.json
+flutter run --dart-define-from-file=config/dev-phone.json
+flutter build apk --release --dart-define-from-file=config/production.json
 ```
 
-Do not use a production secret as a build-time token: values passed through `--dart-define` are embedded in the application and are not secret.
+Keep secrets out of these files: values passed through `--dart-define` are embedded in the application and can be extracted.
 
 The app follows a **service-oriented architecture** with clear separation of concerns:
 
@@ -239,10 +245,11 @@ The app connects to a **Laravel** backend with the following key endpoints:
 
 ### API Configuration
 
-The base URL is resolved automatically based on the platform:
-- **Web/Desktop**: `http://localhost:8000/api`
-- **Android Emulator**: `http://10.0.2.2:8000/api`
-- **Custom**: Set via `ApiConfig.setCustomBaseUrl()` for remote servers
+The API base URL is selected at build time via `config/*.json` (`API_BASE_URL` and `APP_ENV`), defaulting to `https://layatanahi.store/api` when no define file is provided:
+
+- **Host / Localhost**: `--dart-define-from-file=config/dev.json` (`http://127.0.0.1:8000`)
+- **Phone on LAN**: `--dart-define-from-file=config/dev-phone.json` (`http://192.168.100.145`)
+- **Production**: `--dart-define-from-file=config/production.json` (`https://layatanahi.store`)
 
 ---
 
@@ -253,7 +260,7 @@ The base URL is resolved automatically based on the platform:
 - **Flutter SDK** >= 3.12.1
 - **Dart SDK** >= 3.12.1
 - **Android SDK** for Android builds
-- **Laravel backend** running on `localhost:8000` (for API integration)
+- **Laravel backend** running on `127.0.0.1:8000` (for local API development)
 
 ### Installation
 
@@ -265,19 +272,18 @@ cd layatanahi_mobile
 # Install dependencies
 flutter pub get
 
-# Run the app
-flutter run
+# Run the app (dev)
+flutter run --dart-define-from-file=config/dev.json
 ```
 
-### Running on Android Emulator
+### Running on Android Emulator or USB Device
 
-For API connectivity, set up port forwarding:
+For local API connectivity via `config/dev.json`, set up port forwarding:
 
 ```bash
 adb reverse tcp:8000 tcp:8000
+flutter run --dart-define-from-file=config/dev.json
 ```
-
-Or use `ApiConfig.forceLocalhost = true` in the API service.
 
 ---
 
@@ -290,16 +296,6 @@ The project follows the Flutter recommended lints via `flutter_lints: ^6.0.0`. R
 ```bash
 flutter analyze
 ```
-
-### API Base URL Override
-
-To connect to a custom backend during development:
-
-```dart
-ApiConfig.setCustomBaseUrl('http://192.168.1.100:8000/api');
-```
-
-Shorthand formats are supported: `http/xya.sd` or `https/xya.sd` are automatically normalized.
 
 ### Database
 

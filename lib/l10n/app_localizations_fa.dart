@@ -907,6 +907,2840 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get strongPasswordGenerated =>
       'رمز عبور قوی ساخته شد. اجازه دهید مدیر رمز عبور آن را ذخیره کند.';
+
+  @override
+  String get sales15dayView => 'فروشات 15 روزه';
+
+  @override
+  String get actionsBack => 'بازگشت';
+
+  @override
+  String get actionsCancel => 'لغو';
+
+  @override
+  String get actionsClose => 'بستن';
+
+  @override
+  String get actionsConfirmDelete => 'بله، حذف کن';
+
+  @override
+  String get actionsCopy => 'کپی';
+
+  @override
+  String get actionsDelete => 'حذف';
+
+  @override
+  String get actionsEdit => 'ویرایش';
+
+  @override
+  String get actionsRemove => 'حذف';
+
+  @override
+  String get actionsResendCode => 'ارسال دوباره کد';
+
+  @override
+  String get actionsSave => 'ذخیره';
+
+  @override
+  String get actionsSaveChanges => 'ذخیره تغییرات';
+
+  @override
+  String get actionsSaving => 'در حال ذخیره...';
+
+  @override
+  String get actionsSendCode => 'ارسال کد';
+
+  @override
+  String get actionsVerify => 'تایید';
+
+  @override
+  String get actionsWarning => 'هشدار';
+
+  @override
+  String get amount => 'مقدار';
+
+  @override
+  String get commonComingSoonDays => 'روز';
+
+  @override
+  String get commonComingSoonDescription =>
+      'برای یک تجربه فوق‌العاده آماده شوید!';
+
+  @override
+  String get commonComingSoonFa => 'به زودی...';
+
+  @override
+  String get commonComingSoonHours => 'ساعت';
+
+  @override
+  String get commonComingSoonMinutes => 'دقیقه';
+
+  @override
+  String get commonComingSoonSeconds => 'ثانیه';
+
+  @override
+  String get commonComingSoonTitle => 'به زودی';
+
+  @override
+  String get commonFormErrorsTitle =>
+      'لطفاً پیش از ذخیره این موارد را برطرف کنید:';
+
+  @override
+  String get commonNa => 'ناموجود';
+
+  @override
+  String get commonNotification => 'اطلاع';
+
+  @override
+  String get commonUnsavedChangesConfirm => 'دور ریختن تغییرات';
+
+  @override
+  String get commonUnsavedChangesMessage =>
+      'شما تغییرات ذخیره نشده دارید. از این صفحه خارج شوید و آنها را از دست بدهید؟';
+
+  @override
+  String get commonUnsavedChangesTitle => 'تغییرات ذخیره نشده دور ریخته شود؟';
+
+  @override
+  String get componentsCartConfirmAddToCartCancelButton => 'لغو';
+
+  @override
+  String get componentsCartConfirmAddToCartConfirmButton => 'تایید';
+
+  @override
+  String get componentsCartConfirmAddToCartMessage =>
+      'آیا مطمئن هستید که می خواهید این محصول را به سبد خرید خود اضافه کنید؟';
+
+  @override
+  String get componentsCartConfirmAddToCartTitle => 'تایید افزودن به سبد خرید';
+
+  @override
+  String get componentsFeaturedSliderAriaLabel => 'تبلیغات ویژه';
+
+  @override
+  String componentsFeaturedSliderDotLabel(String index) {
+    return 'نمایش تبلیغ $index';
+  }
+
+  @override
+  String get componentsFeaturedSliderViewProduct => 'مشاهده محصول';
+
+  @override
+  String get componentsIdentityCardVerifiedBadgeLabel => 'تجارت تایید شده';
+
+  @override
+  String get componentsIdentityCardVerifiedModalCloseButton => 'بستن';
+
+  @override
+  String componentsIdentityCardVerifiedModalMessage(String date) {
+    return 'این تجارت از تاریخ $date تایید شده است.';
+  }
+
+  @override
+  String get componentsIdentityCardVerifiedModalTitle => 'تجارت تایید شده';
+
+  @override
+  String get componentsIdentityCardVerifiedModalUnknownDate => 'تاریخ نامشخص';
+
+  @override
+  String get componentsMediaImageChange => 'تغییر';
+
+  @override
+  String get componentsMediaImageRemove => 'حذف تصویر';
+
+  @override
+  String get componentsMediaImageRemoveConfirmButton => 'حذف';
+
+  @override
+  String get componentsMediaImageRemoveConfirmMessage =>
+      'با این کار تصویر فعلی حذف می‌شود.';
+
+  @override
+  String get componentsMediaImageRemoveConfirmTitle => 'حذف تصویر؟';
+
+  @override
+  String get componentsMediaImageSaveFailed =>
+      'ذخیره ناموفق بود. لطفاً دوباره تلاش کنید.';
+
+  @override
+  String get componentsMediaImageUploadFailed =>
+      'آپلود ناموفق بود. لطفاً دوباره تلاش کنید.';
+
+  @override
+  String get componentsMediaImageUploading => 'در حال آپلود...';
+
+  @override
+  String get componentsNotificationsAdded => 'اضافه شد';
+
+  @override
+  String get componentsNotificationsDelete => 'حذف';
+
+  @override
+  String get componentsNotificationsDeleteAllRead =>
+      'حذف همه اعلان‌های خوانده‌شده';
+
+  @override
+  String get componentsNotificationsDeleted => 'حذف شد';
+
+  @override
+  String get componentsNotificationsEmpty => 'پیام ندارید';
+
+  @override
+  String get componentsNotificationsLoading => 'در حال بارگذاری...';
+
+  @override
+  String get componentsNotificationsLoadingMore =>
+      'در حال بارگذاری موارد بیشتر...';
+
+  @override
+  String get componentsNotificationsMarkAllRead => 'همه را خوانده علامت بزن';
+
+  @override
+  String get componentsNotificationsNotifications => 'اطلاعیه‌ها';
+
+  @override
+  String get componentsNotificationsReturned => 'مسترد شد';
+
+  @override
+  String get componentsNotificationsSectionsOrder => 'سفارش';
+
+  @override
+  String componentsNotificationsTypesOrderCreatedBody(
+    String fromBranch,
+    String amount,
+    String currencyCode,
+  ) {
+    return 'از $fromBranch حدود $amount $currencyCode';
+  }
+
+  @override
+  String get componentsNotificationsTypesOrderCreatedTitle => 'سفارش جدید';
+
+  @override
+  String get componentsNotificationsUpdating => 'در حال بروزرسانی...';
+
+  @override
+  String get componentsPhotoBrowseAuthRequired =>
+      'لازمه لاگین است. لطفاً وارد شوید.';
+
+  @override
+  String get componentsPhotoBrowseDelete => 'حذف';
+
+  @override
+  String get componentsPhotoBrowseDragAndDrop => 'بکشید و رها کنید';
+
+  @override
+  String get componentsPhotoBrowseFileTypes => 'PNG, JPG, GIF تا 200KB / عکس';
+
+  @override
+  String get componentsPhotoBrowseOrBrowse => 'یا مرور کنید';
+
+  @override
+  String get componentsPhotoBrowsePermissionDenied =>
+      'شما اجازه تغییر این تصویر را ندارید.';
+
+  @override
+  String get componentsPhotoBrowseSessionExpired =>
+      'نشست منقضی شده است. صفحه تازه می‌شود...';
+
+  @override
+  String get componentsPhotoBrowseToUpload => 'برای آپلود';
+
+  @override
+  String get componentsPhotoBrowseUnsupportedFileType =>
+      'نوع فایل آپلود شده پشتیبانی نمی شود.';
+
+  @override
+  String get componentsPhotoBrowseUploadFailed => 'آپلود ناکام ماند';
+
+  @override
+  String get componentsPhotoBrowseUploading => 'در حال آپلود...';
+
+  @override
+  String get componentsShareCopied => 'پیوند کپی شد';
+
+  @override
+  String get componentsShareCopyLink => 'این پیوند را کپی کنید';
+
+  @override
+  String get componentsShareLabel => 'اشتراک‌گذاری';
+
+  @override
+  String get componentsSidebarHide => 'پنهان';
+
+  @override
+  String get componentsTabsMore => 'بیشتر';
+
+  @override
+  String get customerAboutAboutPlatform =>
+      'اینجا پلتفرم تجارت الکترونیک پیشرفته است که به منظور رفع نیازهای تجاری تاجران و مشتریان در سراسر افغانستان طراحی شده است. این وبسایت با ارائه امکانات گسترده و کاربرپسند، فرآیند خرید و فروش کالاها را برای فروشگاه ها و تاجران آسان تر و سریع تر می کند. با استفاده از این پلتفرم، تاجران می توانند محصولات خود را به صورت آنلاین به نمایش بگذارند، با مشتریان در ارتباط باشند و تراکنش های امن و مطمئن انجام دهند. این وبسایت گامی مهم در جهت توسعه تجارت الکترونیک در افغانستان است و به رشد اقتصادی کشور کمک شایانی خواهد کرد. همچنین، این پلتفرم با توجه به نیازهای خاص بازار افغانستان طراحی شده.';
+
+  @override
+  String get customerAboutBackToSales => 'Back to Sales';
+
+  @override
+  String get customerAboutDownloadAppDownloadOn => 'دانلود کنید از';
+
+  @override
+  String get customerAboutDownloadAppGetOn => 'بدست بیاورید از';
+
+  @override
+  String get customerAboutDownloadAppUseAnywhere => 'همه جا استفاده کنید';
+
+  @override
+  String get customerAboutDownloadAppUseAnywhereNote =>
+      'با سهولت کامل از اپلیکیشن لایتناهی در موبایل استفاده کنید.';
+
+  @override
+  String get customerAboutEmailDescription =>
+      'برای دسترسی به آخرین اخبار، به روزترین اطلاعات، و جدیدترین تحولات در حوزه های مختلف، می توانید اشتراک کنید.';
+
+  @override
+  String get customerAboutEmailTitle => 'اشتراک کنید';
+
+  @override
+  String get customerAboutPrivacyNote =>
+      'برای دانستن بیشتر در مورد معلومات شما. لطفا سیاست حفظ حریم را ';
+
+  @override
+  String get customerAboutRead => 'مطالعه کنید';
+
+  @override
+  String get customerAboutSubscribe => 'اشتراک';
+
+  @override
+  String get customerAboutTableOrderedQuantity => 'Quantity';
+
+  @override
+  String get customerAboutTableProductName => 'Product';
+
+  @override
+  String get customerAboutTableSku => 'Model';
+
+  @override
+  String get customerAboutTableTotalPrice => 'Total';
+
+  @override
+  String get customerAboutTableUnitPrice => 'Price';
+
+  @override
+  String get customerAboutTargetPlatform =>
+      'با ایجاد یک محیط تجاری امن و کارآمد، فرصت های جدیدی برای تاجران و فروشندگان سراسر کشور فراهم شود و دسترسی به بازارهای بزرگ تر را تسهیل بخشیم. با این وبسایت، تجارت در افغانستان وارد مرحله جدیدی می شود که در آن سرعت، امنیت و سهولت در اولویت قرار دارد.';
+
+  @override
+  String get customerAboutViewBranchLabel => 'Branch:';
+
+  @override
+  String get customerAboutViewCurrencyLabel => 'Currency:';
+
+  @override
+  String get customerAboutViewCustomerContactLabel => 'Customer Contact:';
+
+  @override
+  String get customerAboutViewCustomerInfo => 'Customer Info';
+
+  @override
+  String get customerAboutViewCustomerInvoice => 'Customer Sale Invoice';
+
+  @override
+  String get customerAboutViewCustomerLabel => 'Customer:';
+
+  @override
+  String get customerAboutViewCustomerSale => 'Customer Sale';
+
+  @override
+  String get customerAboutViewDateLabel => 'Date:';
+
+  @override
+  String get customerAboutViewExternalLabel => 'External';
+
+  @override
+  String get customerAboutViewGrandTotalLabel => 'Grand Total:';
+
+  @override
+  String get customerAboutViewInternalInvoice => 'Internal Sale Invoice';
+
+  @override
+  String get customerAboutViewInternalLabel => 'Internal';
+
+  @override
+  String get customerAboutViewInternalSale => 'Internal Sale';
+
+  @override
+  String get customerAboutViewInvoiceNumberLabel => 'Invoice #:';
+
+  @override
+  String get customerAboutViewInvoiceTypeLabel => 'Invoice Type:';
+
+  @override
+  String get customerAboutViewIssuingBranchLabel => 'Issuing Branch:';
+
+  @override
+  String get customerAboutViewNa => 'N/A';
+
+  @override
+  String get customerAboutViewNotFound => 'Sale Not Found';
+
+  @override
+  String get customerAboutViewNotFoundMessage =>
+      'The sale you are looking for does not exist or was deleted or you don\'t have permission to access it.';
+
+  @override
+  String get customerAboutViewPaymentInfo => 'Payment Info';
+
+  @override
+  String get customerAboutViewReceivingBranchInfo => 'Receiving Branch Info';
+
+  @override
+  String get customerAboutViewReceivingBranchLabel => 'Receiving Branch:';
+
+  @override
+  String get customerAboutViewSaleIdLabel => 'Sale ID:';
+
+  @override
+  String get customerAboutViewSaleInfo => 'Sale Info';
+
+  @override
+  String get customerAboutViewStatusLabel => 'Status:';
+
+  @override
+  String get customerAboutViewSubTotalLabel => 'Sub Total:';
+
+  @override
+  String get customerAboutViewTaxLabel => 'Tax:';
+
+  @override
+  String get customerAboutViewTitle => 'View Sale';
+
+  @override
+  String get customerAboutViewTotalAmountLabel => 'Total Amount:';
+
+  @override
+  String get customerAboutWhatIs => 'چیست؟';
+
+  @override
+  String get customerAboutWhyCreated => 'چرا ساخته شد؟';
+
+  @override
+  String get customerComingSoon => 'به زودی...';
+
+  @override
+  String get customerContactDescription =>
+      'صفحه تماس ما به عنوان پلی میان کاربران، فروشندگان و تیم پشتیبانی طراحی شده تا ارتباطات را ساده تر و مؤثرتر کند. از طریق این صفحه می توانید سوالات، پیشنهادات یا مشکلات خود را با ما در میان بگذارید. ما همواره آماده ایم تا به نیازهای شما پاسخ دهیم و تجربه ی بهتری برای شما فراهم کنیم. این صفحه بخشی از تعهد ما به شفافیت و بهبود تجارت الکترونیک در افغانستان است. برای هر سوال یا پیشنهاد، تیم پشتیبانی ما آماده ی همکاری است.';
+
+  @override
+  String get customerContactFormDescription =>
+      'برای تماس با تیم پشتیبانی این فورم را پر کنید';
+
+  @override
+  String get customerContactWhy => 'چرا؟';
+
+  @override
+  String get customerGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get customerProfile => 'پروفایل شما';
+
+  @override
+  String get customerSearchPlaceholder => 'جستوجو کنید';
+
+  @override
+  String get customerWelcome => 'خوش آمدید، مشتری!';
+
+  @override
+  String get customerList => 'مشتریان';
+
+  @override
+  String get customerNavAbout => 'درباره ما';
+
+  @override
+  String get customerNavBackToTop => 'بازگشت به بالا';
+
+  @override
+  String get customerNavContact => 'ارتباط با ما';
+
+  @override
+  String get customerNavDiscover => 'جستوجو کنید';
+
+  @override
+  String get customerNavGoToBusiness => 'رفتن به تجارت';
+
+  @override
+  String get customerNavGoToCart => 'رفتن به سبد خرید';
+
+  @override
+  String get customerNavGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get customerNavHome => 'خانه';
+
+  @override
+  String get customerNavLanguage => 'زبان';
+
+  @override
+  String get customerNavLogin => 'ورود';
+
+  @override
+  String get customerNavMarketplace => 'بازار';
+
+  @override
+  String get customerNavProducts => 'محصولات';
+
+  @override
+  String get dailyActivity => 'فعالیت های روزانه';
+
+  @override
+  String get dailySales => 'فروشات روزانه';
+
+  @override
+  String get dailySalesViews => 'Daily Sales views';
+
+  @override
+  String get dailyView => 'مشاهده های روزانه';
+
+  @override
+  String get description =>
+      'یک دنیای محصولات قابل تنظیم را با طراحی های زیبا و تجربه کاربری آسان استفاده کنید، که برای بهبود خرید شما طراحی شده است.';
+
+  @override
+  String get footerCompanyAbout => 'درباره ما';
+
+  @override
+  String get footerCompanyCompany => 'شرکت';
+
+  @override
+  String get footerCompanyJobs => 'فرصت‌های شغلی';
+
+  @override
+  String get footerCompanyJoinB2b => 'به عنوان تامین‌کننده بپیوندید';
+
+  @override
+  String get footerCompanyJoinStore => 'به عنوان فروشگاه بپیوندید';
+
+  @override
+  String get footerCopyright => '© 2026 ';
+
+  @override
+  String get footerHelpContact => 'تماس با ما';
+
+  @override
+  String get footerHelpDari => 'دری';
+
+  @override
+  String get footerHelpFaqs => 'سوالات متداول';
+
+  @override
+  String get footerHelpHelp => 'حل مشکلات';
+
+  @override
+  String get footerHelpLiveChat => 'چت زنده';
+
+  @override
+  String get footerLanguagesDari => 'دری';
+
+  @override
+  String get footerLanguagesEnglish => 'انگلیسی';
+
+  @override
+  String get footerLanguagesLanguages => 'زبان‌ها';
+
+  @override
+  String get footerLanguagesPashto => 'پشتو';
+
+  @override
+  String get footerLegalAccessibility => 'دسترسی‌پذیری';
+
+  @override
+  String get footerLegalLegal => 'قانونی';
+
+  @override
+  String get footerLegalPrivacy => 'سیاست حفظ حریم خصوصی';
+
+  @override
+  String get footerLegalReturns => 'سیاست بازگشت کالا';
+
+  @override
+  String get footerLegalTerms => 'شرایط استفاده از خدمات';
+
+  @override
+  String get footerServicesCompanyReview => 'بررسی شرکت';
+
+  @override
+  String get footerServicesECommerce => 'تجارت الکترونیکی';
+
+  @override
+  String get footerServicesOptimisations => 'سیاست بازگشت';
+
+  @override
+  String get footerServicesServices => 'خدمات';
+
+  @override
+  String get formCompany => 'شرکت';
+
+  @override
+  String get formEmail => 'ایمیل';
+
+  @override
+  String get formErrPhoneRequired =>
+      'لطفا شماره تماس را درست و کامل وارید کنید!';
+
+  @override
+  String get formErrRequired => 'لازمی است!';
+
+  @override
+  String get formFirstname => 'اسم';
+
+  @override
+  String get formLastname => 'تخلص';
+
+  @override
+  String get formMessage => 'پیام';
+
+  @override
+  String get formMessagesErrorsRequiredCompany => 'Company name is required.';
+
+  @override
+  String get formMessagesErrorsRequiredEmail => 'Email address is required.';
+
+  @override
+  String get formMessagesErrorsRequiredFirstname => 'First name is required.';
+
+  @override
+  String get formMessagesErrorsRequiredLastname => 'Last name is required.';
+
+  @override
+  String get formMessagesErrorsRequiredPhone => 'Phone number is required.';
+
+  @override
+  String get formPhone => 'شماره تماس';
+
+  @override
+  String get formPrivacyNote =>
+      'برای دانستن بیشتر در مورد حریم معلومات تان، لطفاً سیاست حفظ حریم ما را ';
+
+  @override
+  String get formRead => 'مطالعه کنید';
+
+  @override
+  String get formSend => 'ارسال';
+
+  @override
+  String get generalFinalTotal => 'مجموع نهایی';
+
+  @override
+  String get generalLoadingMore => 'در حال بارگذاری موارد بیشتر...';
+
+  @override
+  String get generalTotal => 'مجموع';
+
+  @override
+  String get inventoryList => 'گدام';
+
+  @override
+  String get layatanahi => 'لایتناهی';
+
+  @override
+  String get monthlyActivity => 'فعالیت 30 روزه مشتری ها';
+
+  @override
+  String get pagesAuth2faChallengeAppDesc =>
+      'لطفاً کد تایید ۶ رقمی را از اپلیکیشن احراز هویت خود وارد کنید.';
+
+  @override
+  String get pagesAuth2faChallengeCodeLabel => 'کد تایید';
+
+  @override
+  String get pagesAuth2faChallengeEmailDesc =>
+      'لطفاً کد تایید ۶ رقمی فرستاده شده به ایمیل خود را وارد کنید.';
+
+  @override
+  String get pagesAuth2faChallengeRecoveryCodeLabel => 'کد بازیابی';
+
+  @override
+  String get pagesAuth2faChallengeRecoveryDesc =>
+      'لطفاً یکی از کدهای بازیابی اضطراری خود را وارد کنید.';
+
+  @override
+  String get pagesAuth2faChallengeSelectMethod => 'انتخاب روش';
+
+  @override
+  String get pagesAuth2faChallengeTitle => 'تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesAuth2faChallengeTrustDevice =>
+      'این دستگاه را برای ۳۰ روز به خاطر بسپار';
+
+  @override
+  String get pagesAuth2faChallengeUseAuthCode => 'استفاده از کد تایید';
+
+  @override
+  String get pagesAuth2faChallengeUseRecoveryCode => 'استفاده از کد بازیابی';
+
+  @override
+  String get pagesAuthFieldsConfirmPassword => 'تایید رمز عبور';
+
+  @override
+  String get pagesAuthFieldsEmail => 'ایمیل';
+
+  @override
+  String get pagesAuthFieldsPassword => 'رمز عبور';
+
+  @override
+  String get pagesAuthForgotPasswordBackToLogin => 'بازگشت به ورود';
+
+  @override
+  String get pagesAuthForgotPasswordEmailHelp => 'ایمیل حساب خود را وارد کنید.';
+
+  @override
+  String get pagesAuthForgotPasswordInstructions =>
+      'رمز خود را فراموش کرده‌اید؟ ایمیل خود را وارد کنید تا لینک بازنشانی برایتان ارسال شود.';
+
+  @override
+  String get pagesAuthForgotPasswordSendLink => 'ارسال لینک بازنشانی رمز';
+
+  @override
+  String get pagesAuthForgotPasswordTitle => 'رمز فراموش شده؟';
+
+  @override
+  String get pagesAuthJoinUsToday => 'امروز به ما بپیوندید';
+
+  @override
+  String get pagesAuthLayoutBackToHome => 'برگشت به خانه';
+
+  @override
+  String get pagesAuthLoginAccountDeactivated =>
+      'حساب شما غیرفعال شده است. با پشتیبانی تماس بگیرید.';
+
+  @override
+  String get pagesAuthLoginEmailHelp => 'ایمیل مرتبط با حساب خود را وارد کنید.';
+
+  @override
+  String get pagesAuthLoginFacebook => 'فیسبوک';
+
+  @override
+  String get pagesAuthLoginGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get pagesAuthLoginGoogle => 'گوگل';
+
+  @override
+  String get pagesAuthLoginInvalidCredentials => 'اطلاعات وارد شده نادرست است!';
+
+  @override
+  String get pagesAuthLoginNotMember => 'هنوز عضو نیستید؟';
+
+  @override
+  String get pagesAuthLoginPasskey => 'ادامه با کلید عبور';
+
+  @override
+  String get pagesAuthLoginPasskeyInvalid =>
+      'کلید عبور ارائه شده شناسایی نشد یا نامعتبر است.';
+
+  @override
+  String get pagesAuthLoginPasswordHelp =>
+      'رمز عبور خود را برای ادامه وارد کنید.';
+
+  @override
+  String get pagesAuthLoginProcessing => 'در حال ورود...';
+
+  @override
+  String get pagesAuthLoginSubmit => 'ورود';
+
+  @override
+  String get pagesAuthLoginSuccess => 'شما کارمند هستید';
+
+  @override
+  String get pagesAuthLoginTitle => 'ورود';
+
+  @override
+  String get pagesAuthLoginWelcomeBack => 'خوش آمدید! برای ادامه وارد شوید.';
+
+  @override
+  String get pagesAuthLoginWrongCredentials => 'اطلاعات وارد شده نادرست است.';
+
+  @override
+  String get pagesAuthLogout => 'خروج';
+
+  @override
+  String get pagesAuthOr => 'یا';
+
+  @override
+  String get pagesAuthRateLimit =>
+      'تلاش‌ها بیش از حد مجاز شده است. لطفاً پس از ۱۰ دقیقه دوباره تلاش کنید.';
+
+  @override
+  String get pagesAuthRegisterAlreadyRegistered => 'حساب دارید؟';
+
+  @override
+  String get pagesAuthRegisterEmailHelp => 'یک ایمیل معتبر وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterFirstNameHelp => 'نام خود را وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterLastNameHelp => 'تخلص خود را وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterNameHelp =>
+      'نام واقعی خود را همان‌طور که در اسناد رسمی است وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterPasswordConfirmationHelp =>
+      'رمز عبور را دوباره وارد کنید تا تایید شود.';
+
+  @override
+  String get pagesAuthRegisterPasswordHelp =>
+      'از یک رمز عبور قوی با حداقل ۸ کاراکتر استفاده کنید.';
+
+  @override
+  String get pagesAuthRegisterProcessing => 'در حال ایجاد حساب...';
+
+  @override
+  String get pagesAuthRegisterSubmit => 'ایجاد حساب';
+
+  @override
+  String get pagesAuthRegisterTitle => 'ایجاد حساب';
+
+  @override
+  String get pagesAuthRegisterWelcome => 'برای شروع، حساب خود را بسازید.';
+
+  @override
+  String get pagesAuthRememberMe => 'مرا به خاطر بسپار';
+
+  @override
+  String get pagesAuthResetPasswordEmailHelp =>
+      'لطفا ایمیل حساب خود را وارد کنید.';
+
+  @override
+  String get pagesAuthResetPasswordPasswordHelp =>
+      'حداقل ۸ کاراکتر با یک حرف بزرگ و یک عدد استفاده کنید.';
+
+  @override
+  String get pagesAuthResetPasswordProcessing => 'در حال بازنشانی...';
+
+  @override
+  String get pagesAuthResetPasswordSubmit => 'بازنشانی رمز عبور';
+
+  @override
+  String get pagesAuthResetPasswordSubtitle =>
+      'یک رمز عبور جدید برای حساب خود تعیین کنید.';
+
+  @override
+  String get pagesAuthResetPasswordTitle => 'بازنشانی رمز عبور';
+
+  @override
+  String get pagesAuthSuccess => 'شما کارمند هستید';
+
+  @override
+  String get pagesAuthVerifyEmailInstructions =>
+      'لطفاً ایمیل خود را با کلیک روی لینکی که همین حالا برای شما فرستادیم تایید کنید. اگر ایمیل را دریافت نکرده‌اید، با خوشحالی یکی دیگر می‌فرستیم.';
+
+  @override
+  String get pagesAuthVerifyEmailLogoutButton => 'خروج';
+
+  @override
+  String get pagesAuthVerifyEmailResendButton => 'ارسال دوباره ایمیل تایید';
+
+  @override
+  String get pagesAuthVerifyEmailTitle => 'تایید ایمیل';
+
+  @override
+  String get pagesAuthVerifyEmailVerificationLinkSent =>
+      'یک لینک تایید جدید به آدرس ایمیل شما ارسال شد.';
+
+  @override
+  String get pagesCustomer2faChallengeAppDesc =>
+      'Please enter the 6-digit verification code from your authenticator app.';
+
+  @override
+  String get pagesCustomer2faChallengeCodeLabel => 'Verification Code';
+
+  @override
+  String get pagesCustomer2faChallengeEmailDesc =>
+      'Please enter the 6-digit verification code sent to your email address.';
+
+  @override
+  String get pagesCustomer2faChallengeRecoveryCodeLabel => 'Recovery Code';
+
+  @override
+  String get pagesCustomer2faChallengeRecoveryDesc =>
+      'Please enter one of your emergency recovery codes.';
+
+  @override
+  String get pagesCustomer2faChallengeSelectMethod => 'Select Method';
+
+  @override
+  String get pagesCustomer2faChallengeTitle => 'Two-Factor Verification';
+
+  @override
+  String get pagesCustomer2faChallengeTrustDevice =>
+      'Trust this device for 30 days';
+
+  @override
+  String get pagesCustomer2faChallengeUseAuthCode =>
+      'Use an authentication code';
+
+  @override
+  String get pagesCustomer2faChallengeUseRecoveryCode => 'Use a recovery code';
+
+  @override
+  String get pagesCustomerAbout => 'درباره ما';
+
+  @override
+  String get pagesCustomerChatbotAiWorking => 'هوش مصنوعی در حال کار است';
+
+  @override
+  String get pagesCustomerChatbotAskPlaceholder =>
+      'درباره محصولات، برندها یا خدمات بپرسید...';
+
+  @override
+  String get pagesCustomerChatbotAssistantName => 'دستیار خرید لایتناهی';
+
+  @override
+  String get pagesCustomerChatbotClearHistoryButton => 'پاک کردن تاریخچه گفتگو';
+
+  @override
+  String get pagesCustomerChatbotClearHistoryConfirm =>
+      'آیا مطمئن هستید که می‌خواهید تمام تاریخچه چت را پاک کنید؟';
+
+  @override
+  String get pagesCustomerChatbotCloseHistory => 'بستن';
+
+  @override
+  String get pagesCustomerChatbotGenericError =>
+      'مشکلی پیش آمد. لطفاً بعداً دوباره امتحان کنید.';
+
+  @override
+  String get pagesCustomerChatbotGreeting =>
+      'سلام! من دستیار خرید لایتناهی هستم. امروز چگونه می‌توانم به شما کمک کنم؟';
+
+  @override
+  String get pagesCustomerChatbotGuest => 'مهمان';
+
+  @override
+  String get pagesCustomerChatbotHistory => 'تاریخچه';
+
+  @override
+  String get pagesCustomerChatbotHistoryEarlier => 'پیشتر';
+
+  @override
+  String get pagesCustomerChatbotHistoryPinned => 'سنجاق‌شده';
+
+  @override
+  String get pagesCustomerChatbotHistoryToday => 'امروز';
+
+  @override
+  String get pagesCustomerChatbotHistoryYesterday => 'دیروز';
+
+  @override
+  String get pagesCustomerChatbotKeyboardHint =>
+      'Enter برای ارسال · Shift+Enter برای خط جدید';
+
+  @override
+  String get pagesCustomerChatbotListening => 'در حال شنیدن...';
+
+  @override
+  String get pagesCustomerChatbotLiveActive => 'صدای زنده فعال است';
+
+  @override
+  String get pagesCustomerChatbotLiveConnecting =>
+      'در حال وصل شدن صدای زنده...';
+
+  @override
+  String get pagesCustomerChatbotLiveError => 'صدای زنده در دسترس نیست.';
+
+  @override
+  String get pagesCustomerChatbotLiveLeave => 'خروج از صدای زنده';
+
+  @override
+  String get pagesCustomerChatbotLiveListening => 'در حال گوش دادن به شما...';
+
+  @override
+  String get pagesCustomerChatbotLiveMode => 'صدای زنده';
+
+  @override
+  String get pagesCustomerChatbotLiveSpeaking => 'در حال صحبت کردن...';
+
+  @override
+  String get pagesCustomerChatbotLiveStarted => 'صدای زنده شروع شد';
+
+  @override
+  String get pagesCustomerChatbotLiveUnsupported =>
+      'این مرورگر از صدای زنده پشتیبانی نمی‌کند.';
+
+  @override
+  String get pagesCustomerChatbotMessageCopied => 'پیام در حافظه کپی شد';
+
+  @override
+  String get pagesCustomerChatbotMicError =>
+      'دسترسی به میکروفون امکان‌پذیر نیست';
+
+  @override
+  String get pagesCustomerChatbotMoveToEnd => 'انتقال به انتها';
+
+  @override
+  String get pagesCustomerChatbotMoveToStart => 'انتقال به ابتدا';
+
+  @override
+  String get pagesCustomerChatbotNewChat => 'چت جدید';
+
+  @override
+  String get pagesCustomerChatbotNoHistory => 'هیچ تاریخچه گفتگویی وجود ندارد';
+
+  @override
+  String get pagesCustomerChatbotNoSearchResults => 'گفتگویی یافت نشد';
+
+  @override
+  String get pagesCustomerChatbotOnlineStatus => 'آنلاین و آماده کمک';
+
+  @override
+  String get pagesCustomerChatbotPinChat => 'سنجاق کردن';
+
+  @override
+  String get pagesCustomerChatbotProcessError =>
+      'متأسفم، در پردازش آن مشکلی پیش آمد.';
+
+  @override
+  String get pagesCustomerChatbotQuickBrowseBrands =>
+      'برندهای محبوب را نمایش دهید';
+
+  @override
+  String get pagesCustomerChatbotQuickCheckPrice =>
+      'آخرین موبایل چقدر قیمت دارد؟';
+
+  @override
+  String get pagesCustomerChatbotQuickFindBusiness => 'نزدیک‌ترین شعبه کجاست؟';
+
+  @override
+  String get pagesCustomerChatbotQuickSearchProduct => 'یک محصول پیدا کنید';
+
+  @override
+  String get pagesCustomerChatbotRecentChats => 'چت‌های اخیر';
+
+  @override
+  String get pagesCustomerChatbotRenameChat => 'تغییر نام';
+
+  @override
+  String get pagesCustomerChatbotScrollToBottom => 'رفتن به پایین';
+
+  @override
+  String get pagesCustomerChatbotSearchHistory => 'جستجو...';
+
+  @override
+  String get pagesCustomerChatbotSearchingProducts =>
+      'در حال جستجوی محصولات...';
+
+  @override
+  String get pagesCustomerChatbotSeeAllOnDiscover => 'مشاهده همه نتایج';
+
+  @override
+  String get pagesCustomerChatbotSendMessage => 'ارسال';
+
+  @override
+  String get pagesCustomerChatbotStartVoice => 'شروع فرمان صوتی';
+
+  @override
+  String get pagesCustomerChatbotStopRecording => 'توقف ضبط';
+
+  @override
+  String get pagesCustomerChatbotSuggestedFollowups => 'پیشنهادها';
+
+  @override
+  String get pagesCustomerChatbotThinking => 'در حال فکر کردن...';
+
+  @override
+  String get pagesCustomerChatbotUnpinChat => 'برداشتن سنجاق';
+
+  @override
+  String get pagesCustomerChatbotUntitledChat => 'چت بدون عنوان';
+
+  @override
+  String get pagesCustomerChatbotVoiceMessage => 'پیام صوتی';
+
+  @override
+  String get pagesCustomerChatbotWelcomeSubtitle =>
+      'درباره یک محصول، برند، کتگوری یا شعبه هر کسب‌وکار در Layatanahi بپرسید.';
+
+  @override
+  String get pagesCustomerChatbotWelcomeTitle =>
+      'محصولات، برندها و فروشگاه‌ها را پیدا کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinAdminDeptNotConfigured =>
+      'دیپارتمنت مدیریت تنظیم نشده است.';
+
+  @override
+  String get pagesCustomerCompanyJoinAlreadyEmployee =>
+      'شما قبلاً به عنوان کارمند ثبت‌نام شده‌اید و نمی‌توانید درخواست جدیدی برای پیوستن به فروشگاه ارسال کنید.';
+
+  @override
+  String get pagesCustomerCompanyJoinAlreadyEmployeeStore =>
+      'شما قبلاً در یک شعبه دیگر کارمند هستید و نمی‌توانید این درخواست را ثبت کنید.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchNotFound =>
+      'شعبه برای این درخواست یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchTranslationLangRequired =>
+      'زبان ترجمه شعبه الزامی است.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchTranslationNotFound =>
+      'ترجمه شعبه یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchUsernameTaken =>
+      'نام کاربری شعبه قبلاً گرفته شده است.';
+
+  @override
+  String get pagesCustomerCompanyJoinBusinessNotFound =>
+      'فروشگاه برای این درخواست یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinBusinessTranslationLangRequired =>
+      'زبان ترجمه فروشگاه الزامی است.';
+
+  @override
+  String get pagesCustomerCompanyJoinBusinessTranslationNotFound =>
+      'ترجمه فروشگاه یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinCompleted => 'تکمیل شد';
+
+  @override
+  String get pagesCustomerCompanyJoinErrorMessage =>
+      'هنگام ثبت درخواست شما مشکلی پیش آمد. لطفاً دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.';
+
+  @override
+  String get pagesCustomerCompanyJoinJoinAsSupplier =>
+      'معلومات کسب و کار و شعبه اصلی یکسان هستند';
+
+  @override
+  String get pagesCustomerCompanyJoinJoinAsSupplierDesc =>
+      'اگر معلومات کسب و کار و شعبه اصلی شما یکسان است، این گزینه را علامت بزنید. ما به طور خودکار شعبه اصلی را با استفاده از جزئیات کسب و کار شما ایجاد می‌کنیم تا نیازی به پر کردن آن‌ها نباشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinNoEmployeeManager =>
+      'هیچ کارمندی برای تعیین به عنوان مدیر موقت شعبه وجود ندارد.';
+
+  @override
+  String get pagesCustomerCompanyJoinPhoneNumber => 'شماره تماس';
+
+  @override
+  String get pagesCustomerCompanyJoinSectionUpdatedSuccess =>
+      'بخش با موفقیت بروزرسانی شد.';
+
+  @override
+  String get pagesCustomerCompanyJoinStep => 'مرحله';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchDetails => 'جزئیات شعبه';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchDetailsDesc =>
+      'مشخصات شعبه اصلی خود را تنظیم کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchTranslations => 'ترجمه شعبه';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchTranslationsDesc =>
+      'افزودن ترجمه برای شعبه اصلی';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessDetails => 'جزئیات کسب و کار';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessDetailsDesc =>
+      'مشخصات و معلومات کسب و کار خود را وارد کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessTranslations =>
+      'ترجمه کسب و کار';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessTranslationsDesc =>
+      'افزودن ترجمه برای زبان‌های مختلف';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsReviewSubmit => 'بررسی و ارسال';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsReviewSubmitDesc =>
+      'شرایط را بپذیرید و درخواست خود را ارسال کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinSuccessMessage =>
+      'درخواست پیوستن فروشگاه شما ثبت شد و منتظر بررسی پشتیبانی است. لطفاً بعداً برای بررسی وضعیت دوباره وارد شوید.';
+
+  @override
+  String get pagesCustomerContact => 'ارتباط با ما';
+
+  @override
+  String get pagesCustomerDiscoverBranchListPageTitle => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchListResourceName => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewBrowseBranches => 'مشاهده شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsAmount => 'مقدار';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsCategory => 'دسته';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsCustomer => 'مشتری';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsDate => 'تاریخ';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsInvoiceNumber =>
+      'نمبر انوایس';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsRef => 'مرجع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsSource => 'منبع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsStatus => 'وضعیت';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsTotal => 'مجموع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsType => 'نوع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsAddress => 'آدرس';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsBranchCode => 'کد شعبه';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsCity => 'شهر';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsPhone => 'تلیفون';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewIncomingPayments =>
+      'پرداخت‌های ورودی';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoIncomingTransactions =>
+      'هیچ تراکنش ورودی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoOutgoingTransactions =>
+      'هیچ تراکنش خروجی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoPurchases => 'هیچ خریدی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoSales => 'هیچ فروشی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNotFoundMessage =>
+      'ببخشید، این شعبه فعلاً در دسترس نیست.';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNotFoundTitle => 'شعبه پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewOutgoingPayments =>
+      'پرداخت‌های خروجی';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsCall => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsWhatsapp => 'واتساپ';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileParentBusinessProvidedBy =>
+      'ارائه شده توسط';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileParentBusinessViewProfile =>
+      'مشاهده پروفایل فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsIntro => 'معرفی';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsPurchases => 'خریدها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsSales => 'فروش‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsTransactions => 'تراکنش‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBrandListCountry => 'کشور';
+
+  @override
+  String get pagesCustomerDiscoverBrandListLoadingMore =>
+      'در حال بارگذاری برندهای بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverBrandListPageDescription =>
+      'Explore brands and discover products from trusted sellers.';
+
+  @override
+  String get pagesCustomerDiscoverBrandListPageTitle => 'برندها';
+
+  @override
+  String get pagesCustomerDiscoverBrandListViewProducts => 'دیدن محصولات';
+
+  @override
+  String get pagesCustomerDiscoverBrandListWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListBranches => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListBranchesError =>
+      'بارگذاری شعبه‌ها ناموفق بود.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListEmployee => 'کارمند';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListLoadingBranches =>
+      'در حال بارگذاری شعبه‌ها...';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListLoadingMore =>
+      'در حال بارگذاری کسب‌وکارهای بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListNoBranches =>
+      'شعبه‌ای ثبت نشده است.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListNoBusinesses =>
+      'هیچ کسب‌وکاری یافت نشد.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListPageDescription =>
+      'Discover businesses, their branches, and products available from local sellers.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListPageTitle => 'کسب‌وکارها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListRetry => 'تلاش دوباره';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListVerified => 'شرکت تاییدشده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListViewAllBranches =>
+      'مشاهده همه شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListYourBusiness => 'فروشگاه شما';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactCity => 'شهر';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactDistrict => 'ناحیه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactEmailAddress =>
+      'آدرس ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactHome => 'خانه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactLiveContact => 'تماس زنده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactLocation => 'موقعیت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactPhoneNumber =>
+      'نمبر تلیفون';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactPhysicalAddress =>
+      'آدرس فزیکی';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactProvince => 'ولایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsAboutUs => 'درباره ما';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsBusinessFullName =>
+      'نام کامل فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsBusinessName =>
+      'نام فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsMission => 'ماموریت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsStartDate => 'تاریخ شروع';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewMissionText =>
+      'ماموریت ما ارائه محصولات/خدمات عالی است که برای زندگی مشتریان ارزش واقعی ایجاد کند. ما با صداقت رشد می‌کنیم، نوآوری را می‌پذیریم و به کیفیت و رضایت مشتری متعهد می‌مانیم.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewNoProducts =>
+      'هیچ محصولی موجود نیست.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsCall => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsViewAllProducts =>
+      'مشاهده همه محصولات';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsViewBranch =>
+      'مشاهده شعبه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsWebsite =>
+      'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsWhatsapp =>
+      'واتساپ';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsAbout => 'درباره';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsBranches =>
+      'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsContact => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsQuickActions =>
+      'ارتباط با ما';
+
+  @override
+  String pagesCustomerDiscoverBusinessViewProfileStatusBranchesCount(
+    String count,
+  ) {
+    return '$count شعبه';
+  }
+
+  @override
+  String pagesCustomerDiscoverBusinessViewProfileStatusMemberSince(
+    String date,
+  ) {
+    return 'عضو از $date';
+  }
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusNoBranches =>
+      'هنوز شعبه‌ای ثبت نشده است.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusNoDescription =>
+      'این کسب‌وکار هنوز توضیحاتی اضافه نکرده است.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusUnverified =>
+      'تایید نشده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusVerified =>
+      'کسب‌وکار تاییدشده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewTabsBranches => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewTabsContact => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewTabsIntro => 'معرفی';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewUnnamedBranch => 'شعبه بدون نام';
+
+  @override
+  String get pagesCustomerDiscoverCategoryListPageDescription =>
+      'Browse product categories and find products from businesses and sellers.';
+
+  @override
+  String get pagesCustomerDiscoverCategoryListPageTitle => 'Categories';
+
+  @override
+  String get pagesCustomerDiscoverFallbacksBranch => 'شعبه';
+
+  @override
+  String get pagesCustomerDiscoverFallbacksNoAddress => 'آدرسی موجود نیست';
+
+  @override
+  String get pagesCustomerDiscoverPageTitle => 'کشف';
+
+  @override
+  String pagesCustomerDiscoverProductBrandProductsCount(String count) {
+    return '$count محصول از این برند';
+  }
+
+  @override
+  String get pagesCustomerDiscoverProductBrandRemove => 'حذف فیلتر برند';
+
+  @override
+  String get pagesCustomerDiscoverProductBrandViewWebsite => 'مشاهده وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersApply => 'اعمال فیلترها';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersApplying => 'در حال اعمال...';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersClear => 'پاک‌کردن فیلترها';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersInStockOnly =>
+      'فقط موجود در انبار';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersNewest => 'جدیدترین';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersPrice => 'قیمت';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersPriceHighLow =>
+      'قیمت: از زیاد به کم';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersPriceLowHigh =>
+      'قیمت: از کم به زیاد';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersRelevance => 'مرتبط‌ترین';
+
+  @override
+  String pagesCustomerDiscoverProductFiltersResultsCount(String count) {
+    return '$count محصول یافت شد';
+  }
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersSearch => 'جستجو';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersSort => 'مرتب‌سازی';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersTitle => 'فیلترها';
+
+  @override
+  String get pagesCustomerDiscoverProductListLoadingMore =>
+      'در حال بارگذاری محصولات بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverProductListNoFilteredProducts =>
+      'هیچ محصولی با فیلترهای شما پیدا نشد. در اینجا چند محصول دیگر را پیشنهاد می‌کنیم.';
+
+  @override
+  String get pagesCustomerDiscoverProductListPageDescription =>
+      'Discover products from local businesses and compare options from trusted sellers.';
+
+  @override
+  String get pagesCustomerDiscoverProductListPageTitle => 'محصولات';
+
+  @override
+  String get pagesCustomerDiscoverProductListSearchPlaceholder =>
+      'جستجوی محصول با نام، SKU، بارکد یا کد...';
+
+  @override
+  String get pagesCustomerDiscoverProductListSimilarItems => 'محصولات مشابه';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantBrand => 'برند';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantDescription => 'توضیحات';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantModel => 'مدل';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantOtherVariants =>
+      'سایر مدل‌های این محصول';
+
+  @override
+  String pagesCustomerDiscoverProductVariantPageDescription(
+    String product,
+    String brand,
+    String model,
+  ) {
+    return 'جزئیات، ویژگی‌ها، نظرات و فروشندگان $product$brand$model را بررسی کنید.';
+  }
+
+  @override
+  String get pagesCustomerDiscoverProductVariantSellers => 'فروشندگان موجود';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantSku => 'SKU';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantUnavailable =>
+      'این محصول در حال حاضر از هیچ فروشگاه، شعبه یا فروشنده‌ای موجود نیست.';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantViewProduct => 'نمایش محصول';
+
+  @override
+  String get pagesCustomerDiscoverProductViewGoToProducts => 'رفتن به محصولات';
+
+  @override
+  String get pagesCustomerDiscoverProductViewNotFoundMessage =>
+      'ببخشید، صفحه‌ای که دنبالش هستید فعلاً موجود نیست یا حذف شده است.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewNotFoundTitle => 'محصول پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsAddReview => 'افزودن نظر';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsAiGeneratedSummary =>
+      'خلاصه تولیدشده توسط هوش مصنوعی';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsEmptyMessage =>
+      'با ثبت یک نظر شروع کنید.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsEmptyTitle =>
+      'نظری ثبت نشده';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsLoadingMore =>
+      'در حال بارگذاری نظرات بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsMissingVariant =>
+      'شناسه واریانت محصول موجود نیست. لطفاً صفحه را دوباره بارگذاری کنید.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsPrivacyLink =>
+      'سیاست حفظ حریم خصوصی';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsPrivacyNote =>
+      'حریم خصوصی شما پس از بررسی تغییر خواهد کرد. سیاست حفظ حریم خصوصی ما را بخوانید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsScrollForMore =>
+      'برای موارد بیشتر اسکرول کنید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsSubtitle =>
+      'برای آگاهی بیشتر درباره این محصول، نظرات را بخوانید.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsTitle => 'نظرات';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsViewMore => 'بیشتر ببینید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsWriteLabel =>
+      'نظر خود را بنویسید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsWritePlaceholder =>
+      'نظر خود را اینجا بنویسید...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartAfnSummary =>
+      'خلاصه سبد به افغانی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartItems => 'آیتم';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartLineTotal => 'مجموع ردیف';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartOrderThisProduct =>
+      'سفارش این محصول';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartQuantity => 'تعداد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveConfirmConfirmButton =>
+      'بلی، حذف شود';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveConfirmMessage =>
+      'این محصول از سبد خرید شما حذف خواهد شد.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveConfirmTitle =>
+      'این آیتم حذف شود؟';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveItem => 'حذف از سبد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartReviewCheckout =>
+      'بررسی نهایی سفارش';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartUnavailableItems =>
+      'برخی آیتم‌ها موجود نیستند و بارگذاری نشدند:';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartUnitPrice => 'قیمت واحد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartViewProduct => 'نمایش محصول';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutAfnOnlyNote =>
+      'همه محصولات انتخاب‌شده پس از تبدیل با افغانی پرداخت می‌شوند.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutBackToCart => 'بازگشت به سبد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutClearAll => 'پاک‌کردن همه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutConfirmModalConfirmButton =>
+      'بلی، همه سفارش‌ها ثبت شود';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutConfirmModalMessage =>
+      'لطفا پیش از ثبت، تمام جزئیات فاکتور را بررسی کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutConfirmModalTitle =>
+      'تایید پرداخت';
+
+  @override
+  String pagesCustomerDiscoverPurchaseCheckoutCreatedManyOrders(String count) {
+    return 'این تسویه $count سفارش ایجاد کرد (گروه‌بندی‌شده بر اساس فروشگاه).';
+  }
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutCreatedOneOrder =>
+      'این تسویه یک سفارش ایجاد کرد.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutCurrency => 'واحد پول';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutDelivery => 'ارسال';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutDeliveryAddress =>
+      'آدرس تحویل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutDeliveryMethod => 'روش تحویل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsCheckoutFailed =>
+      'تسویه ناموفق بود. لطفاً داده‌های خود را بررسی کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsInvalidCurrency =>
+      'واحد پول انتخاب‌شده نامعتبر است.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsOnlyHesabpayAvailable =>
+      'برای سفارش‌ها فقط حساب‌پی در دسترس است.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutErrorsPaymentMethodNotConfigured =>
+      'روش پرداخت حساب‌پی تنظیم نشده است.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsProductNotAvailable =>
+      'محصول برای خرید در دسترس نیست.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsProductNotFound =>
+      'محصول یافت نشد.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutErrorsSelectAtLeastOneProduct =>
+      'لطفاً حداقل یک محصول را برای تسویه انتخاب کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsSelectDeliveryAddress =>
+      'لطفاً یک آدرس تحویل انتخاب کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsShipmentInfoRequired =>
+      'اطلاعات ارسال برای سفارش‌های تحویلی الزامی است.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutExchangeRate => 'نرخ تبدیل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutExcluded => 'حذف‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutIncluded => 'شامل';
+
+  @override
+  String pagesCustomerDiscoverPurchaseCheckoutInvoiceSummaryOrderLabel(
+    String index,
+  ) {
+    return 'سفارش $index';
+  }
+
+  @override
+  String pagesCustomerDiscoverPurchaseCheckoutInvoiceSummaryOrdersCount(
+    String count,
+  ) {
+    return 'این پرداخت $count سفارش ایجاد می‌کند (یک سفارش برای هر فروشگاه).';
+  }
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutInvoiceSummarySplitHint =>
+      'محصولات بر اساس فروشگاه در فاکتور و سفارش جداگانه گروه‌بندی می‌شوند.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutInvoiceSummaryUnknownBusiness =>
+      'فروشگاه نامشخص';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutItems => 'آیتم';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutLineTotal => 'مجموع ردیف';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutOrderReference =>
+      'مرجع سفارش';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutOriginal => 'اصلی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutOriginalTotal => 'مجموع اصلی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPageTitle =>
+      'تسویه سفارش سبد خرید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPaymentDetails =>
+      'جزئیات پرداخت';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPaymentMethod => 'روش پرداخت';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPlaceOrder =>
+      'ثبت سفارش برای محصولات انتخاب‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPreparingPayment =>
+      'در حال آماده‌سازی پرداخت...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutProcessing =>
+      'در حال پردازش...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutQuantity => 'تعداد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRateUsed => 'نرخ استفاده‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveConfirmConfirmButton =>
+      'بلی، حذف شود';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveConfirmMessage =>
+      'این محصول از سبد خرید و لیست تسویه شما حذف خواهد شد.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveConfirmTitle =>
+      'این آیتم حذف شود؟';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveItem => 'حذف از سبد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectAddress =>
+      'انتخاب آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectAll => 'انتخاب همه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectedCurrency =>
+      'واحد پول انتخاب‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectedProducts =>
+      'محصولات انتخاب‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddNew =>
+      '+ افزودن آدرس جدید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddressLine1 =>
+      'آدرس خط ۱';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddressLine2 =>
+      'آدرس خط ۲';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddressType =>
+      'نوع آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoCity => 'شهر';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoDeliveryInstructions =>
+      'دستورالعمل تحویل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoHome => 'خانه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoHouseNumber =>
+      'شماره خانه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoLandmark =>
+      'نشانی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoNoAddresses =>
+      'هیچ آدرس تحویلی یافت نشد. برای ادامه، یک آدرس اضافه کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoOffice => 'دفتر';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSaveAddress =>
+      'ذخیره آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSavingAddress =>
+      'در حال ذخیره آدرس...';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSelectAddressType =>
+      'نوع آدرس را انتخاب کنید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSelectCity =>
+      'شهر را انتخاب کنید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoZipCode =>
+      'کد پستی';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsDeliveryDescription =>
+      'محصولات انتخاب‌شده به آدرس ذخیره‌شده شما ارسال می‌شود.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsExpertDescription =>
+      'تحویل اولویت‌دار در ۲ تا ۷ روز.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsExpertLabel =>
+      'ارسال ویژه';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsPickupDescription =>
+      'محصولات خود را از فروشگاه تحویل بگیرید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsStandardDescription =>
+      'تحویل در ۵ تا ۱۵ روز.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsStandardLabel =>
+      'ارسال عادی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutStorePickup =>
+      'تحویل از فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSubtotal => 'جمع فرعی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutTotal => 'مجموع';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutUnavailableItems =>
+      'برخی اقلام موجود نیستند و بارگذاری نشدند:';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutUnitPrice => 'قیمت واحد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutViewProduct => 'نمایش محصول';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddFirstAddress =>
+      'افزودن اولین آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddLocation =>
+      '+ افزودن موقعیت';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddToCart =>
+      'افزودن به سبد خرید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddWishlist =>
+      'افزودن به لیست علاقه‌مندی‌ها';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAlreadyInCart =>
+      'قبلاً در سبد خرید موجود است';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsCreateNewOrder =>
+      'ایجاد سفارش جدید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsDirectPurchase =>
+      'رفتن به خرید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsPlaceOrder =>
+      'ثبت سفارش';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsRemoveWishlist =>
+      'حذف از لیست علاقه‌مندی‌ها';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseAlertsSelectDeliveryMethod =>
+      'لطفاً یک روش تحویل انتخاب کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseAlertsSelectOrAddDeliveryAddress =>
+      'لطفاً یک آدرس تحویل انتخاب کنید یا آدرس جدید اضافه کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseConfirmButton =>
+      'بلی، ثبت سفارش';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseDeliveryAddress =>
+      'آدرس تحویل';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseMessage =>
+      'جزئیات صورتحساب زیر را بررسی کنید و اگر مطمئن هستید سفارش را ثبت کنید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchasePaymentMethod =>
+      'روش پرداخت';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseProductPrice =>
+      'قیمت محصول';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseQuantity =>
+      'تعداد';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseShipmentMethod =>
+      'روش تحویل';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseShipping =>
+      'هزینه ارسال';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseSubtotal =>
+      'جمع فرعی';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseTitle =>
+      'تأیید خرید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseTotal =>
+      'مجموع کل';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseFieldsExchangedPrice =>
+      'قیمت تبدیل‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseFieldsOriginalPrice =>
+      'قیمت اصلی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseLabelsAddress =>
+      'آدرس';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseLabelsOriginalPriceHint =>
+      'اصلی';
+
+  @override
+  String
+  pagesCustomerDiscoverPurchaseCustomerPurchaseOrderSummaryIncludesShipping(
+    String amount,
+  ) {
+    return 'شامل $amount افغانی هزینه ارسال';
+  }
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseOrderSummaryNoShippingPickup =>
+      'هزینه ارسال ندارد - تحویل از فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseOrderSummaryTitle =>
+      'خلاصه سفارش';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchasePreparingPayment =>
+      'در حال آماده‌سازی پرداخت...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsAddLocation =>
+      'موقعیت خود را اضافه کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsDeliveryMethodsAvailable =>
+      'تا روش‌های تحویل موجود نمایش داده شود.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsNoDeliveryMethods =>
+      'هیچ روش تحویلی موجود نیست';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsOrAddNew =>
+      'یا یک آدرس جدید اضافه کنید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsSelectDeliveryAddress =>
+      'لطفاً یک آدرس تحویل انتخاب کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsTryStorePickup =>
+      'برای موقعیت شما. لطفاً تحویل از فروشگاه را انتخاب کنید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseSectionsMoreFromCategory =>
+      'محصولات بیشتر از این دسته';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseSectionsOtherProductsSameBusiness =>
+      'سایر محصولات این فروشگاه';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseSectionsOtherVariants =>
+      'سایر واریانت‌های این فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseSellerAllBranches =>
+      'تمام شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseSellerTitle =>
+      'فروشنده';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseStatusAlreadyOrdered =>
+      'قبلاً سفارش شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseStatusNotAvailable =>
+      'در دسترس نیست';
+
+  @override
+  String pagesCustomerDiscoverResultsFor(String search) {
+    return 'نتایج برای \" $search\"';
+  }
+
+  @override
+  String get pagesCustomerDiscoverSearchHint =>
+      'برای یافتن محصولات، برندها، کتگوری‌ها و شعبه‌ها جستجو کنید.';
+
+  @override
+  String get pagesCustomerDiscoverSearchPlaceholder => 'مثلا: آیفون...';
+
+  @override
+  String get pagesCustomerDiscoverSectionsBranches => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverSectionsBrands => 'برندها';
+
+  @override
+  String get pagesCustomerDiscoverSectionsCategories => 'دسته‌بندی‌ها';
+
+  @override
+  String get pagesCustomerDiscoverSectionsProducts => 'محصولات';
+
+  @override
+  String get pagesCustomerDiscoverVariantSellers => 'Available sellers';
+
+  @override
+  String get pagesCustomerGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get pagesCustomerHomeDescription =>
+      'برترین محصولات و دسته‌بندی‌ها را مرور کنید.';
+
+  @override
+  String get pagesCustomerHomeTopBrands => 'برندهای برتر';
+
+  @override
+  String get pagesCustomerHomeTopBusinesses => 'کسب‌وکارهای برتر';
+
+  @override
+  String get pagesCustomerHomeTopProducts => 'محصولات برتر';
+
+  @override
+  String get pagesCustomerMarketplace => 'بازار';
+
+  @override
+  String get pagesCustomerPaymentModalDone => 'انجام شد';
+
+  @override
+  String get pagesCustomerPaymentModalLoading => 'بارگذاری صفحه امن تادیه…';
+
+  @override
+  String get pagesCustomerPaymentModalOpenNewTab => 'باز کردن در تب جدید';
+
+  @override
+  String get pagesCustomerPaymentModalSecureNote =>
+      'تادیات توسط حساب‌پې به صورت امن پروسس می‌شود.';
+
+  @override
+  String get pagesCustomerPaymentModalTitle => 'تادیه خود را تکمیل کنید';
+
+  @override
+  String get pagesCustomerProfileUpdated => 'پروفایل با موفقیت بروزرسانی شد.';
+
+  @override
+  String pagesCustomerSecurity2faEnabledDesc(String typeValue) {
+    return 'حساب شما با تأیید هویت $typeValue محافظت می‌شود.';
+  }
+
+  @override
+  String get pagesCustomerSecurity2faIsEnabled =>
+      'تأیید هویت دو مرحله‌ای فعال است';
+
+  @override
+  String get pagesCustomerSecurityAccountAlreadyRegistered =>
+      'حساب قبلاً ثبت شده است';
+
+  @override
+  String pagesCustomerSecurityAccountAlreadyRegisteredTip(String email) {
+    return 'حساب گوگل $email قبلاً به حساب دیگری متصل شده است.';
+  }
+
+  @override
+  String get pagesCustomerSecurityAccountUnsecuredWarning =>
+      'حساب شما در حال حاضر امنیت کمتری دارد. ما به شدت توصیه می‌کنیم تأیید هویت دو مرحله‌ای را فعال کنید.';
+
+  @override
+  String get pagesCustomerSecurityAddNewPasskey => 'افزودن کلید عبور جدید';
+
+  @override
+  String get pagesCustomerSecurityAddPasskey => 'افزودن کلید عبور';
+
+  @override
+  String get pagesCustomerSecurityAddedOn => 'اضافه شده در';
+
+  @override
+  String get pagesCustomerSecurityApp => 'اپلیکیشن احراز هویت';
+
+  @override
+  String get pagesCustomerSecurityAppAuth => 'اپلیکیشن احراز هویت';
+
+  @override
+  String get pagesCustomerSecurityAppAuthDesc =>
+      'از اپلیکیشنی مانند Google Authenticator یا Authy برای تولید کد استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityAuthCode => 'کد تأیید';
+
+  @override
+  String get pagesCustomerSecurityChangePassword => 'تغییر رمز عبور';
+
+  @override
+  String get pagesCustomerSecurityChoose2faMethod =>
+      'انتخاب کنید چگونه می‌خواهید کدهای تأیید را دریافت کنید:';
+
+  @override
+  String get pagesCustomerSecurityCloseSession => 'بستن نشست';
+
+  @override
+  String pagesCustomerSecurityCodeSentToEmail(String email) {
+    return 'ما یک کد به ایمیل $email ارسال کردیم.';
+  }
+
+  @override
+  String pagesCustomerSecurityCodeWillBeSent(String email) {
+    return 'یک کد تأیید ۶ رقمی به ایمیل $email ارسال خواهد شد.';
+  }
+
+  @override
+  String get pagesCustomerSecurityComingSoon => 'به زودی';
+
+  @override
+  String get pagesCustomerSecurityConfigured => 'تنظیم شده';
+
+  @override
+  String get pagesCustomerSecurityConfirmAppCode =>
+      'کد ۶ رقمی را از اپلیکیشن تأییدکننده خود وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityConfirmCloseSession =>
+      'آیا مطمئن هستید که می‌خواهید این نشست را ببندید؟';
+
+  @override
+  String pagesCustomerSecurityConfirmEmailCode(String email) {
+    return 'ما یک کد ۶ رقمی به ایمیل $email ارسال کردیم. لطفاً آن را در زیر وارد کنید.';
+  }
+
+  @override
+  String get pagesCustomerSecurityConfirmNewPassword => 'تأیید رمز عبور جدید';
+
+  @override
+  String get pagesCustomerSecurityConfirmNewPasswordTitle =>
+      'رمز عبور جدید خود را دوباره وارد کنید';
+
+  @override
+  String get pagesCustomerSecurityConnect => 'اتصال';
+
+  @override
+  String get pagesCustomerSecurityConnected => 'متصل شد';
+
+  @override
+  String get pagesCustomerSecurityConnectedAccounts => 'حساب‌های متصل';
+
+  @override
+  String pagesCustomerSecurityCurrentMethod(String typeValue) {
+    return 'در حال حاضر با استفاده از $typeValue محافظت می‌شود';
+  }
+
+  @override
+  String get pagesCustomerSecurityCurrentPassword => 'رمز عبور فعلی';
+
+  @override
+  String get pagesCustomerSecurityCurrentPasswordTitle =>
+      'رمز عبور فعلی خود را وارد کنید';
+
+  @override
+  String get pagesCustomerSecurityCurrentSession => 'نشست فعلی';
+
+  @override
+  String get pagesCustomerSecurityDisable2fa =>
+      'غیرفعال‌سازی تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesCustomerSecurityDisable2faConfirm =>
+      'آیا مطمئن هستید که می‌خواهید ۲FA را غیرفعال کنید؟ این کار امنیت حساب شما را کاهش می‌دهد.';
+
+  @override
+  String get pagesCustomerSecurityEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerSecurityEmailAuth => 'تأیید از طریق ایمیل';
+
+  @override
+  String get pagesCustomerSecurityEmailAuthDesc =>
+      'یک کد ۶ رقمی را از طریق آدرس ایمیل ثبت‌شده خود دریافت کنید.';
+
+  @override
+  String get pagesCustomerSecurityEnable2fa => 'فعال‌سازی ۲FA';
+
+  @override
+  String get pagesCustomerSecurityEnable2faAria =>
+      'فعال‌سازی تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesCustomerSecurityEnter6DigitCode =>
+      'لطفاً کد ۶ رقمی ارسال شده به ایمیل خود را وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityFacebook => 'فیسبوک';
+
+  @override
+  String get pagesCustomerSecurityFacebookConnectAria => 'اتصال با فیسبوک';
+
+  @override
+  String get pagesCustomerSecurityGeneratingSecret =>
+      'در حال تولید کد امنیتی...';
+
+  @override
+  String get pagesCustomerSecurityGoogle => 'گوگل';
+
+  @override
+  String get pagesCustomerSecurityGoogleConnectAria => 'اتصال با گوگل';
+
+  @override
+  String get pagesCustomerSecurityKeyCopied =>
+      'کلید تنظیم در کلیپ‌بورد کپی شد.';
+
+  @override
+  String get pagesCustomerSecurityLastActive => 'آخرین فعالیت';
+
+  @override
+  String get pagesCustomerSecurityLastUsed => 'آخرین استفاده';
+
+  @override
+  String get pagesCustomerSecurityLayatanahiAppAuth =>
+      'اپلیکیشن موبایل لایتناهی';
+
+  @override
+  String get pagesCustomerSecurityLayatanahiAppAuthDesc =>
+      'از اپلیکیشن موبایل لایتناهی برای تایید ورود و امنیت بیشتر استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityLessSecure => 'امنیت کمتر';
+
+  @override
+  String get pagesCustomerSecurityLoginDevices => 'دستگاه‌های متصل';
+
+  @override
+  String get pagesCustomerSecurityLoginDevicesTip =>
+      'نشست‌های فعال خود را در دستگاه‌ها و مرورگرهای مختلف مدیریت کنید.';
+
+  @override
+  String get pagesCustomerSecurityLoginWithAnotherAccount =>
+      'ورود با حساب دیگر';
+
+  @override
+  String get pagesCustomerSecurityLoginWithThisAccount => 'ورود با این حساب';
+
+  @override
+  String get pagesCustomerSecurityManage2fa => 'مدیریت ۲FA';
+
+  @override
+  String get pagesCustomerSecurityManagePasskeys => 'مدیریت کلیدهای عبور';
+
+  @override
+  String get pagesCustomerSecurityManualEntryOrScan =>
+      'کد QR بالا را اسکن کنید یا کلید را به صورت دستی در اپلیکیشن احراز هویت خود وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityManualEntryTip =>
+      'اگر نمی‌توانید کد QR را اسکن کنید، می‌توانید این کلید را به صورت دستی در اپلیکیشن خود وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityMostSecure => 'امنیت بیشتر';
+
+  @override
+  String get pagesCustomerSecurityNewPassword => 'رمز عبور جدید';
+
+  @override
+  String get pagesCustomerSecurityNewPasswordTitle =>
+      '۸ تا ۲۰ کاراکتر، یک حرف بزرگ و یک عدد';
+
+  @override
+  String get pagesCustomerSecurityNoSessionsFound => 'هیچ نشست فعالی یافت نشد.';
+
+  @override
+  String get pagesCustomerSecurityNotConfigured => 'تنظیم نشده';
+
+  @override
+  String get pagesCustomerSecurityNotConfiguredAny => 'هنوز تنظیم نشده است';
+
+  @override
+  String get pagesCustomerSecurityOpenPasswordDialog =>
+      'باز کردن گفتگوی تغییر رمز عبور';
+
+  @override
+  String get pagesCustomerSecurityOtherSession => 'نشست دیگر';
+
+  @override
+  String get pagesCustomerSecurityPasskeyAuth => 'احراز هویت با کلید عبور';
+
+  @override
+  String get pagesCustomerSecurityPasskeyDeletedNote =>
+      'توجه: برای پاک کردن کامل این کلید عبور از اعلان‌های ورود دستگاه خود، لطفاً آن را از تنظیمات دستگاه خود (مانند iCloud Keychain، Google Password Manager یا Windows Hello) حذف کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeyDeletedTitle =>
+      'کلید عبور از حساب شما حذف شد!';
+
+  @override
+  String get pagesCustomerSecurityPasskeyFailed =>
+      'ثبت کلید عبور ناموفق بود. لطفاً دوباره تلاش کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeyInvalidDomain =>
+      'کلیدهای عبور به یک وب‌سایت امن نیاز دارند. برای توسعه محلی، این صفحه را با http://localhost به‌جای آدرس IP باز کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeyName => 'نام کلید عبور';
+
+  @override
+  String get pagesCustomerSecurityPasskeyNamePlaceholder =>
+      'مثلاً: گوشی من، مک‌بوک';
+
+  @override
+  String get pagesCustomerSecurityPasskeySetupDesc =>
+      'از اثر انگشت، تشخیص چهره یا قفل صفحه برای ورود به حساب خود استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeySetupTitle =>
+      'حساب خود را با یک کلید عبور ایمن کنید';
+
+  @override
+  String get pagesCustomerSecurityPasskeys => 'کلیدهای عبور (Passkeys)';
+
+  @override
+  String pagesCustomerSecurityPasskeysCount(String count) {
+    return 'شما $count کلید عبور تنظیم کرده‌اید.';
+  }
+
+  @override
+  String get pagesCustomerSecurityPasskeysDescription =>
+      'کلیدهای عبور به شما امکان می‌دهند بدون نیاز به رمز عبور و با استفاده از بیومتریک دستگاه یا قفل صفحه، به طور ایمن وارد شوید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeysTip =>
+      'کلیدهای عبور جایگزینی ایمن‌تر و آسان‌تر برای رمز عبور هستند.';
+
+  @override
+  String get pagesCustomerSecurityPasswordTip =>
+      'رمز عبور خود را به طور منظم به‌روزرسانی کنید تا حساب شما امن بماند';
+
+  @override
+  String get pagesCustomerSecurityPhone => 'تلفن';
+
+  @override
+  String get pagesCustomerSecurityPhoneAuth => 'تأیید از طریق پیامک';
+
+  @override
+  String get pagesCustomerSecurityPhoneAuthDesc =>
+      'یک کد ۶ رقمی را از طریق پیامک به شماره تلفن ثبت‌شده خود دریافت کنید.';
+
+  @override
+  String get pagesCustomerSecurityRecommended => 'توصیه شده';
+
+  @override
+  String get pagesCustomerSecurityRecoveryCodes => 'کدهای بازیابی';
+
+  @override
+  String get pagesCustomerSecurityRecoveryCodesDesc =>
+      'این کدهای بازیابی اضطراری را در مکانی امن نگه دارید. اگر به دستگاه احراز هویت خود دسترسی نداشته باشید، می‌توانید از آن‌ها برای ورود استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityScanWithApp =>
+      'با اپلیکیشن تاییدکننده اسکن کنید';
+
+  @override
+  String get pagesCustomerSecuritySecuritySettings => 'تنظیمات امنیتی';
+
+  @override
+  String get pagesCustomerSecuritySessionRestrictionTip =>
+      'به دلایل امنیتی، شما فقط پس از ۲ روز فعالیت در این دستگاه می‌توانید نشست‌های دیگر را ببندید.';
+
+  @override
+  String get pagesCustomerSecuritySetupKey => 'کلید تنظیم (کد دستی)';
+
+  @override
+  String get pagesCustomerSecurityTwoFactorAuth => 'تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesCustomerSecurityTwoFactorTip =>
+      'یک لایه امنیتی اضافی به حساب خود اضافه کنید';
+
+  @override
+  String get pagesCustomerSecurityUnknownLocation => 'موقعیت نامشخص';
+
+  @override
+  String get pagesCustomerSecurityUnsecured => 'ناامن';
+
+  @override
+  String get pagesCustomerSecurityUpdatePassword => 'به‌روزرسانی رمز عبور';
+
+  @override
+  String get pagesCustomerSecurityUpdatePasswordTooltip =>
+      'به‌روزرسانی رمز عبور حساب';
+
+  @override
+  String get pagesCustomerSecurityUpdating => 'در حال به‌روزرسانی...';
+
+  @override
+  String get pagesCustomerSecurityVerifyEmail => 'تأیید ایمیل';
+
+  @override
+  String get pagesCustomerServicesComingSoonMessage =>
+      'ما سخت کار می‌کنیم تا چیزی شگفت‌انگیز برای شما آماده کنیم. منتظر بمانید!';
+
+  @override
+  String get pagesCustomerSupportFaqItemsInternationalShippingAnswer =>
+      'بله، لایتناهی به سراسر جهان ارسال دارد. هزینه و زمان تحویل بسته به موقعیت شما متفاوت است.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsInternationalShippingQuestion =>
+      'آیا لایتناهی ارسال بین‌المللی دارد؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsReturnPolicyAnswer =>
+      'لایتناهی برای اجناس استفاده‌نشده در بسته‌بندی اصلی، پالیسی بازگشت 30 روزه دارد. برای آغاز بازگشت، با تیم خدمات مشتری تماس بگیرید.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsReturnPolicyQuestion =>
+      'پالیسی بازگشت لایتناهی چیست؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsTrackOrderAnswer =>
+      'پس از ارسال سفارش، ایمیل تایید همراه با شماره رهگیری دریافت می‌کنید که می‌توانید با آن وضعیت تحویل را دنبال کنید.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsTrackOrderQuestion =>
+      'چطور می‌توانم سفارش لایتناهی خود را پیگیری کنم؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhatIsLayatanahiAnswer =>
+      'لایتناهی یک فروشگاه فیشن ممتاز است که لباس‌ها و لوازم باکیفیت و ویژه ارائه می‌کند و هنر سنتی را با طراحی معاصر ترکیب می‌نماید.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhatIsLayatanahiQuestion =>
+      'لایتناهی چیست؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhereProductsMadeAnswer =>
+      'تمام محصولات لایتناهی به‌صورت اخلاقی تهیه شده و توسط صنعت‌کاران ماهر با مواد و روش‌های پایدار به‌صورت دستی ساخته می‌شوند.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhereProductsMadeQuestion =>
+      'محصولات لایتناهی کجا ساخته می‌شوند؟';
+
+  @override
+  String get pagesCustomerSupportFaqPageTitle => 'پرسش‌های متداول';
+
+  @override
+  String get pagesCustomerSupportTicketsBack => 'بازگشت به درخواست‌ها';
+
+  @override
+  String get pagesCustomerSupportTicketsCreateTitle => 'ایجاد درخواست پشتیبانی';
+
+  @override
+  String get pagesCustomerSupportTicketsCreated =>
+      'درخواست پشتیبانی شما ایجاد شد.';
+
+  @override
+  String get pagesCustomerSupportTicketsEmpty =>
+      'هنوز درخواست پشتیبانی ایجاد نکرده‌اید.';
+
+  @override
+  String get pagesCustomerSupportTicketsMessage => 'مشکل خود را شرح دهید';
+
+  @override
+  String get pagesCustomerSupportTicketsNew => 'درخواست جدید';
+
+  @override
+  String get pagesCustomerSupportTicketsReference => 'شماره پیگیری';
+
+  @override
+  String get pagesCustomerSupportTicketsReply => 'افزودن پاسخ';
+
+  @override
+  String get pagesCustomerSupportTicketsReplySent => 'پاسخ شما ارسال شد.';
+
+  @override
+  String get pagesCustomerSupportTicketsSendReply => 'ارسال پاسخ';
+
+  @override
+  String get pagesCustomerSupportTicketsSending => 'در حال ارسال...';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusClosed => 'بسته‌شده';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusInProgress => 'در حال بررسی';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusOpen => 'باز';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusResolved => 'حل‌شده';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusWaitingOnCustomer =>
+      'منتظر پاسخ شما';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusLabel => 'وضعیت';
+
+  @override
+  String get pagesCustomerSupportTicketsSubject => 'موضوع';
+
+  @override
+  String get pagesCustomerSupportTicketsSubmit => 'ارسال درخواست';
+
+  @override
+  String get pagesCustomerSupportTicketsSupportTeam => 'تیم پشتیبانی';
+
+  @override
+  String get pagesCustomerSupportTicketsTitle => 'درخواست‌های پشتیبانی من';
+
+  @override
+  String get pagesCustomerSupportTicketsUpdatedAt => 'آخرین به‌روزرسانی';
+
+  @override
+  String get productList => 'محصولات';
+
+  @override
+  String get recordsDate => 'date';
+
+  @override
+  String get recordsNumber => 'نمبر انوایس';
+
+  @override
+  String get recordsSupplier => 'supplier';
+
+  @override
+  String get recordsTotal => 'total';
+
+  @override
+  String get searchBusinessBranch => 'نمایندگی ها را جستجو کنید...';
+
+  @override
+  String get searchEssential => 'لوازم دفتر را جستجو کنید...';
+
+  @override
+  String get searchInventoryBranch => 'گدام ها را جستجو کنید...';
+
+  @override
+  String get storeCart => 'سبد خرید شما';
+
+  @override
+  String get storeProductCardAddToCart => 'افزودن به سبد خرید';
+
+  @override
+  String get storeProductCardBuyNow => 'سفارش';
+
+  @override
+  String get storeProductCardLike => 'لایک';
+
+  @override
+  String get storeProductCardProduct => 'محصول';
+
+  @override
+  String get storeProductCardRemoveFromCart => 'حذف از سبد خرید';
+
+  @override
+  String get storeProductCardView => 'نمایش جزئیات';
+
+  @override
+  String get storeProductCardViewBusiness => 'مشاهده پروفایل کسب‌وکار';
+
+  @override
+  String get storeProducts => 'محصولات ما';
+
+  @override
+  String get tableActions => 'عملیات';
+
+  @override
+  String get tableNoData => 'هیچ داده‌ای برای نمایش وجود ندارد';
+
+  @override
+  String get userActivity => 'فعالیت ها';
+
+  @override
+  String get userRole => 'صلاحیت';
+
+  @override
+  String get view_2 => 'نمایش';
+
+  @override
+  String get viewAll_2 => 'دیدن همه';
+
+  @override
+  String get welcome => 'خوش آمدید';
 }
 
 /// The translations for Persian, as used in Afghanistan (`fa_AF`).
@@ -1812,4 +4646,2781 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
   @override
   String get strongPasswordGenerated =>
       'رمز عبور قوی ساخته شد. اجازه دهید مدیر رمز عبور آن را ذخیره کند.';
+
+  @override
+  String get sales15dayView => 'فروشات 15 روزه';
+
+  @override
+  String get actionsBack => 'بازگشت';
+
+  @override
+  String get actionsCancel => 'لغو';
+
+  @override
+  String get actionsClose => 'بستن';
+
+  @override
+  String get actionsConfirmDelete => 'بله، حذف کن';
+
+  @override
+  String get actionsCopy => 'کپی';
+
+  @override
+  String get actionsDelete => 'حذف';
+
+  @override
+  String get actionsEdit => 'ویرایش';
+
+  @override
+  String get actionsRemove => 'حذف';
+
+  @override
+  String get actionsResendCode => 'ارسال دوباره کد';
+
+  @override
+  String get actionsSave => 'ذخیره';
+
+  @override
+  String get actionsSaveChanges => 'ذخیره تغییرات';
+
+  @override
+  String get actionsSaving => 'در حال ذخیره...';
+
+  @override
+  String get actionsSendCode => 'ارسال کد';
+
+  @override
+  String get actionsVerify => 'تایید';
+
+  @override
+  String get actionsWarning => 'هشدار';
+
+  @override
+  String get amount => 'مقدار';
+
+  @override
+  String get commonComingSoonDays => 'روز';
+
+  @override
+  String get commonComingSoonDescription =>
+      'برای یک تجربه فوق‌العاده آماده شوید!';
+
+  @override
+  String get commonComingSoonFa => 'به زودی...';
+
+  @override
+  String get commonComingSoonHours => 'ساعت';
+
+  @override
+  String get commonComingSoonMinutes => 'دقیقه';
+
+  @override
+  String get commonComingSoonSeconds => 'ثانیه';
+
+  @override
+  String get commonComingSoonTitle => 'به زودی';
+
+  @override
+  String get commonFormErrorsTitle =>
+      'لطفاً پیش از ذخیره این موارد را برطرف کنید:';
+
+  @override
+  String get commonNa => 'ناموجود';
+
+  @override
+  String get commonNotification => 'اطلاع';
+
+  @override
+  String get commonUnsavedChangesConfirm => 'دور ریختن تغییرات';
+
+  @override
+  String get commonUnsavedChangesMessage =>
+      'شما تغییرات ذخیره نشده دارید. از این صفحه خارج شوید و آنها را از دست بدهید؟';
+
+  @override
+  String get commonUnsavedChangesTitle => 'تغییرات ذخیره نشده دور ریخته شود؟';
+
+  @override
+  String get componentsCartConfirmAddToCartCancelButton => 'لغو';
+
+  @override
+  String get componentsCartConfirmAddToCartConfirmButton => 'تایید';
+
+  @override
+  String get componentsCartConfirmAddToCartMessage =>
+      'آیا مطمئن هستید که می خواهید این محصول را به سبد خرید خود اضافه کنید؟';
+
+  @override
+  String get componentsCartConfirmAddToCartTitle => 'تایید افزودن به سبد خرید';
+
+  @override
+  String get componentsFeaturedSliderAriaLabel => 'تبلیغات ویژه';
+
+  @override
+  String componentsFeaturedSliderDotLabel(String index) {
+    return 'نمایش تبلیغ $index';
+  }
+
+  @override
+  String get componentsFeaturedSliderViewProduct => 'مشاهده محصول';
+
+  @override
+  String get componentsIdentityCardVerifiedBadgeLabel => 'تجارت تایید شده';
+
+  @override
+  String get componentsIdentityCardVerifiedModalCloseButton => 'بستن';
+
+  @override
+  String componentsIdentityCardVerifiedModalMessage(String date) {
+    return 'این تجارت از تاریخ $date تایید شده است.';
+  }
+
+  @override
+  String get componentsIdentityCardVerifiedModalTitle => 'تجارت تایید شده';
+
+  @override
+  String get componentsIdentityCardVerifiedModalUnknownDate => 'تاریخ نامشخص';
+
+  @override
+  String get componentsMediaImageChange => 'تغییر';
+
+  @override
+  String get componentsMediaImageRemove => 'حذف تصویر';
+
+  @override
+  String get componentsMediaImageRemoveConfirmButton => 'حذف';
+
+  @override
+  String get componentsMediaImageRemoveConfirmMessage =>
+      'با این کار تصویر فعلی حذف می‌شود.';
+
+  @override
+  String get componentsMediaImageRemoveConfirmTitle => 'حذف تصویر؟';
+
+  @override
+  String get componentsMediaImageSaveFailed =>
+      'ذخیره ناموفق بود. لطفاً دوباره تلاش کنید.';
+
+  @override
+  String get componentsMediaImageUploadFailed =>
+      'آپلود ناموفق بود. لطفاً دوباره تلاش کنید.';
+
+  @override
+  String get componentsMediaImageUploading => 'در حال آپلود...';
+
+  @override
+  String get componentsNotificationsAdded => 'اضافه شد';
+
+  @override
+  String get componentsNotificationsDelete => 'حذف';
+
+  @override
+  String get componentsNotificationsDeleteAllRead =>
+      'حذف همه اعلان‌های خوانده‌شده';
+
+  @override
+  String get componentsNotificationsDeleted => 'حذف شد';
+
+  @override
+  String get componentsNotificationsEmpty => 'پیام ندارید';
+
+  @override
+  String get componentsNotificationsLoading => 'در حال بارگذاری...';
+
+  @override
+  String get componentsNotificationsLoadingMore =>
+      'در حال بارگذاری موارد بیشتر...';
+
+  @override
+  String get componentsNotificationsMarkAllRead => 'همه را خوانده علامت بزن';
+
+  @override
+  String get componentsNotificationsNotifications => 'اطلاعیه‌ها';
+
+  @override
+  String get componentsNotificationsReturned => 'مسترد شد';
+
+  @override
+  String get componentsNotificationsSectionsOrder => 'سفارش';
+
+  @override
+  String componentsNotificationsTypesOrderCreatedBody(
+    String fromBranch,
+    String amount,
+    String currencyCode,
+  ) {
+    return 'از $fromBranch حدود $amount $currencyCode';
+  }
+
+  @override
+  String get componentsNotificationsTypesOrderCreatedTitle => 'سفارش جدید';
+
+  @override
+  String get componentsNotificationsUpdating => 'در حال بروزرسانی...';
+
+  @override
+  String get componentsPhotoBrowseAuthRequired =>
+      'لازمه لاگین است. لطفاً وارد شوید.';
+
+  @override
+  String get componentsPhotoBrowseDelete => 'حذف';
+
+  @override
+  String get componentsPhotoBrowseDragAndDrop => 'بکشید و رها کنید';
+
+  @override
+  String get componentsPhotoBrowseFileTypes => 'PNG, JPG, GIF تا 200KB / عکس';
+
+  @override
+  String get componentsPhotoBrowseOrBrowse => 'یا مرور کنید';
+
+  @override
+  String get componentsPhotoBrowsePermissionDenied =>
+      'شما اجازه تغییر این تصویر را ندارید.';
+
+  @override
+  String get componentsPhotoBrowseSessionExpired =>
+      'نشست منقضی شده است. صفحه تازه می‌شود...';
+
+  @override
+  String get componentsPhotoBrowseToUpload => 'برای آپلود';
+
+  @override
+  String get componentsPhotoBrowseUnsupportedFileType =>
+      'نوع فایل آپلود شده پشتیبانی نمی شود.';
+
+  @override
+  String get componentsPhotoBrowseUploadFailed => 'آپلود ناکام ماند';
+
+  @override
+  String get componentsPhotoBrowseUploading => 'در حال آپلود...';
+
+  @override
+  String get componentsShareCopied => 'پیوند کپی شد';
+
+  @override
+  String get componentsShareCopyLink => 'این پیوند را کپی کنید';
+
+  @override
+  String get componentsShareLabel => 'اشتراک‌گذاری';
+
+  @override
+  String get componentsSidebarHide => 'پنهان';
+
+  @override
+  String get componentsTabsMore => 'بیشتر';
+
+  @override
+  String get customerAboutAboutPlatform =>
+      'اینجا پلتفرم تجارت الکترونیک پیشرفته است که به منظور رفع نیازهای تجاری تاجران و مشتریان در سراسر افغانستان طراحی شده است. این وبسایت با ارائه امکانات گسترده و کاربرپسند، فرآیند خرید و فروش کالاها را برای فروشگاه ها و تاجران آسان تر و سریع تر می کند. با استفاده از این پلتفرم، تاجران می توانند محصولات خود را به صورت آنلاین به نمایش بگذارند، با مشتریان در ارتباط باشند و تراکنش های امن و مطمئن انجام دهند. این وبسایت گامی مهم در جهت توسعه تجارت الکترونیک در افغانستان است و به رشد اقتصادی کشور کمک شایانی خواهد کرد. همچنین، این پلتفرم با توجه به نیازهای خاص بازار افغانستان طراحی شده.';
+
+  @override
+  String get customerAboutBackToSales => 'Back to Sales';
+
+  @override
+  String get customerAboutDownloadAppDownloadOn => 'دانلود کنید از';
+
+  @override
+  String get customerAboutDownloadAppGetOn => 'بدست بیاورید از';
+
+  @override
+  String get customerAboutDownloadAppUseAnywhere => 'همه جا استفاده کنید';
+
+  @override
+  String get customerAboutDownloadAppUseAnywhereNote =>
+      'با سهولت کامل از اپلیکیشن لایتناهی در موبایل استفاده کنید.';
+
+  @override
+  String get customerAboutEmailDescription =>
+      'برای دسترسی به آخرین اخبار، به روزترین اطلاعات، و جدیدترین تحولات در حوزه های مختلف، می توانید اشتراک کنید.';
+
+  @override
+  String get customerAboutEmailTitle => 'اشتراک کنید';
+
+  @override
+  String get customerAboutPrivacyNote =>
+      'برای دانستن بیشتر در مورد معلومات شما. لطفا سیاست حفظ حریم را ';
+
+  @override
+  String get customerAboutRead => 'مطالعه کنید';
+
+  @override
+  String get customerAboutSubscribe => 'اشتراک';
+
+  @override
+  String get customerAboutTableOrderedQuantity => 'Quantity';
+
+  @override
+  String get customerAboutTableProductName => 'Product';
+
+  @override
+  String get customerAboutTableSku => 'Model';
+
+  @override
+  String get customerAboutTableTotalPrice => 'Total';
+
+  @override
+  String get customerAboutTableUnitPrice => 'Price';
+
+  @override
+  String get customerAboutTargetPlatform =>
+      'با ایجاد یک محیط تجاری امن و کارآمد، فرصت های جدیدی برای تاجران و فروشندگان سراسر کشور فراهم شود و دسترسی به بازارهای بزرگ تر را تسهیل بخشیم. با این وبسایت، تجارت در افغانستان وارد مرحله جدیدی می شود که در آن سرعت، امنیت و سهولت در اولویت قرار دارد.';
+
+  @override
+  String get customerAboutViewBranchLabel => 'Branch:';
+
+  @override
+  String get customerAboutViewCurrencyLabel => 'Currency:';
+
+  @override
+  String get customerAboutViewCustomerContactLabel => 'Customer Contact:';
+
+  @override
+  String get customerAboutViewCustomerInfo => 'Customer Info';
+
+  @override
+  String get customerAboutViewCustomerInvoice => 'Customer Sale Invoice';
+
+  @override
+  String get customerAboutViewCustomerLabel => 'Customer:';
+
+  @override
+  String get customerAboutViewCustomerSale => 'Customer Sale';
+
+  @override
+  String get customerAboutViewDateLabel => 'Date:';
+
+  @override
+  String get customerAboutViewExternalLabel => 'External';
+
+  @override
+  String get customerAboutViewGrandTotalLabel => 'Grand Total:';
+
+  @override
+  String get customerAboutViewInternalInvoice => 'Internal Sale Invoice';
+
+  @override
+  String get customerAboutViewInternalLabel => 'Internal';
+
+  @override
+  String get customerAboutViewInternalSale => 'Internal Sale';
+
+  @override
+  String get customerAboutViewInvoiceNumberLabel => 'Invoice #:';
+
+  @override
+  String get customerAboutViewInvoiceTypeLabel => 'Invoice Type:';
+
+  @override
+  String get customerAboutViewIssuingBranchLabel => 'Issuing Branch:';
+
+  @override
+  String get customerAboutViewNa => 'N/A';
+
+  @override
+  String get customerAboutViewNotFound => 'Sale Not Found';
+
+  @override
+  String get customerAboutViewNotFoundMessage =>
+      'The sale you are looking for does not exist or was deleted or you don\'t have permission to access it.';
+
+  @override
+  String get customerAboutViewPaymentInfo => 'Payment Info';
+
+  @override
+  String get customerAboutViewReceivingBranchInfo => 'Receiving Branch Info';
+
+  @override
+  String get customerAboutViewReceivingBranchLabel => 'Receiving Branch:';
+
+  @override
+  String get customerAboutViewSaleIdLabel => 'Sale ID:';
+
+  @override
+  String get customerAboutViewSaleInfo => 'Sale Info';
+
+  @override
+  String get customerAboutViewStatusLabel => 'Status:';
+
+  @override
+  String get customerAboutViewSubTotalLabel => 'Sub Total:';
+
+  @override
+  String get customerAboutViewTaxLabel => 'Tax:';
+
+  @override
+  String get customerAboutViewTitle => 'View Sale';
+
+  @override
+  String get customerAboutViewTotalAmountLabel => 'Total Amount:';
+
+  @override
+  String get customerAboutWhatIs => 'چیست؟';
+
+  @override
+  String get customerAboutWhyCreated => 'چرا ساخته شد؟';
+
+  @override
+  String get customerComingSoon => 'به زودی...';
+
+  @override
+  String get customerContactDescription =>
+      'صفحه تماس ما به عنوان پلی میان کاربران، فروشندگان و تیم پشتیبانی طراحی شده تا ارتباطات را ساده تر و مؤثرتر کند. از طریق این صفحه می توانید سوالات، پیشنهادات یا مشکلات خود را با ما در میان بگذارید. ما همواره آماده ایم تا به نیازهای شما پاسخ دهیم و تجربه ی بهتری برای شما فراهم کنیم. این صفحه بخشی از تعهد ما به شفافیت و بهبود تجارت الکترونیک در افغانستان است. برای هر سوال یا پیشنهاد، تیم پشتیبانی ما آماده ی همکاری است.';
+
+  @override
+  String get customerContactFormDescription =>
+      'برای تماس با تیم پشتیبانی این فورم را پر کنید';
+
+  @override
+  String get customerContactWhy => 'چرا؟';
+
+  @override
+  String get customerGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get customerProfile => 'پروفایل شما';
+
+  @override
+  String get customerSearchPlaceholder => 'جستوجو کنید';
+
+  @override
+  String get customerWelcome => 'خوش آمدید، مشتری!';
+
+  @override
+  String get customerList => 'مشتریان';
+
+  @override
+  String get customerNavAbout => 'درباره ما';
+
+  @override
+  String get customerNavBackToTop => 'بازگشت به بالا';
+
+  @override
+  String get customerNavContact => 'ارتباط با ما';
+
+  @override
+  String get customerNavDiscover => 'جستوجو کنید';
+
+  @override
+  String get customerNavGoToBusiness => 'رفتن به تجارت';
+
+  @override
+  String get customerNavGoToCart => 'رفتن به سبد خرید';
+
+  @override
+  String get customerNavGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get customerNavHome => 'خانه';
+
+  @override
+  String get customerNavLanguage => 'زبان';
+
+  @override
+  String get customerNavLogin => 'ورود';
+
+  @override
+  String get customerNavMarketplace => 'بازار';
+
+  @override
+  String get customerNavProducts => 'محصولات';
+
+  @override
+  String get dailyActivity => 'فعالیت های روزانه';
+
+  @override
+  String get dailySales => 'فروشات روزانه';
+
+  @override
+  String get dailySalesViews => 'Daily Sales views';
+
+  @override
+  String get dailyView => 'مشاهده های روزانه';
+
+  @override
+  String get description =>
+      'یک دنیای محصولات قابل تنظیم را با طراحی های زیبا و تجربه کاربری آسان استفاده کنید، که برای بهبود خرید شما طراحی شده است.';
+
+  @override
+  String get footerCompanyAbout => 'درباره ما';
+
+  @override
+  String get footerCompanyCompany => 'شرکت';
+
+  @override
+  String get footerCompanyJobs => 'فرصت‌های شغلی';
+
+  @override
+  String get footerCompanyJoinB2b => 'به عنوان تامین‌کننده بپیوندید';
+
+  @override
+  String get footerCompanyJoinStore => 'به عنوان فروشگاه بپیوندید';
+
+  @override
+  String get footerCopyright => '© 2026 ';
+
+  @override
+  String get footerHelpContact => 'تماس با ما';
+
+  @override
+  String get footerHelpDari => 'دری';
+
+  @override
+  String get footerHelpFaqs => 'سوالات متداول';
+
+  @override
+  String get footerHelpHelp => 'حل مشکلات';
+
+  @override
+  String get footerHelpLiveChat => 'چت زنده';
+
+  @override
+  String get footerLanguagesDari => 'دری';
+
+  @override
+  String get footerLanguagesEnglish => 'انگلیسی';
+
+  @override
+  String get footerLanguagesLanguages => 'زبان‌ها';
+
+  @override
+  String get footerLanguagesPashto => 'پشتو';
+
+  @override
+  String get footerLegalAccessibility => 'دسترسی‌پذیری';
+
+  @override
+  String get footerLegalLegal => 'قانونی';
+
+  @override
+  String get footerLegalPrivacy => 'سیاست حفظ حریم خصوصی';
+
+  @override
+  String get footerLegalReturns => 'سیاست بازگشت کالا';
+
+  @override
+  String get footerLegalTerms => 'شرایط استفاده از خدمات';
+
+  @override
+  String get footerServicesCompanyReview => 'بررسی شرکت';
+
+  @override
+  String get footerServicesECommerce => 'تجارت الکترونیکی';
+
+  @override
+  String get footerServicesOptimisations => 'سیاست بازگشت';
+
+  @override
+  String get footerServicesServices => 'خدمات';
+
+  @override
+  String get formCompany => 'شرکت';
+
+  @override
+  String get formEmail => 'ایمیل';
+
+  @override
+  String get formErrPhoneRequired =>
+      'لطفا شماره تماس را درست و کامل وارید کنید!';
+
+  @override
+  String get formErrRequired => 'لازمی است!';
+
+  @override
+  String get formFirstname => 'اسم';
+
+  @override
+  String get formLastname => 'تخلص';
+
+  @override
+  String get formMessage => 'پیام';
+
+  @override
+  String get formMessagesErrorsRequiredCompany => 'Company name is required.';
+
+  @override
+  String get formMessagesErrorsRequiredEmail => 'Email address is required.';
+
+  @override
+  String get formMessagesErrorsRequiredFirstname => 'First name is required.';
+
+  @override
+  String get formMessagesErrorsRequiredLastname => 'Last name is required.';
+
+  @override
+  String get formMessagesErrorsRequiredPhone => 'Phone number is required.';
+
+  @override
+  String get formPhone => 'شماره تماس';
+
+  @override
+  String get formPrivacyNote =>
+      'برای دانستن بیشتر در مورد حریم معلومات تان، لطفاً سیاست حفظ حریم ما را ';
+
+  @override
+  String get formRead => 'مطالعه کنید';
+
+  @override
+  String get formSend => 'ارسال';
+
+  @override
+  String get generalFinalTotal => 'مجموع نهایی';
+
+  @override
+  String get generalLoadingMore => 'در حال بارگذاری موارد بیشتر...';
+
+  @override
+  String get generalTotal => 'مجموع';
+
+  @override
+  String get inventoryList => 'گدام';
+
+  @override
+  String get layatanahi => 'لایتناهی';
+
+  @override
+  String get monthlyActivity => 'فعالیت 30 روزه مشتری ها';
+
+  @override
+  String get pagesAuth2faChallengeAppDesc =>
+      'لطفاً کد تایید ۶ رقمی را از اپلیکیشن احراز هویت خود وارد کنید.';
+
+  @override
+  String get pagesAuth2faChallengeCodeLabel => 'کد تایید';
+
+  @override
+  String get pagesAuth2faChallengeEmailDesc =>
+      'لطفاً کد تایید ۶ رقمی فرستاده شده به ایمیل خود را وارد کنید.';
+
+  @override
+  String get pagesAuth2faChallengeRecoveryCodeLabel => 'کد بازیابی';
+
+  @override
+  String get pagesAuth2faChallengeRecoveryDesc =>
+      'لطفاً یکی از کدهای بازیابی اضطراری خود را وارد کنید.';
+
+  @override
+  String get pagesAuth2faChallengeSelectMethod => 'انتخاب روش';
+
+  @override
+  String get pagesAuth2faChallengeTitle => 'تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesAuth2faChallengeTrustDevice =>
+      'این دستگاه را برای ۳۰ روز به خاطر بسپار';
+
+  @override
+  String get pagesAuth2faChallengeUseAuthCode => 'استفاده از کد تایید';
+
+  @override
+  String get pagesAuth2faChallengeUseRecoveryCode => 'استفاده از کد بازیابی';
+
+  @override
+  String get pagesAuthFieldsConfirmPassword => 'تایید رمز عبور';
+
+  @override
+  String get pagesAuthFieldsEmail => 'ایمیل';
+
+  @override
+  String get pagesAuthFieldsPassword => 'رمز عبور';
+
+  @override
+  String get pagesAuthForgotPasswordBackToLogin => 'بازگشت به ورود';
+
+  @override
+  String get pagesAuthForgotPasswordEmailHelp => 'ایمیل حساب خود را وارد کنید.';
+
+  @override
+  String get pagesAuthForgotPasswordInstructions =>
+      'رمز خود را فراموش کرده‌اید؟ ایمیل خود را وارد کنید تا لینک بازنشانی برایتان ارسال شود.';
+
+  @override
+  String get pagesAuthForgotPasswordSendLink => 'ارسال لینک بازنشانی رمز';
+
+  @override
+  String get pagesAuthForgotPasswordTitle => 'رمز فراموش شده؟';
+
+  @override
+  String get pagesAuthJoinUsToday => 'امروز به ما بپیوندید';
+
+  @override
+  String get pagesAuthLayoutBackToHome => 'برگشت به خانه';
+
+  @override
+  String get pagesAuthLoginAccountDeactivated =>
+      'حساب شما غیرفعال شده است. با پشتیبانی تماس بگیرید.';
+
+  @override
+  String get pagesAuthLoginEmailHelp => 'ایمیل مرتبط با حساب خود را وارد کنید.';
+
+  @override
+  String get pagesAuthLoginFacebook => 'فیسبوک';
+
+  @override
+  String get pagesAuthLoginGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get pagesAuthLoginGoogle => 'گوگل';
+
+  @override
+  String get pagesAuthLoginInvalidCredentials => 'اطلاعات وارد شده نادرست است!';
+
+  @override
+  String get pagesAuthLoginNotMember => 'هنوز عضو نیستید؟';
+
+  @override
+  String get pagesAuthLoginPasskey => 'ادامه با کلید عبور';
+
+  @override
+  String get pagesAuthLoginPasskeyInvalid =>
+      'کلید عبور ارائه شده شناسایی نشد یا نامعتبر است.';
+
+  @override
+  String get pagesAuthLoginPasswordHelp =>
+      'رمز عبور خود را برای ادامه وارد کنید.';
+
+  @override
+  String get pagesAuthLoginProcessing => 'در حال ورود...';
+
+  @override
+  String get pagesAuthLoginSubmit => 'ورود';
+
+  @override
+  String get pagesAuthLoginSuccess => 'شما کارمند هستید';
+
+  @override
+  String get pagesAuthLoginTitle => 'ورود';
+
+  @override
+  String get pagesAuthLoginWelcomeBack => 'خوش آمدید! برای ادامه وارد شوید.';
+
+  @override
+  String get pagesAuthLoginWrongCredentials => 'اطلاعات وارد شده نادرست است.';
+
+  @override
+  String get pagesAuthLogout => 'خروج';
+
+  @override
+  String get pagesAuthOr => 'یا';
+
+  @override
+  String get pagesAuthRateLimit =>
+      'تلاش‌ها بیش از حد مجاز شده است. لطفاً پس از ۱۰ دقیقه دوباره تلاش کنید.';
+
+  @override
+  String get pagesAuthRegisterAlreadyRegistered => 'حساب دارید؟';
+
+  @override
+  String get pagesAuthRegisterEmailHelp => 'یک ایمیل معتبر وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterFirstNameHelp => 'نام خود را وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterLastNameHelp => 'تخلص خود را وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterNameHelp =>
+      'نام واقعی خود را همان‌طور که در اسناد رسمی است وارد کنید.';
+
+  @override
+  String get pagesAuthRegisterPasswordConfirmationHelp =>
+      'رمز عبور را دوباره وارد کنید تا تایید شود.';
+
+  @override
+  String get pagesAuthRegisterPasswordHelp =>
+      'از یک رمز عبور قوی با حداقل ۸ کاراکتر استفاده کنید.';
+
+  @override
+  String get pagesAuthRegisterProcessing => 'در حال ایجاد حساب...';
+
+  @override
+  String get pagesAuthRegisterSubmit => 'ایجاد حساب';
+
+  @override
+  String get pagesAuthRegisterTitle => 'ایجاد حساب';
+
+  @override
+  String get pagesAuthRegisterWelcome => 'برای شروع، حساب خود را بسازید.';
+
+  @override
+  String get pagesAuthRememberMe => 'مرا به خاطر بسپار';
+
+  @override
+  String get pagesAuthResetPasswordEmailHelp =>
+      'لطفا ایمیل حساب خود را وارد کنید.';
+
+  @override
+  String get pagesAuthResetPasswordPasswordHelp =>
+      'حداقل ۸ کاراکتر با یک حرف بزرگ و یک عدد استفاده کنید.';
+
+  @override
+  String get pagesAuthResetPasswordProcessing => 'در حال بازنشانی...';
+
+  @override
+  String get pagesAuthResetPasswordSubmit => 'بازنشانی رمز عبور';
+
+  @override
+  String get pagesAuthResetPasswordSubtitle =>
+      'یک رمز عبور جدید برای حساب خود تعیین کنید.';
+
+  @override
+  String get pagesAuthResetPasswordTitle => 'بازنشانی رمز عبور';
+
+  @override
+  String get pagesAuthSuccess => 'شما کارمند هستید';
+
+  @override
+  String get pagesAuthVerifyEmailInstructions =>
+      'لطفاً ایمیل خود را با کلیک روی لینکی که همین حالا برای شما فرستادیم تایید کنید. اگر ایمیل را دریافت نکرده‌اید، با خوشحالی یکی دیگر می‌فرستیم.';
+
+  @override
+  String get pagesAuthVerifyEmailLogoutButton => 'خروج';
+
+  @override
+  String get pagesAuthVerifyEmailResendButton => 'ارسال دوباره ایمیل تایید';
+
+  @override
+  String get pagesAuthVerifyEmailTitle => 'تایید ایمیل';
+
+  @override
+  String get pagesAuthVerifyEmailVerificationLinkSent =>
+      'یک لینک تایید جدید به آدرس ایمیل شما ارسال شد.';
+
+  @override
+  String get pagesCustomerAbout => 'درباره ما';
+
+  @override
+  String get pagesCustomerChatbotAiWorking => 'هوش مصنوعی در حال کار است';
+
+  @override
+  String get pagesCustomerChatbotAskPlaceholder =>
+      'درباره محصولات، برندها یا خدمات بپرسید...';
+
+  @override
+  String get pagesCustomerChatbotAssistantName => 'دستیار خرید لایتناهی';
+
+  @override
+  String get pagesCustomerChatbotClearHistoryButton => 'پاک کردن تاریخچه گفتگو';
+
+  @override
+  String get pagesCustomerChatbotClearHistoryConfirm =>
+      'آیا مطمئن هستید که می‌خواهید تمام تاریخچه چت را پاک کنید؟';
+
+  @override
+  String get pagesCustomerChatbotCloseHistory => 'بستن';
+
+  @override
+  String get pagesCustomerChatbotGenericError =>
+      'مشکلی پیش آمد. لطفاً بعداً دوباره امتحان کنید.';
+
+  @override
+  String get pagesCustomerChatbotGreeting =>
+      'سلام! من دستیار خرید لایتناهی هستم. امروز چگونه می‌توانم به شما کمک کنم؟';
+
+  @override
+  String get pagesCustomerChatbotGuest => 'مهمان';
+
+  @override
+  String get pagesCustomerChatbotHistory => 'تاریخچه';
+
+  @override
+  String get pagesCustomerChatbotHistoryEarlier => 'پیشتر';
+
+  @override
+  String get pagesCustomerChatbotHistoryPinned => 'سنجاق‌شده';
+
+  @override
+  String get pagesCustomerChatbotHistoryToday => 'امروز';
+
+  @override
+  String get pagesCustomerChatbotHistoryYesterday => 'دیروز';
+
+  @override
+  String get pagesCustomerChatbotKeyboardHint =>
+      'Enter برای ارسال · Shift+Enter برای خط جدید';
+
+  @override
+  String get pagesCustomerChatbotListening => 'در حال شنیدن...';
+
+  @override
+  String get pagesCustomerChatbotLiveActive => 'صدای زنده فعال است';
+
+  @override
+  String get pagesCustomerChatbotLiveConnecting =>
+      'در حال وصل شدن صدای زنده...';
+
+  @override
+  String get pagesCustomerChatbotLiveError => 'صدای زنده در دسترس نیست.';
+
+  @override
+  String get pagesCustomerChatbotLiveLeave => 'خروج از صدای زنده';
+
+  @override
+  String get pagesCustomerChatbotLiveListening => 'در حال گوش دادن به شما...';
+
+  @override
+  String get pagesCustomerChatbotLiveMode => 'صدای زنده';
+
+  @override
+  String get pagesCustomerChatbotLiveSpeaking => 'در حال صحبت کردن...';
+
+  @override
+  String get pagesCustomerChatbotLiveStarted => 'صدای زنده شروع شد';
+
+  @override
+  String get pagesCustomerChatbotLiveUnsupported =>
+      'این مرورگر از صدای زنده پشتیبانی نمی‌کند.';
+
+  @override
+  String get pagesCustomerChatbotMessageCopied => 'پیام در حافظه کپی شد';
+
+  @override
+  String get pagesCustomerChatbotMicError =>
+      'دسترسی به میکروفون امکان‌پذیر نیست';
+
+  @override
+  String get pagesCustomerChatbotMoveToEnd => 'انتقال به انتها';
+
+  @override
+  String get pagesCustomerChatbotMoveToStart => 'انتقال به ابتدا';
+
+  @override
+  String get pagesCustomerChatbotNewChat => 'چت جدید';
+
+  @override
+  String get pagesCustomerChatbotNoHistory => 'هیچ تاریخچه گفتگویی وجود ندارد';
+
+  @override
+  String get pagesCustomerChatbotNoSearchResults => 'گفتگویی یافت نشد';
+
+  @override
+  String get pagesCustomerChatbotOnlineStatus => 'آنلاین و آماده کمک';
+
+  @override
+  String get pagesCustomerChatbotPinChat => 'سنجاق کردن';
+
+  @override
+  String get pagesCustomerChatbotProcessError =>
+      'متأسفم، در پردازش آن مشکلی پیش آمد.';
+
+  @override
+  String get pagesCustomerChatbotQuickBrowseBrands =>
+      'برندهای محبوب را نمایش دهید';
+
+  @override
+  String get pagesCustomerChatbotQuickCheckPrice =>
+      'آخرین موبایل چقدر قیمت دارد؟';
+
+  @override
+  String get pagesCustomerChatbotQuickFindBusiness => 'نزدیک‌ترین شعبه کجاست؟';
+
+  @override
+  String get pagesCustomerChatbotQuickSearchProduct => 'یک محصول پیدا کنید';
+
+  @override
+  String get pagesCustomerChatbotRecentChats => 'چت‌های اخیر';
+
+  @override
+  String get pagesCustomerChatbotRenameChat => 'تغییر نام';
+
+  @override
+  String get pagesCustomerChatbotScrollToBottom => 'رفتن به پایین';
+
+  @override
+  String get pagesCustomerChatbotSearchHistory => 'جستجو...';
+
+  @override
+  String get pagesCustomerChatbotSearchingProducts =>
+      'در حال جستجوی محصولات...';
+
+  @override
+  String get pagesCustomerChatbotSeeAllOnDiscover => 'مشاهده همه نتایج';
+
+  @override
+  String get pagesCustomerChatbotSendMessage => 'ارسال';
+
+  @override
+  String get pagesCustomerChatbotStartVoice => 'شروع فرمان صوتی';
+
+  @override
+  String get pagesCustomerChatbotStopRecording => 'توقف ضبط';
+
+  @override
+  String get pagesCustomerChatbotSuggestedFollowups => 'پیشنهادها';
+
+  @override
+  String get pagesCustomerChatbotThinking => 'در حال فکر کردن...';
+
+  @override
+  String get pagesCustomerChatbotUnpinChat => 'برداشتن سنجاق';
+
+  @override
+  String get pagesCustomerChatbotUntitledChat => 'چت بدون عنوان';
+
+  @override
+  String get pagesCustomerChatbotVoiceMessage => 'پیام صوتی';
+
+  @override
+  String get pagesCustomerChatbotWelcomeSubtitle =>
+      'درباره یک محصول، برند، کتگوری یا شعبه هر کسب‌وکار در Layatanahi بپرسید.';
+
+  @override
+  String get pagesCustomerChatbotWelcomeTitle =>
+      'محصولات، برندها و فروشگاه‌ها را پیدا کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinAdminDeptNotConfigured =>
+      'دیپارتمنت مدیریت تنظیم نشده است.';
+
+  @override
+  String get pagesCustomerCompanyJoinAlreadyEmployee =>
+      'شما قبلاً به عنوان کارمند ثبت‌نام شده‌اید و نمی‌توانید درخواست جدیدی برای پیوستن به فروشگاه ارسال کنید.';
+
+  @override
+  String get pagesCustomerCompanyJoinAlreadyEmployeeStore =>
+      'شما قبلاً در یک شعبه دیگر کارمند هستید و نمی‌توانید این درخواست را ثبت کنید.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchNotFound =>
+      'شعبه برای این درخواست یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchTranslationLangRequired =>
+      'زبان ترجمه شعبه الزامی است.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchTranslationNotFound =>
+      'ترجمه شعبه یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinBranchUsernameTaken =>
+      'نام کاربری شعبه قبلاً گرفته شده است.';
+
+  @override
+  String get pagesCustomerCompanyJoinBusinessNotFound =>
+      'فروشگاه برای این درخواست یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinBusinessTranslationLangRequired =>
+      'زبان ترجمه فروشگاه الزامی است.';
+
+  @override
+  String get pagesCustomerCompanyJoinBusinessTranslationNotFound =>
+      'ترجمه فروشگاه یافت نشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinCompleted => 'تکمیل شد';
+
+  @override
+  String get pagesCustomerCompanyJoinErrorMessage =>
+      'هنگام ثبت درخواست شما مشکلی پیش آمد. لطفاً دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.';
+
+  @override
+  String get pagesCustomerCompanyJoinJoinAsSupplier =>
+      'معلومات کسب و کار و شعبه اصلی یکسان هستند';
+
+  @override
+  String get pagesCustomerCompanyJoinJoinAsSupplierDesc =>
+      'اگر معلومات کسب و کار و شعبه اصلی شما یکسان است، این گزینه را علامت بزنید. ما به طور خودکار شعبه اصلی را با استفاده از جزئیات کسب و کار شما ایجاد می‌کنیم تا نیازی به پر کردن آن‌ها نباشد.';
+
+  @override
+  String get pagesCustomerCompanyJoinNoEmployeeManager =>
+      'هیچ کارمندی برای تعیین به عنوان مدیر موقت شعبه وجود ندارد.';
+
+  @override
+  String get pagesCustomerCompanyJoinPhoneNumber => 'شماره تماس';
+
+  @override
+  String get pagesCustomerCompanyJoinSectionUpdatedSuccess =>
+      'بخش با موفقیت بروزرسانی شد.';
+
+  @override
+  String get pagesCustomerCompanyJoinStep => 'مرحله';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchDetails => 'جزئیات شعبه';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchDetailsDesc =>
+      'مشخصات شعبه اصلی خود را تنظیم کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchTranslations => 'ترجمه شعبه';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBranchTranslationsDesc =>
+      'افزودن ترجمه برای شعبه اصلی';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessDetails => 'جزئیات کسب و کار';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessDetailsDesc =>
+      'مشخصات و معلومات کسب و کار خود را وارد کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessTranslations =>
+      'ترجمه کسب و کار';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsBusinessTranslationsDesc =>
+      'افزودن ترجمه برای زبان‌های مختلف';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsReviewSubmit => 'بررسی و ارسال';
+
+  @override
+  String get pagesCustomerCompanyJoinStepsReviewSubmitDesc =>
+      'شرایط را بپذیرید و درخواست خود را ارسال کنید';
+
+  @override
+  String get pagesCustomerCompanyJoinSuccessMessage =>
+      'درخواست پیوستن فروشگاه شما ثبت شد و منتظر بررسی پشتیبانی است. لطفاً بعداً برای بررسی وضعیت دوباره وارد شوید.';
+
+  @override
+  String get pagesCustomerContact => 'ارتباط با ما';
+
+  @override
+  String get pagesCustomerDiscoverBranchListPageTitle => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchListResourceName => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewBrowseBranches => 'مشاهده شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsAmount => 'مقدار';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsCategory => 'دسته';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsCustomer => 'مشتری';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsDate => 'تاریخ';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsInvoiceNumber =>
+      'نمبر انوایس';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsRef => 'مرجع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsSource => 'منبع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsStatus => 'وضعیت';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsTotal => 'مجموع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewColumnsType => 'نوع';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsAddress => 'آدرس';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsBranchCode => 'کد شعبه';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsCity => 'شهر';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsPhone => 'تلیفون';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewFieldsWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewIncomingPayments =>
+      'پرداخت‌های ورودی';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoIncomingTransactions =>
+      'هیچ تراکنش ورودی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoOutgoingTransactions =>
+      'هیچ تراکنش خروجی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoPurchases => 'هیچ خریدی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNoSales => 'هیچ فروشی پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNotFoundMessage =>
+      'ببخشید، این شعبه فعلاً در دسترس نیست.';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewNotFoundTitle => 'شعبه پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewOutgoingPayments =>
+      'پرداخت‌های خروجی';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsCall => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileActionsWhatsapp => 'واتساپ';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileParentBusinessProvidedBy =>
+      'ارائه شده توسط';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewProfileParentBusinessViewProfile =>
+      'مشاهده پروفایل فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsIntro => 'معرفی';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsPurchases => 'خریدها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsSales => 'فروش‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBranchViewTabsTransactions => 'تراکنش‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBrandListCountry => 'کشور';
+
+  @override
+  String get pagesCustomerDiscoverBrandListLoadingMore =>
+      'در حال بارگذاری برندهای بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverBrandListPageTitle => 'برندها';
+
+  @override
+  String get pagesCustomerDiscoverBrandListViewProducts => 'دیدن محصولات';
+
+  @override
+  String get pagesCustomerDiscoverBrandListWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListBranches => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListBranchesError =>
+      'بارگذاری شعبه‌ها ناموفق بود.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListEmployee => 'کارمند';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListLoadingBranches =>
+      'در حال بارگذاری شعبه‌ها...';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListLoadingMore =>
+      'در حال بارگذاری کسب‌وکارهای بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListNoBranches =>
+      'شعبه‌ای ثبت نشده است.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListNoBusinesses =>
+      'هیچ کسب‌وکاری یافت نشد.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListPageTitle => 'کسب‌وکارها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListRetry => 'تلاش دوباره';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListVerified => 'شرکت تاییدشده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListViewAllBranches =>
+      'مشاهده همه شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessListYourBusiness => 'فروشگاه شما';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactCity => 'شهر';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactDistrict => 'ناحیه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactEmailAddress =>
+      'آدرس ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactHome => 'خانه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactLiveContact => 'تماس زنده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactLocation => 'موقعیت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactPhoneNumber =>
+      'نمبر تلیفون';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactPhysicalAddress =>
+      'آدرس فزیکی';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactProvince => 'ولایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewContactWebsite => 'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsAboutUs => 'درباره ما';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsBusinessFullName =>
+      'نام کامل فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsBusinessName =>
+      'نام فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsMission => 'ماموریت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewFieldsStartDate => 'تاریخ شروع';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewMissionText =>
+      'ماموریت ما ارائه محصولات/خدمات عالی است که برای زندگی مشتریان ارزش واقعی ایجاد کند. ما با صداقت رشد می‌کنیم، نوآوری را می‌پذیریم و به کیفیت و رضایت مشتری متعهد می‌مانیم.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewNoProducts =>
+      'هیچ محصولی موجود نیست.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsCall => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsViewAllProducts =>
+      'مشاهده همه محصولات';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsViewBranch =>
+      'مشاهده شعبه';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsWebsite =>
+      'وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileActionsWhatsapp =>
+      'واتساپ';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsAbout => 'درباره';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsBranches =>
+      'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsContact => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileHeadingsQuickActions =>
+      'ارتباط با ما';
+
+  @override
+  String pagesCustomerDiscoverBusinessViewProfileStatusBranchesCount(
+    String count,
+  ) {
+    return '$count شعبه';
+  }
+
+  @override
+  String pagesCustomerDiscoverBusinessViewProfileStatusMemberSince(
+    String date,
+  ) {
+    return 'عضو از $date';
+  }
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusNoBranches =>
+      'هنوز شعبه‌ای ثبت نشده است.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusNoDescription =>
+      'این کسب‌وکار هنوز توضیحاتی اضافه نکرده است.';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusUnverified =>
+      'تایید نشده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewProfileStatusVerified =>
+      'کسب‌وکار تاییدشده';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewTabsBranches => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewTabsContact => 'تماس';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewTabsIntro => 'معرفی';
+
+  @override
+  String get pagesCustomerDiscoverBusinessViewUnnamedBranch => 'شعبه بدون نام';
+
+  @override
+  String get pagesCustomerDiscoverFallbacksBranch => 'شعبه';
+
+  @override
+  String get pagesCustomerDiscoverFallbacksNoAddress => 'آدرسی موجود نیست';
+
+  @override
+  String get pagesCustomerDiscoverPageTitle => 'کشف';
+
+  @override
+  String pagesCustomerDiscoverProductBrandProductsCount(String count) {
+    return '$count محصول از این برند';
+  }
+
+  @override
+  String get pagesCustomerDiscoverProductBrandRemove => 'حذف فیلتر برند';
+
+  @override
+  String get pagesCustomerDiscoverProductBrandViewWebsite => 'مشاهده وب‌سایت';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersApply => 'اعمال فیلترها';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersApplying => 'در حال اعمال...';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersClear => 'پاک‌کردن فیلترها';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersInStockOnly =>
+      'فقط موجود در انبار';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersNewest => 'جدیدترین';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersPrice => 'قیمت';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersPriceHighLow =>
+      'قیمت: از زیاد به کم';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersPriceLowHigh =>
+      'قیمت: از کم به زیاد';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersRelevance => 'مرتبط‌ترین';
+
+  @override
+  String pagesCustomerDiscoverProductFiltersResultsCount(String count) {
+    return '$count محصول یافت شد';
+  }
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersSearch => 'جستجو';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersSort => 'مرتب‌سازی';
+
+  @override
+  String get pagesCustomerDiscoverProductFiltersTitle => 'فیلترها';
+
+  @override
+  String get pagesCustomerDiscoverProductListLoadingMore =>
+      'در حال بارگذاری محصولات بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverProductListNoFilteredProducts =>
+      'هیچ محصولی با فیلترهای شما پیدا نشد. در اینجا چند محصول دیگر را پیشنهاد می‌کنیم.';
+
+  @override
+  String get pagesCustomerDiscoverProductListPageTitle => 'محصولات';
+
+  @override
+  String get pagesCustomerDiscoverProductListSearchPlaceholder =>
+      'جستجوی محصول با نام، SKU، بارکد یا کد...';
+
+  @override
+  String get pagesCustomerDiscoverProductListSimilarItems => 'محصولات مشابه';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantBrand => 'برند';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantDescription => 'توضیحات';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantModel => 'مدل';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantOtherVariants =>
+      'سایر مدل‌های این محصول';
+
+  @override
+  String pagesCustomerDiscoverProductVariantPageDescription(
+    String product,
+    String brand,
+    String model,
+  ) {
+    return 'جزئیات، ویژگی‌ها، نظرات و فروشندگان $product$brand$model را بررسی کنید.';
+  }
+
+  @override
+  String get pagesCustomerDiscoverProductVariantSellers => 'فروشندگان موجود';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantSku => 'SKU';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantUnavailable =>
+      'این محصول در حال حاضر از هیچ فروشگاه، شعبه یا فروشنده‌ای موجود نیست.';
+
+  @override
+  String get pagesCustomerDiscoverProductVariantViewProduct => 'نمایش محصول';
+
+  @override
+  String get pagesCustomerDiscoverProductViewGoToProducts => 'رفتن به محصولات';
+
+  @override
+  String get pagesCustomerDiscoverProductViewNotFoundMessage =>
+      'ببخشید، صفحه‌ای که دنبالش هستید فعلاً موجود نیست یا حذف شده است.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewNotFoundTitle => 'محصول پیدا نشد';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsAddReview => 'افزودن نظر';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsAiGeneratedSummary =>
+      'خلاصه تولیدشده توسط هوش مصنوعی';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsEmptyMessage =>
+      'با ثبت یک نظر شروع کنید.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsEmptyTitle =>
+      'نظری ثبت نشده';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsLoadingMore =>
+      'در حال بارگذاری نظرات بیشتر...';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsMissingVariant =>
+      'شناسه واریانت محصول موجود نیست. لطفاً صفحه را دوباره بارگذاری کنید.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsPrivacyLink =>
+      'سیاست حفظ حریم خصوصی';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsPrivacyNote =>
+      'حریم خصوصی شما پس از بررسی تغییر خواهد کرد. سیاست حفظ حریم خصوصی ما را بخوانید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsScrollForMore =>
+      'برای موارد بیشتر اسکرول کنید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsSubtitle =>
+      'برای آگاهی بیشتر درباره این محصول، نظرات را بخوانید.';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsTitle => 'نظرات';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsViewMore => 'بیشتر ببینید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsWriteLabel =>
+      'نظر خود را بنویسید';
+
+  @override
+  String get pagesCustomerDiscoverProductViewReviewsWritePlaceholder =>
+      'نظر خود را اینجا بنویسید...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartAfnSummary =>
+      'خلاصه سبد به افغانی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartItems => 'آیتم';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartLineTotal => 'مجموع ردیف';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartOrderThisProduct =>
+      'سفارش این محصول';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartQuantity => 'تعداد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveConfirmConfirmButton =>
+      'بلی، حذف شود';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveConfirmMessage =>
+      'این محصول از سبد خرید شما حذف خواهد شد.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveConfirmTitle =>
+      'این آیتم حذف شود؟';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartRemoveItem => 'حذف از سبد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartReviewCheckout =>
+      'بررسی نهایی سفارش';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartUnavailableItems =>
+      'برخی آیتم‌ها موجود نیستند و بارگذاری نشدند:';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartUnitPrice => 'قیمت واحد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCartViewProduct => 'نمایش محصول';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutAfnOnlyNote =>
+      'همه محصولات انتخاب‌شده پس از تبدیل با افغانی پرداخت می‌شوند.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutBackToCart => 'بازگشت به سبد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutClearAll => 'پاک‌کردن همه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutConfirmModalConfirmButton =>
+      'بلی، همه سفارش‌ها ثبت شود';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutConfirmModalMessage =>
+      'لطفا پیش از ثبت، تمام جزئیات فاکتور را بررسی کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutConfirmModalTitle =>
+      'تایید پرداخت';
+
+  @override
+  String pagesCustomerDiscoverPurchaseCheckoutCreatedManyOrders(String count) {
+    return 'این تسویه $count سفارش ایجاد کرد (گروه‌بندی‌شده بر اساس فروشگاه).';
+  }
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutCreatedOneOrder =>
+      'این تسویه یک سفارش ایجاد کرد.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutCurrency => 'واحد پول';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutDelivery => 'ارسال';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutDeliveryAddress =>
+      'آدرس تحویل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutDeliveryMethod => 'روش تحویل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsCheckoutFailed =>
+      'تسویه ناموفق بود. لطفاً داده‌های خود را بررسی کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsInvalidCurrency =>
+      'واحد پول انتخاب‌شده نامعتبر است.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsOnlyHesabpayAvailable =>
+      'برای سفارش‌ها فقط حساب‌پی در دسترس است.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutErrorsPaymentMethodNotConfigured =>
+      'روش پرداخت حساب‌پی تنظیم نشده است.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsProductNotAvailable =>
+      'محصول برای خرید در دسترس نیست.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsProductNotFound =>
+      'محصول یافت نشد.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutErrorsSelectAtLeastOneProduct =>
+      'لطفاً حداقل یک محصول را برای تسویه انتخاب کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsSelectDeliveryAddress =>
+      'لطفاً یک آدرس تحویل انتخاب کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutErrorsShipmentInfoRequired =>
+      'اطلاعات ارسال برای سفارش‌های تحویلی الزامی است.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutExchangeRate => 'نرخ تبدیل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutExcluded => 'حذف‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutIncluded => 'شامل';
+
+  @override
+  String pagesCustomerDiscoverPurchaseCheckoutInvoiceSummaryOrderLabel(
+    String index,
+  ) {
+    return 'سفارش $index';
+  }
+
+  @override
+  String pagesCustomerDiscoverPurchaseCheckoutInvoiceSummaryOrdersCount(
+    String count,
+  ) {
+    return 'این پرداخت $count سفارش ایجاد می‌کند (یک سفارش برای هر فروشگاه).';
+  }
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutInvoiceSummarySplitHint =>
+      'محصولات بر اساس فروشگاه در فاکتور و سفارش جداگانه گروه‌بندی می‌شوند.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutInvoiceSummaryUnknownBusiness =>
+      'فروشگاه نامشخص';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutItems => 'آیتم';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutLineTotal => 'مجموع ردیف';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutOrderReference =>
+      'مرجع سفارش';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutOriginal => 'اصلی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutOriginalTotal => 'مجموع اصلی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPageTitle =>
+      'تسویه سفارش سبد خرید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPaymentDetails =>
+      'جزئیات پرداخت';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPaymentMethod => 'روش پرداخت';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPlaceOrder =>
+      'ثبت سفارش برای محصولات انتخاب‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutPreparingPayment =>
+      'در حال آماده‌سازی پرداخت...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutProcessing =>
+      'در حال پردازش...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutQuantity => 'تعداد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRateUsed => 'نرخ استفاده‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveConfirmConfirmButton =>
+      'بلی، حذف شود';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveConfirmMessage =>
+      'این محصول از سبد خرید و لیست تسویه شما حذف خواهد شد.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveConfirmTitle =>
+      'این آیتم حذف شود؟';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutRemoveItem => 'حذف از سبد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectAddress =>
+      'انتخاب آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectAll => 'انتخاب همه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectedCurrency =>
+      'واحد پول انتخاب‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSelectedProducts =>
+      'محصولات انتخاب‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddNew =>
+      '+ افزودن آدرس جدید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddressLine1 =>
+      'آدرس خط ۱';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddressLine2 =>
+      'آدرس خط ۲';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoAddressType =>
+      'نوع آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoCity => 'شهر';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoDeliveryInstructions =>
+      'دستورالعمل تحویل';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoHome => 'خانه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoHouseNumber =>
+      'شماره خانه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoLandmark =>
+      'نشانی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoNoAddresses =>
+      'هیچ آدرس تحویلی یافت نشد. برای ادامه، یک آدرس اضافه کنید.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoOffice => 'دفتر';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSaveAddress =>
+      'ذخیره آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSavingAddress =>
+      'در حال ذخیره آدرس...';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSelectAddressType =>
+      'نوع آدرس را انتخاب کنید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoSelectCity =>
+      'شهر را انتخاب کنید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentInfoZipCode =>
+      'کد پستی';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsDeliveryDescription =>
+      'محصولات انتخاب‌شده به آدرس ذخیره‌شده شما ارسال می‌شود.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsExpertDescription =>
+      'تحویل اولویت‌دار در ۲ تا ۷ روز.';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsExpertLabel =>
+      'ارسال ویژه';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsPickupDescription =>
+      'محصولات خود را از فروشگاه تحویل بگیرید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsStandardDescription =>
+      'تحویل در ۵ تا ۱۵ روز.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCheckoutShipmentMethodsStandardLabel =>
+      'ارسال عادی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutStorePickup =>
+      'تحویل از فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutSubtotal => 'جمع فرعی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutTotal => 'مجموع';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutUnavailableItems =>
+      'برخی اقلام موجود نیستند و بارگذاری نشدند:';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutUnitPrice => 'قیمت واحد';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCheckoutViewProduct => 'نمایش محصول';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddFirstAddress =>
+      'افزودن اولین آدرس';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddLocation =>
+      '+ افزودن موقعیت';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddToCart =>
+      'افزودن به سبد خرید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAddWishlist =>
+      'افزودن به لیست علاقه‌مندی‌ها';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsAlreadyInCart =>
+      'قبلاً در سبد خرید موجود است';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsCreateNewOrder =>
+      'ایجاد سفارش جدید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsDirectPurchase =>
+      'رفتن به خرید';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsPlaceOrder =>
+      'ثبت سفارش';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseActionsRemoveWishlist =>
+      'حذف از لیست علاقه‌مندی‌ها';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseAlertsSelectDeliveryMethod =>
+      'لطفاً یک روش تحویل انتخاب کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseAlertsSelectOrAddDeliveryAddress =>
+      'لطفاً یک آدرس تحویل انتخاب کنید یا آدرس جدید اضافه کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseConfirmButton =>
+      'بلی، ثبت سفارش';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseDeliveryAddress =>
+      'آدرس تحویل';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseMessage =>
+      'جزئیات صورتحساب زیر را بررسی کنید و اگر مطمئن هستید سفارش را ثبت کنید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchasePaymentMethod =>
+      'روش پرداخت';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseProductPrice =>
+      'قیمت محصول';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseQuantity =>
+      'تعداد';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseShipmentMethod =>
+      'روش تحویل';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseShipping =>
+      'هزینه ارسال';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseSubtotal =>
+      'جمع فرعی';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseTitle =>
+      'تأیید خرید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseConfirmPurchaseTotal =>
+      'مجموع کل';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseFieldsExchangedPrice =>
+      'قیمت تبدیل‌شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseFieldsOriginalPrice =>
+      'قیمت اصلی';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseLabelsAddress =>
+      'آدرس';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseLabelsOriginalPriceHint =>
+      'اصلی';
+
+  @override
+  String
+  pagesCustomerDiscoverPurchaseCustomerPurchaseOrderSummaryIncludesShipping(
+    String amount,
+  ) {
+    return 'شامل $amount افغانی هزینه ارسال';
+  }
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseOrderSummaryNoShippingPickup =>
+      'هزینه ارسال ندارد - تحویل از فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseOrderSummaryTitle =>
+      'خلاصه سفارش';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchasePreparingPayment =>
+      'در حال آماده‌سازی پرداخت...';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsAddLocation =>
+      'موقعیت خود را اضافه کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsDeliveryMethodsAvailable =>
+      'تا روش‌های تحویل موجود نمایش داده شود.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsNoDeliveryMethods =>
+      'هیچ روش تحویلی موجود نیست';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsOrAddNew =>
+      'یا یک آدرس جدید اضافه کنید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsSelectDeliveryAddress =>
+      'لطفاً یک آدرس تحویل انتخاب کنید';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchasePromptsTryStorePickup =>
+      'برای موقعیت شما. لطفاً تحویل از فروشگاه را انتخاب کنید.';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseSectionsMoreFromCategory =>
+      'محصولات بیشتر از این دسته';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseSectionsOtherProductsSameBusiness =>
+      'سایر محصولات این فروشگاه';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseSectionsOtherVariants =>
+      'سایر واریانت‌های این فروشگاه';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseSellerAllBranches =>
+      'تمام شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseSellerTitle =>
+      'فروشنده';
+
+  @override
+  String
+  get pagesCustomerDiscoverPurchaseCustomerPurchaseStatusAlreadyOrdered =>
+      'قبلاً سفارش شده';
+
+  @override
+  String get pagesCustomerDiscoverPurchaseCustomerPurchaseStatusNotAvailable =>
+      'در دسترس نیست';
+
+  @override
+  String pagesCustomerDiscoverResultsFor(String search) {
+    return 'نتایج برای \" $search\"';
+  }
+
+  @override
+  String get pagesCustomerDiscoverSearchHint =>
+      'برای یافتن محصولات، برندها، کتگوری‌ها و شعبه‌ها جستجو کنید.';
+
+  @override
+  String get pagesCustomerDiscoverSearchPlaceholder => 'مثلا: آیفون...';
+
+  @override
+  String get pagesCustomerDiscoverSectionsBranches => 'شعبه‌ها';
+
+  @override
+  String get pagesCustomerDiscoverSectionsBrands => 'برندها';
+
+  @override
+  String get pagesCustomerDiscoverSectionsCategories => 'دسته‌بندی‌ها';
+
+  @override
+  String get pagesCustomerDiscoverSectionsProducts => 'محصولات';
+
+  @override
+  String get pagesCustomerGoToLoginPage => 'رفتن به صفحه ورود';
+
+  @override
+  String get pagesCustomerHomeDescription =>
+      'برترین محصولات و دسته‌بندی‌ها را مرور کنید.';
+
+  @override
+  String get pagesCustomerHomeTopBrands => 'برندهای برتر';
+
+  @override
+  String get pagesCustomerHomeTopBusinesses => 'کسب‌وکارهای برتر';
+
+  @override
+  String get pagesCustomerHomeTopProducts => 'محصولات برتر';
+
+  @override
+  String get pagesCustomerMarketplace => 'بازار';
+
+  @override
+  String get pagesCustomerPaymentModalDone => 'انجام شد';
+
+  @override
+  String get pagesCustomerPaymentModalLoading => 'بارگذاری صفحه امن تادیه…';
+
+  @override
+  String get pagesCustomerPaymentModalOpenNewTab => 'باز کردن در تب جدید';
+
+  @override
+  String get pagesCustomerPaymentModalSecureNote =>
+      'تادیات توسط حساب‌پې به صورت امن پروسس می‌شود.';
+
+  @override
+  String get pagesCustomerPaymentModalTitle => 'تادیه خود را تکمیل کنید';
+
+  @override
+  String get pagesCustomerProfileUpdated => 'پروفایل با موفقیت بروزرسانی شد.';
+
+  @override
+  String pagesCustomerSecurity2faEnabledDesc(String typeValue) {
+    return 'حساب شما با تأیید هویت $typeValue محافظت می‌شود.';
+  }
+
+  @override
+  String get pagesCustomerSecurity2faIsEnabled =>
+      'تأیید هویت دو مرحله‌ای فعال است';
+
+  @override
+  String get pagesCustomerSecurityAccountAlreadyRegistered =>
+      'حساب قبلاً ثبت شده است';
+
+  @override
+  String pagesCustomerSecurityAccountAlreadyRegisteredTip(String email) {
+    return 'حساب گوگل $email قبلاً به حساب دیگری متصل شده است.';
+  }
+
+  @override
+  String get pagesCustomerSecurityAccountUnsecuredWarning =>
+      'حساب شما در حال حاضر امنیت کمتری دارد. ما به شدت توصیه می‌کنیم تأیید هویت دو مرحله‌ای را فعال کنید.';
+
+  @override
+  String get pagesCustomerSecurityAddNewPasskey => 'افزودن کلید عبور جدید';
+
+  @override
+  String get pagesCustomerSecurityAddPasskey => 'افزودن کلید عبور';
+
+  @override
+  String get pagesCustomerSecurityAddedOn => 'اضافه شده در';
+
+  @override
+  String get pagesCustomerSecurityApp => 'اپلیکیشن احراز هویت';
+
+  @override
+  String get pagesCustomerSecurityAppAuth => 'اپلیکیشن احراز هویت';
+
+  @override
+  String get pagesCustomerSecurityAppAuthDesc =>
+      'از اپلیکیشنی مانند Google Authenticator یا Authy برای تولید کد استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityAuthCode => 'کد تأیید';
+
+  @override
+  String get pagesCustomerSecurityChangePassword => 'تغییر رمز عبور';
+
+  @override
+  String get pagesCustomerSecurityChoose2faMethod =>
+      'انتخاب کنید چگونه می‌خواهید کدهای تأیید را دریافت کنید:';
+
+  @override
+  String get pagesCustomerSecurityCloseSession => 'بستن نشست';
+
+  @override
+  String pagesCustomerSecurityCodeSentToEmail(String email) {
+    return 'ما یک کد به ایمیل $email ارسال کردیم.';
+  }
+
+  @override
+  String pagesCustomerSecurityCodeWillBeSent(String email) {
+    return 'یک کد تأیید ۶ رقمی به ایمیل $email ارسال خواهد شد.';
+  }
+
+  @override
+  String get pagesCustomerSecurityComingSoon => 'به زودی';
+
+  @override
+  String get pagesCustomerSecurityConfigured => 'تنظیم شده';
+
+  @override
+  String get pagesCustomerSecurityConfirmAppCode =>
+      'کد ۶ رقمی را از اپلیکیشن تأییدکننده خود وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityConfirmCloseSession =>
+      'آیا مطمئن هستید که می‌خواهید این نشست را ببندید؟';
+
+  @override
+  String pagesCustomerSecurityConfirmEmailCode(String email) {
+    return 'ما یک کد ۶ رقمی به ایمیل $email ارسال کردیم. لطفاً آن را در زیر وارد کنید.';
+  }
+
+  @override
+  String get pagesCustomerSecurityConfirmNewPassword => 'تأیید رمز عبور جدید';
+
+  @override
+  String get pagesCustomerSecurityConfirmNewPasswordTitle =>
+      'رمز عبور جدید خود را دوباره وارد کنید';
+
+  @override
+  String get pagesCustomerSecurityConnect => 'اتصال';
+
+  @override
+  String get pagesCustomerSecurityConnected => 'متصل شد';
+
+  @override
+  String get pagesCustomerSecurityConnectedAccounts => 'حساب‌های متصل';
+
+  @override
+  String pagesCustomerSecurityCurrentMethod(String typeValue) {
+    return 'در حال حاضر با استفاده از $typeValue محافظت می‌شود';
+  }
+
+  @override
+  String get pagesCustomerSecurityCurrentPassword => 'رمز عبور فعلی';
+
+  @override
+  String get pagesCustomerSecurityCurrentPasswordTitle =>
+      'رمز عبور فعلی خود را وارد کنید';
+
+  @override
+  String get pagesCustomerSecurityCurrentSession => 'نشست فعلی';
+
+  @override
+  String get pagesCustomerSecurityDisable2fa =>
+      'غیرفعال‌سازی تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesCustomerSecurityDisable2faConfirm =>
+      'آیا مطمئن هستید که می‌خواهید ۲FA را غیرفعال کنید؟ این کار امنیت حساب شما را کاهش می‌دهد.';
+
+  @override
+  String get pagesCustomerSecurityEmail => 'ایمیل';
+
+  @override
+  String get pagesCustomerSecurityEmailAuth => 'تأیید از طریق ایمیل';
+
+  @override
+  String get pagesCustomerSecurityEmailAuthDesc =>
+      'یک کد ۶ رقمی را از طریق آدرس ایمیل ثبت‌شده خود دریافت کنید.';
+
+  @override
+  String get pagesCustomerSecurityEnable2fa => 'فعال‌سازی ۲FA';
+
+  @override
+  String get pagesCustomerSecurityEnable2faAria =>
+      'فعال‌سازی تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesCustomerSecurityEnter6DigitCode =>
+      'لطفاً کد ۶ رقمی ارسال شده به ایمیل خود را وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityFacebook => 'فیسبوک';
+
+  @override
+  String get pagesCustomerSecurityFacebookConnectAria => 'اتصال با فیسبوک';
+
+  @override
+  String get pagesCustomerSecurityGeneratingSecret =>
+      'در حال تولید کد امنیتی...';
+
+  @override
+  String get pagesCustomerSecurityGoogle => 'گوگل';
+
+  @override
+  String get pagesCustomerSecurityGoogleConnectAria => 'اتصال با گوگل';
+
+  @override
+  String get pagesCustomerSecurityKeyCopied =>
+      'کلید تنظیم در کلیپ‌بورد کپی شد.';
+
+  @override
+  String get pagesCustomerSecurityLastActive => 'آخرین فعالیت';
+
+  @override
+  String get pagesCustomerSecurityLastUsed => 'آخرین استفاده';
+
+  @override
+  String get pagesCustomerSecurityLayatanahiAppAuth =>
+      'اپلیکیشن موبایل لایتناهی';
+
+  @override
+  String get pagesCustomerSecurityLayatanahiAppAuthDesc =>
+      'از اپلیکیشن موبایل لایتناهی برای تایید ورود و امنیت بیشتر استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityLessSecure => 'امنیت کمتر';
+
+  @override
+  String get pagesCustomerSecurityLoginDevices => 'دستگاه‌های متصل';
+
+  @override
+  String get pagesCustomerSecurityLoginDevicesTip =>
+      'نشست‌های فعال خود را در دستگاه‌ها و مرورگرهای مختلف مدیریت کنید.';
+
+  @override
+  String get pagesCustomerSecurityLoginWithAnotherAccount =>
+      'ورود با حساب دیگر';
+
+  @override
+  String get pagesCustomerSecurityLoginWithThisAccount => 'ورود با این حساب';
+
+  @override
+  String get pagesCustomerSecurityManage2fa => 'مدیریت ۲FA';
+
+  @override
+  String get pagesCustomerSecurityManagePasskeys => 'مدیریت کلیدهای عبور';
+
+  @override
+  String get pagesCustomerSecurityManualEntryOrScan =>
+      'کد QR بالا را اسکن کنید یا کلید را به صورت دستی در اپلیکیشن احراز هویت خود وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityManualEntryTip =>
+      'اگر نمی‌توانید کد QR را اسکن کنید، می‌توانید این کلید را به صورت دستی در اپلیکیشن خود وارد کنید.';
+
+  @override
+  String get pagesCustomerSecurityMostSecure => 'امنیت بیشتر';
+
+  @override
+  String get pagesCustomerSecurityNewPassword => 'رمز عبور جدید';
+
+  @override
+  String get pagesCustomerSecurityNewPasswordTitle =>
+      '۸ تا ۲۰ کاراکتر، یک حرف بزرگ و یک عدد';
+
+  @override
+  String get pagesCustomerSecurityNoSessionsFound => 'هیچ نشست فعالی یافت نشد.';
+
+  @override
+  String get pagesCustomerSecurityNotConfigured => 'تنظیم نشده';
+
+  @override
+  String get pagesCustomerSecurityNotConfiguredAny => 'هنوز تنظیم نشده است';
+
+  @override
+  String get pagesCustomerSecurityOpenPasswordDialog =>
+      'باز کردن گفتگوی تغییر رمز عبور';
+
+  @override
+  String get pagesCustomerSecurityOtherSession => 'نشست دیگر';
+
+  @override
+  String get pagesCustomerSecurityPasskeyAuth => 'احراز هویت با کلید عبور';
+
+  @override
+  String get pagesCustomerSecurityPasskeyDeletedNote =>
+      'توجه: برای پاک کردن کامل این کلید عبور از اعلان‌های ورود دستگاه خود، لطفاً آن را از تنظیمات دستگاه خود (مانند iCloud Keychain، Google Password Manager یا Windows Hello) حذف کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeyDeletedTitle =>
+      'کلید عبور از حساب شما حذف شد!';
+
+  @override
+  String get pagesCustomerSecurityPasskeyFailed =>
+      'ثبت کلید عبور ناموفق بود. لطفاً دوباره تلاش کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeyInvalidDomain =>
+      'کلیدهای عبور به یک وب‌سایت امن نیاز دارند. برای توسعه محلی، این صفحه را با http://localhost به‌جای آدرس IP باز کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeyName => 'نام کلید عبور';
+
+  @override
+  String get pagesCustomerSecurityPasskeyNamePlaceholder =>
+      'مثلاً: گوشی من، مک‌بوک';
+
+  @override
+  String get pagesCustomerSecurityPasskeySetupDesc =>
+      'از اثر انگشت، تشخیص چهره یا قفل صفحه برای ورود به حساب خود استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeySetupTitle =>
+      'حساب خود را با یک کلید عبور ایمن کنید';
+
+  @override
+  String get pagesCustomerSecurityPasskeys => 'کلیدهای عبور (Passkeys)';
+
+  @override
+  String pagesCustomerSecurityPasskeysCount(String count) {
+    return 'شما $count کلید عبور تنظیم کرده‌اید.';
+  }
+
+  @override
+  String get pagesCustomerSecurityPasskeysDescription =>
+      'کلیدهای عبور به شما امکان می‌دهند بدون نیاز به رمز عبور و با استفاده از بیومتریک دستگاه یا قفل صفحه، به طور ایمن وارد شوید.';
+
+  @override
+  String get pagesCustomerSecurityPasskeysTip =>
+      'کلیدهای عبور جایگزینی ایمن‌تر و آسان‌تر برای رمز عبور هستند.';
+
+  @override
+  String get pagesCustomerSecurityPasswordTip =>
+      'رمز عبور خود را به طور منظم به‌روزرسانی کنید تا حساب شما امن بماند';
+
+  @override
+  String get pagesCustomerSecurityPhone => 'تلفن';
+
+  @override
+  String get pagesCustomerSecurityPhoneAuth => 'تأیید از طریق پیامک';
+
+  @override
+  String get pagesCustomerSecurityPhoneAuthDesc =>
+      'یک کد ۶ رقمی را از طریق پیامک به شماره تلفن ثبت‌شده خود دریافت کنید.';
+
+  @override
+  String get pagesCustomerSecurityRecommended => 'توصیه شده';
+
+  @override
+  String get pagesCustomerSecurityRecoveryCodes => 'کدهای بازیابی';
+
+  @override
+  String get pagesCustomerSecurityRecoveryCodesDesc =>
+      'این کدهای بازیابی اضطراری را در مکانی امن نگه دارید. اگر به دستگاه احراز هویت خود دسترسی نداشته باشید، می‌توانید از آن‌ها برای ورود استفاده کنید.';
+
+  @override
+  String get pagesCustomerSecurityScanWithApp =>
+      'با اپلیکیشن تاییدکننده اسکن کنید';
+
+  @override
+  String get pagesCustomerSecuritySecuritySettings => 'تنظیمات امنیتی';
+
+  @override
+  String get pagesCustomerSecuritySessionRestrictionTip =>
+      'به دلایل امنیتی، شما فقط پس از ۲ روز فعالیت در این دستگاه می‌توانید نشست‌های دیگر را ببندید.';
+
+  @override
+  String get pagesCustomerSecuritySetupKey => 'کلید تنظیم (کد دستی)';
+
+  @override
+  String get pagesCustomerSecurityTwoFactorAuth => 'تأیید هویت دو مرحله‌ای';
+
+  @override
+  String get pagesCustomerSecurityTwoFactorTip =>
+      'یک لایه امنیتی اضافی به حساب خود اضافه کنید';
+
+  @override
+  String get pagesCustomerSecurityUnknownLocation => 'موقعیت نامشخص';
+
+  @override
+  String get pagesCustomerSecurityUnsecured => 'ناامن';
+
+  @override
+  String get pagesCustomerSecurityUpdatePassword => 'به‌روزرسانی رمز عبور';
+
+  @override
+  String get pagesCustomerSecurityUpdatePasswordTooltip =>
+      'به‌روزرسانی رمز عبور حساب';
+
+  @override
+  String get pagesCustomerSecurityUpdating => 'در حال به‌روزرسانی...';
+
+  @override
+  String get pagesCustomerSecurityVerifyEmail => 'تأیید ایمیل';
+
+  @override
+  String get pagesCustomerServicesComingSoonMessage =>
+      'ما سخت کار می‌کنیم تا چیزی شگفت‌انگیز برای شما آماده کنیم. منتظر بمانید!';
+
+  @override
+  String get pagesCustomerSupportFaqItemsInternationalShippingAnswer =>
+      'بله، لایتناهی به سراسر جهان ارسال دارد. هزینه و زمان تحویل بسته به موقعیت شما متفاوت است.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsInternationalShippingQuestion =>
+      'آیا لایتناهی ارسال بین‌المللی دارد؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsReturnPolicyAnswer =>
+      'لایتناهی برای اجناس استفاده‌نشده در بسته‌بندی اصلی، پالیسی بازگشت 30 روزه دارد. برای آغاز بازگشت، با تیم خدمات مشتری تماس بگیرید.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsReturnPolicyQuestion =>
+      'پالیسی بازگشت لایتناهی چیست؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsTrackOrderAnswer =>
+      'پس از ارسال سفارش، ایمیل تایید همراه با شماره رهگیری دریافت می‌کنید که می‌توانید با آن وضعیت تحویل را دنبال کنید.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsTrackOrderQuestion =>
+      'چطور می‌توانم سفارش لایتناهی خود را پیگیری کنم؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhatIsLayatanahiAnswer =>
+      'لایتناهی یک فروشگاه فیشن ممتاز است که لباس‌ها و لوازم باکیفیت و ویژه ارائه می‌کند و هنر سنتی را با طراحی معاصر ترکیب می‌نماید.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhatIsLayatanahiQuestion =>
+      'لایتناهی چیست؟';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhereProductsMadeAnswer =>
+      'تمام محصولات لایتناهی به‌صورت اخلاقی تهیه شده و توسط صنعت‌کاران ماهر با مواد و روش‌های پایدار به‌صورت دستی ساخته می‌شوند.';
+
+  @override
+  String get pagesCustomerSupportFaqItemsWhereProductsMadeQuestion =>
+      'محصولات لایتناهی کجا ساخته می‌شوند؟';
+
+  @override
+  String get pagesCustomerSupportFaqPageTitle => 'پرسش‌های متداول';
+
+  @override
+  String get pagesCustomerSupportTicketsBack => 'بازگشت به درخواست‌ها';
+
+  @override
+  String get pagesCustomerSupportTicketsCreateTitle => 'ایجاد درخواست پشتیبانی';
+
+  @override
+  String get pagesCustomerSupportTicketsCreated =>
+      'درخواست پشتیبانی شما ایجاد شد.';
+
+  @override
+  String get pagesCustomerSupportTicketsEmpty =>
+      'هنوز درخواست پشتیبانی ایجاد نکرده‌اید.';
+
+  @override
+  String get pagesCustomerSupportTicketsMessage => 'مشکل خود را شرح دهید';
+
+  @override
+  String get pagesCustomerSupportTicketsNew => 'درخواست جدید';
+
+  @override
+  String get pagesCustomerSupportTicketsReference => 'شماره پیگیری';
+
+  @override
+  String get pagesCustomerSupportTicketsReply => 'افزودن پاسخ';
+
+  @override
+  String get pagesCustomerSupportTicketsReplySent => 'پاسخ شما ارسال شد.';
+
+  @override
+  String get pagesCustomerSupportTicketsSendReply => 'ارسال پاسخ';
+
+  @override
+  String get pagesCustomerSupportTicketsSending => 'در حال ارسال...';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusClosed => 'بسته‌شده';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusInProgress => 'در حال بررسی';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusOpen => 'باز';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusResolved => 'حل‌شده';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusWaitingOnCustomer =>
+      'منتظر پاسخ شما';
+
+  @override
+  String get pagesCustomerSupportTicketsStatusLabel => 'وضعیت';
+
+  @override
+  String get pagesCustomerSupportTicketsSubject => 'موضوع';
+
+  @override
+  String get pagesCustomerSupportTicketsSubmit => 'ارسال درخواست';
+
+  @override
+  String get pagesCustomerSupportTicketsSupportTeam => 'تیم پشتیبانی';
+
+  @override
+  String get pagesCustomerSupportTicketsTitle => 'درخواست‌های پشتیبانی من';
+
+  @override
+  String get pagesCustomerSupportTicketsUpdatedAt => 'آخرین به‌روزرسانی';
+
+  @override
+  String get productList => 'محصولات';
+
+  @override
+  String get recordsDate => 'date';
+
+  @override
+  String get recordsNumber => 'نمبر انوایس';
+
+  @override
+  String get recordsSupplier => 'supplier';
+
+  @override
+  String get recordsTotal => 'total';
+
+  @override
+  String get searchBusinessBranch => 'نمایندگی ها را جستجو کنید...';
+
+  @override
+  String get searchEssential => 'لوازم دفتر را جستجو کنید...';
+
+  @override
+  String get searchInventoryBranch => 'گدام ها را جستجو کنید...';
+
+  @override
+  String get storeCart => 'سبد خرید شما';
+
+  @override
+  String get storeProductCardAddToCart => 'افزودن به سبد خرید';
+
+  @override
+  String get storeProductCardBuyNow => 'سفارش';
+
+  @override
+  String get storeProductCardLike => 'لایک';
+
+  @override
+  String get storeProductCardProduct => 'محصول';
+
+  @override
+  String get storeProductCardRemoveFromCart => 'حذف از سبد خرید';
+
+  @override
+  String get storeProductCardView => 'نمایش جزئیات';
+
+  @override
+  String get storeProductCardViewBusiness => 'مشاهده پروفایل کسب‌وکار';
+
+  @override
+  String get storeProducts => 'محصولات ما';
+
+  @override
+  String get tableActions => 'عملیات';
+
+  @override
+  String get tableNoData => 'هیچ داده‌ای برای نمایش وجود ندارد';
+
+  @override
+  String get userActivity => 'فعالیت ها';
+
+  @override
+  String get userRole => 'صلاحیت';
+
+  @override
+  String get view_2 => 'نمایش';
+
+  @override
+  String get viewAll_2 => 'دیدن همه';
+
+  @override
+  String get welcome => 'خوش آمدید';
 }

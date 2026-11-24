@@ -331,7 +331,7 @@ void main() {
   });
 
   group('UI Navigation & Rendering Tests', () {
-    testWidgets('SettingsLayout displays "Log Files & System Errors" tile under Developer section', (tester) async {
+    testWidgets('SettingsLayout displays Security & Orders sections cleanly', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() {
@@ -347,8 +347,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      final logTile = find.text('Log Files & System Errors');
-      expect(logTile, findsOneWidget);
+      final myCartTile = find.text('My Cart');
+      await tester.scrollUntilVisible(
+        myCartTile,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(myCartTile, findsOneWidget);
+      expect(find.text('Security'), findsOneWidget);
     });
 
     testWidgets('LogFilesPage renders tabs, search bar, and test error button', (tester) async {

@@ -1,4 +1,4 @@
-package com.example.layatanahi_mobile
+package com.layatanahi.store
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,6 +22,7 @@ class MainActivity : FlutterActivity() {
 
         // Initialize Android notification channel for Android 8.0+
         createNotificationChannels()
+        CrossAppSsoChannelHandler.register(this, flutterEngine)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
             when (call.method) {

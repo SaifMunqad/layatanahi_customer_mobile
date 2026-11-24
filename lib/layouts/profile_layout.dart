@@ -328,6 +328,7 @@ class _ProfileLayoutState extends State<ProfileLayout> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                SwitchAccountTile(brandColor: brandColor),
                 AccountAuthTile(brandColor: brandColor),
                 const SizedBox(height: 100),
               ],

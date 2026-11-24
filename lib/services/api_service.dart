@@ -8,89 +8,30 @@ import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_log_service.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 
-/// Configuration for local and remote Laravel API backend.
+/// Configuration for the Layatanahi API backend.
 class ApiConfig {
-  static const int defaultPort = 8000;
-  static const String defaultApiPrefix = '/api';
+  /// Build environment selected via `--dart-define-from-file`.
+  static const String environment = String.fromEnvironment(
+    'APP_ENV',
+    defaultValue: 'production',
+  );
 
-  /// Optional build-time token for development or test builds.
-  static const String buildAuthToken = String.fromEnvironment('API_AUTH_TOKEN');
+  static const String _rawBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://layatanahi.store',
+  );
 
-  /// Optional custom override (e.g. 'http://192.168.1.100:8000/api').
-  static String? _customBaseUrl;
-
-  /// Whether to force localhost even on Android (e.g. when using `adb reverse tcp:8000 tcp:8000`).
-  static bool forceLocalhost = false;
-
-  /// Helper to preview what a custom URL string will normalize to without mutating state.
-  static String normalizeEndpoint(String input) {
-    String normalized = input.trim();
-    if (normalized.isEmpty) return baseUrl;
-    // Normalize shorthand: if user entered 'https/xya.sd' or 'http/xya.sd'
-    if (normalized.startsWith('https/')) {
-      normalized = 'https://${normalized.substring(6)}';
-    } else if (normalized.startsWith('http/')) {
-      normalized = 'http://${normalized.substring(5)}';
-    } else if (normalized.startsWith('//')) {
-      normalized = 'http:$normalized';
-    } else if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
-      // Allow developer to enter http or https; default to http:// for dev/test servers without SSL
-      normalized = 'http://$normalized';
-    }
-    // Remove trailing slashes
-    normalized = normalized.replaceAll(RegExp(r'/+$'), '');
-    if (normalized.endsWith('/api/v1')) {
-      normalized = normalized.substring(0, normalized.length - 3);
-    }
-    // Ensure /api prefix is present
-    if (!normalized.endsWith('/api')) {
-      normalized = '$normalized/api';
-    }
-    return normalized;
-  }
-
-  /// Sets a custom base URL or custom server host (e.g. 'http://192.168.1.5:8000', 'https://xya.sd', or 'http/xya.sd').
-  /// Allows the developer to freely specify either http:// or https://.
-  /// Automatically normalizes protocol and ensures the `/api` prefix is present.
-  static void setCustomBaseUrl(String? url) {
-    if (url == null || url.trim().isEmpty) {
-      _customBaseUrl = null;
-      return;
-    }
-    _customBaseUrl = normalizeEndpoint(url);
-  }
-
-  /// Returns the current custom base URL or host if set.
-  static String? get customBaseUrl => _customBaseUrl;
-
-  /// Resolves the effective base URL according to the active runtime platform.
-  static String get baseUrl {
-    if (_customBaseUrl != null && _customBaseUrl!.isNotEmpty) {
-      return _customBaseUrl!;
-    }
-
-    if (kIsWeb) {
-      return 'http://localhost:$defaultPort$defaultApiPrefix';
-    }
-
-    if (!forceLocalhost && Platform.isAndroid) {
-      // 10.0.2.2 is Android Emulator's loopback alias to host machine's localhost
-      return 'http://10.0.2.2:$defaultPort$defaultApiPrefix';
-    }
-
-    // Default for Linux Desktop, macOS, Windows, and iOS Simulator
-    return 'http://localhost:$defaultPort$defaultApiPrefix';
-  }
-
-  /// Resolves the root server origin (without the trailing `/api` prefix),
-  /// e.g. `https://layatanahi.store` or `http://10.0.2.2:8000`.
+  /// Server origin (without the trailing `/api` prefix).
   static String get serverOrigin {
-    final base = baseUrl.replaceAll(RegExp(r'/+$'), '');
-    if (base.endsWith('/api')) {
-      return base.substring(0, base.length - 4);
+    final cleaned = _rawBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleaned.endsWith('/api')) {
+      return cleaned.substring(0, cleaned.length - 4);
     }
-    return base;
+    return cleaned;
   }
+
+  /// API base URL.
+  static String get baseUrl => '$serverOrigin/api';
 
   /// Resolves an image or asset URL returned by the backend (supports both
   /// absolute `https://...` URLs and root-relative paths like `/images/login.jpg`).
@@ -205,15 +146,10 @@ class ApiService {
           final session = await AppDatabase.instance.getActiveUserSession();
           token = session?.authToken;
         }
-        if (token == null || token.isEmpty) token = ApiConfig.buildAuthToken;
-        if (token.trim().isNotEmpty) {
+        if (token != null && token.trim().isNotEmpty) {
           headers['Authorization'] = 'Bearer ${token.trim()}';
         }
-      } catch (_) {
-        if (ApiConfig.buildAuthToken.isNotEmpty) {
-          headers['Authorization'] = 'Bearer ${ApiConfig.buildAuthToken}';
-        }
-      }
+      } catch (_) {}
     }
 
     if (extra != null) {
@@ -346,12 +282,13 @@ class ApiService {
     String endpoint, {
     dynamic body,
     Map<String, String>? headers,
+    bool includeAuth = true,
     Duration timeout = const Duration(seconds: 15),
   }) async {
     Uri? uri;
     try {
       uri = _resolveUri(endpoint);
-      final reqHeaders = await _buildHeaders(headers);
+      final reqHeaders = await _buildHeaders(headers, includeAuth: includeAuth);
       final payload = body != null ? jsonEncode(body) : null;
 
       final response = await _client.put(uri, headers: reqHeaders, body: payload).timeout(timeout);
@@ -384,16 +321,61 @@ class ApiService {
     }
   }
 
-  /// Sends a DELETE request.
-  Future<ApiResponse> delete(
+  /// Sends a PATCH request.
+  Future<ApiResponse> patch(
     String endpoint, {
+    dynamic body,
     Map<String, String>? headers,
+    bool includeAuth = true,
     Duration timeout = const Duration(seconds: 15),
   }) async {
     Uri? uri;
     try {
       uri = _resolveUri(endpoint);
-      final reqHeaders = await _buildHeaders(headers);
+      final reqHeaders = await _buildHeaders(headers, includeAuth: includeAuth);
+      final payload = body != null ? jsonEncode(body) : null;
+
+      final response = await _client.patch(uri, headers: reqHeaders, body: payload).timeout(timeout);
+      return _parseResponse(response);
+    } on SocketException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'PATCH',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 0,
+        error: e,
+      );
+      return ApiResponse.error(0, 'Failed to connect. Please check your internet connection and try again.');
+    } on TimeoutException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'PATCH',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 408,
+        error: e,
+      );
+      return ApiResponse.error(408, 'Request timed out after ${timeout.inSeconds} seconds');
+    } catch (e, stack) {
+      AppLogService.instance.logNetworkError(
+        method: 'PATCH',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 500,
+        error: e,
+        extra: {'stack': stack.toString()},
+      );
+      return ApiResponse.error(500, 'Connection problem. Please try again.');
+    }
+  }
+
+  /// Sends a DELETE request.
+  Future<ApiResponse> delete(
+    String endpoint, {
+    Map<String, String>? headers,
+    bool includeAuth = true,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    Uri? uri;
+    try {
+      uri = _resolveUri(endpoint);
+      final reqHeaders = await _buildHeaders(headers, includeAuth: includeAuth);
 
       final response = await _client.delete(uri, headers: reqHeaders).timeout(timeout);
       return _parseResponse(response);

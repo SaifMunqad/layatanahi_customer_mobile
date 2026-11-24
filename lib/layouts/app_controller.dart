@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/layouts/notification_preferences.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
@@ -11,6 +12,8 @@ import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
+import 'package:layatanahi_mobile/services/device_info_service.dart';
+import 'package:layatanahi_mobile/services/mobile_auth_adapter.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 import 'package:layatanahi_mobile/services/social_auth_service.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
@@ -90,6 +93,16 @@ class AppController extends ChangeNotifier {
   String? _authToken;
   String? get authToken => _authToken;
 
+  SavedAccountRegistry _accountRegistry = SavedAccountRegistry(
+    const MobileAccountRegistryStore(),
+  );
+  List<CrossAppAccountHint> _crossAppHints = const [];
+
+  List<SavedAccountSession> get savedAccounts =>
+      _accountRegistry.state.accounts;
+  String? get activeAccountId => _accountRegistry.state.activeAccountId;
+  List<CrossAppAccountHint> get crossAppHints => _crossAppHints;
+
   /// True while nobody is signed in (browsing without an account).
   bool get isGuest => !_isLoggedIn;
 
@@ -99,8 +112,23 @@ class AppController extends ChangeNotifier {
     _isLoggedIn = value;
     if (!value) {
       _authToken = null;
+      _accountRegistry = SavedAccountRegistry(const MobileAccountRegistryStore());
+      _crossAppHints = const [];
       SecureTokenStorage.instance.clearMemoryForTesting();
     }
+    notifyListeners();
+  }
+
+  /// Test hook to reset multi-account registry and hints cleanly between tests.
+  @visibleForTesting
+  Future<void> debugResetAccountRegistry() async {
+    _accountRegistry = SavedAccountRegistry(const MobileAccountRegistryStore());
+    _crossAppHints = const [];
+    await SecureTokenStorage.instance.clearAccountsRegistryRaw();
+    await SecureTokenStorage.instance.deleteToken();
+    _isLoggedIn = false;
+    _authToken = null;
+    _userProfile = _emptyProfile();
     notifyListeners();
   }
 
@@ -306,10 +334,12 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Login as user
+  /// Login as user and upsert the account into the local multi-account switcher.
   void login({
     required String email,
     required String username,
+    int? userId,
+    String? avatarUrl,
     String? authToken,
     String? firstName,
     String? lastName,
@@ -335,27 +365,414 @@ class AppController extends ChangeNotifier {
       phone: phone ?? _userProfile.phone,
     );
     AppDatabase.instance.setSession(userId: username);
-    AppDatabase.instance.saveUserSession(
-      UserSession(
-        userId: username,
-        authToken: _authToken,
-        userName: _userProfile.fullName,
-        userEmail: email,
-        userPhone: _userProfile.phone,
-        isActive: true,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
+    if (AppDatabase.instance.isOpen) {
+      AppDatabase.instance.saveUserSession(
+        UserSession(
+          userId: username,
+          authToken: _authToken,
+          userName: _userProfile.fullName,
+          userEmail: email,
+          userPhone: _userProfile.phone,
+          avatarUrl: avatarUrl,
+          isActive: true,
+          createdAt: DateTime.now().millisecondsSinceEpoch,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+    }
+
+    final effectiveToken = (_authToken ?? '').trim();
+    if (effectiveToken.isNotEmpty) {
+      final accountId = SavedAccountSession.canonicalId(
+        userId: userId,
+        email: email,
+        userName: username,
+      );
+      final sessionEntry = SavedAccountSession(
+        accountId: accountId,
+        userId: userId,
+        email: email.trim(),
+        userName: username.trim(),
+        firstName: _userProfile.firstName,
+        lastName: _userProfile.lastName,
+        phone: _userProfile.phone.isNotEmpty ? _userProfile.phone : null,
+        avatarUrl: avatarUrl,
+        token: effectiveToken,
+        scope: 'customer',
+        lastUsedAt: DateTime.now(),
+      );
+      unawaited(_persistAccountToRegistry(sessionEntry));
+    }
+
     _reloadPartitionData();
     notifyListeners();
   }
 
-  /// Signs the current user out: revokes the stored session/token on server,
-  /// SecureTokenStorage, & SQLite, clears all user-specific state, and returns
-  /// to the signed-out state.
+  /// Async login variant that awaits persisting the multi-account registry and
+  /// cross-app SSO vault sync.
+  Future<void> loginAndPersist({
+    required String email,
+    required String username,
+    int? userId,
+    String? avatarUrl,
+    required String authToken,
+    String? firstName,
+    String? lastName,
+    String? phone,
+  }) async {
+    login(
+      email: email,
+      username: username,
+      userId: userId,
+      avatarUrl: avatarUrl,
+      authToken: authToken,
+      firstName: firstName,
+      lastName: lastName,
+      phone: phone,
+    );
+    final accountId = SavedAccountSession.canonicalId(
+      userId: userId,
+      email: email,
+      userName: username,
+    );
+    final sessionEntry = SavedAccountSession(
+      accountId: accountId,
+      userId: userId,
+      email: email.trim(),
+      userName: username.trim(),
+      firstName: _userProfile.firstName,
+      lastName: _userProfile.lastName,
+      phone: _userProfile.phone.isNotEmpty ? _userProfile.phone : null,
+      avatarUrl: avatarUrl,
+      token: authToken.trim(),
+      scope: 'customer',
+      lastUsedAt: DateTime.now(),
+    );
+    await _persistAccountToRegistry(sessionEntry);
+  }
+
+  Future<void> _persistAccountToRegistry(SavedAccountSession entry) async {
+    try {
+      await _accountRegistry.upsertAccount(
+        entry,
+        setActive: true,
+        clearManualSignOut: true,
+      );
+      await _syncCrossAppVault();
+      _crossAppHints = await _fetchFilteredCrossAppHints();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<List<CrossAppAccountHint>> _fetchFilteredCrossAppHints() async {
+    try {
+      final raw = await CrossAppSsoBridge.instance.querySiblingAccounts(
+        siblingAppKind: 'business',
+      );
+      return raw
+          .where(
+            (hint) =>
+                _accountRegistry.state.findAccount(
+                  userId: hint.userId,
+                  email: hint.email,
+                  accountId: hint.accountId,
+                ) ==
+                null,
+          )
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> refreshCrossAppHints() async {
+    _crossAppHints = await _fetchFilteredCrossAppHints();
+    notifyListeners();
+  }
+
+  Future<void> _syncCrossAppVault() async {
+    try {
+      await CrossAppSsoBridge.instance.syncOwnAccounts(
+        appKind: 'customer',
+        baseUrl: ApiConfig.serverOrigin,
+        accounts: _accountRegistry.state.accounts,
+        activeAccountId: _accountRegistry.state.activeAccountId,
+      );
+    } catch (_) {}
+  }
+
+  /// Explicit 1-tap "Continue as ..." using an account currently signed in on
+  /// Layatanahi Business. Clears any local sign-out tombstone for that account.
+  Future<bool> loginWithCrossAppHint(CrossAppAccountHint hint) async {
+    await _accountRegistry.clearManualSignOut(
+      userId: hint.userId,
+      email: hint.email,
+      accountId: hint.accountId,
+    );
+
+    final ssoCodeRes =
+        await CrossAppSsoBridge.instance.requestSsoCodeFromSibling(
+      siblingAppKind: 'business',
+      targetPortal: 'customer',
+      userId: hint.userId,
+      email: hint.email,
+      accountId: hint.accountId,
+    );
+    if (ssoCodeRes == null || !ssoCodeRes.isValid) {
+      await refreshCrossAppHints();
+      return false;
+    }
+
+    final deviceName = await DeviceInfoService.instance.getDeviceModelName();
+    final result = await MobileAuthKit.auth.exchangeSsoCode(
+      code: ssoCodeRes.ssoCode,
+      deviceName: deviceName,
+      persistToken: true,
+    );
+    if (!result.isSuccess || (result.token?.trim().isNotEmpty != true)) {
+      return false;
+    }
+
+    await _completeSsoLogin(result, fallbackHint: hint);
+    return true;
+  }
+
+  Future<void> _completeSsoLogin(
+    SharedLoginResult result, {
+    CrossAppAccountHint? fallbackHint,
+  }) async {
+    final userData = result.user ?? const {};
+    final customerData = result.customer ?? const {};
+    final userId = (userData['id'] as num?)?.toInt() ??
+        int.tryParse(userData['id']?.toString() ?? '') ??
+        fallbackHint?.userId;
+    final email = (userData['email'] ??
+            customerData['email'] ??
+            fallbackHint?.email ??
+            '')
+        .toString()
+        .trim();
+    final firstName = (customerData['first_name'] ??
+            userData['first_name'] ??
+            fallbackHint?.firstName ??
+            '')
+        .toString()
+        .trim();
+    final lastName = (customerData['last_name'] ??
+            userData['last_name'] ??
+            fallbackHint?.lastName ??
+            '')
+        .toString()
+        .trim();
+    final phone = (customerData['phone'] ?? userData['phone'] ?? '')
+        .toString()
+        .trim();
+    final rawUsername = (customerData['username'] ??
+            userData['user_name'] ??
+            userData['username'] ??
+            fallbackHint?.userName ??
+            '')
+        .toString()
+        .trim();
+    final username = rawUsername.isNotEmpty
+        ? rawUsername
+        : (email.isNotEmpty ? email.split('@').first : 'user');
+    final avatarUrl = (userData['photo_link'] ??
+            userData['avatar_url'] ??
+            fallbackHint?.avatarUrl)
+        ?.toString();
+
+    await loginAndPersist(
+      email: email,
+      username: username,
+      userId: userId,
+      avatarUrl: avatarUrl,
+      authToken: result.token!.trim(),
+      firstName: firstName,
+      lastName: lastName,
+      phone: phone,
+    );
+  }
+
+  /// Switches the active signed-in customer account cleanly without signing out
+  /// other saved accounts in this app or touching Layatanahi Business.
+  Future<bool> switchAccount(SavedAccountSession target) async {
+    if (target.accountId == _accountRegistry.state.activeAccountId &&
+        _isLoggedIn &&
+        _authToken == target.token) {
+      return true;
+    }
+
+    final updated = await _accountRegistry.switchActive(target.accountId);
+    final active = updated.activeAccount;
+    if (active == null) return false;
+
+    await _activateSavedAccount(active);
+    return true;
+  }
+
+  Future<void> _activateSavedAccount(SavedAccountSession active) async {
+    _isLoggedIn = true;
+    _authToken = active.token;
+    await SecureTokenStorage.instance.writeToken(active.token);
+
+    _shipmentAddresses.clear();
+    AppDataManager.instance.clearUserSessionData();
+    AiChatService.instance.setActiveSessionUuid(null);
+    ConnectedAccountService.instance.reset();
+
+    final dbUserId = active.userName.trim().isNotEmpty
+        ? active.userName.trim()
+        : active.accountId;
+
+    _userProfile = UserProfile(
+      firstName: active.firstName,
+      lastName: active.lastName,
+      username: dbUserId,
+      phone: active.phone ?? '',
+      email: active.email,
+    );
+
+    AppDatabase.instance.setSession(userId: dbUserId);
+    if (AppDatabase.instance.isOpen) {
+      await AppDatabase.instance.saveUserSession(
+        UserSession(
+          userId: dbUserId,
+          authToken: active.token,
+          userName: active.fullName,
+          userEmail: active.email,
+          userPhone: active.phone ?? '',
+          avatarUrl: active.avatarUrl,
+          isActive: true,
+          createdAt: DateTime.now().millisecondsSinceEpoch,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      await _reloadPartitionData();
+    }
+
+    await _syncCrossAppVault();
+    _crossAppHints = await _fetchFilteredCrossAppHints();
+    notifyListeners();
+  }
+
+  /// App-scoped sign-out of a single account ([accountId]).
+  /// Removes only [accountId] from this Customer app (and records an anti-loop
+  /// tombstone), switches to another saved account if one exists, and leaves
+  /// Layatanahi Business untouched.
+  Future<void> logoutAccount(
+    String accountId, {
+    bool revokeRemote = true,
+  }) async {
+    final target = _accountRegistry.state.findAccount(accountId: accountId);
+    final nextRegistry = await _accountRegistry.removeAccount(
+      accountId,
+      recordManualSignOut: true,
+    );
+
+    if (revokeRemote && target != null && target.token.trim().isNotEmpty) {
+      unawaited(
+        TwoFactorService.instance
+            .logout(token: target.token)
+            .catchError((_) => ApiResponse.error(0, '')),
+      );
+    }
+
+    if (AppDatabase.instance.isOpen && target != null) {
+      try {
+        if (target.userName.trim().isNotEmpty) {
+          await AppDatabase.instance.signOutUserSession(target.userName);
+        }
+        await AppDatabase.instance.signOutUserSession(target.accountId);
+      } catch (_) {}
+    }
+
+    final remainingActive = nextRegistry.activeAccount;
+    if (remainingActive != null) {
+      await _activateSavedAccount(remainingActive);
+      return;
+    }
+
+    _isLoggedIn = false;
+    _authToken = null;
+    await SecureTokenStorage.instance.deleteToken();
+    _shipmentAddresses.clear();
+    _userProfile = _emptyProfile();
+    _cartItems.clear();
+    _notificationPreferences = const NotificationPreferences();
+    AppDataManager.instance.clearUserSessionData();
+    AiChatService.instance.setActiveSessionUuid(null);
+    ConnectedAccountService.instance.reset();
+    unawaited(SocialAuthService.instance.signOutNativeProviders());
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.signOutAllSessions();
+        await _reloadPartitionData();
+      }
+    } catch (_) {}
+    await _syncCrossAppVault();
+    _crossAppHints = await _fetchFilteredCrossAppHints();
+    notifyListeners();
+  }
+
+  /// Signs out all saved accounts in **this** Customer app while keeping
+  /// Layatanahi Business untouched.
+  Future<void> logoutAll({bool revokeRemote = true}) async {
+    final tokens = _accountRegistry.state.accounts
+        .map((a) => a.token.trim())
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty && (_authToken ?? '').trim().isNotEmpty) {
+      tokens.add(_authToken!.trim());
+    }
+
+    await _accountRegistry.removeAll(recordManualSignOut: true);
+
+    if (revokeRemote) {
+      for (final token in tokens) {
+        unawaited(
+          TwoFactorService.instance
+              .logout(token: token)
+              .catchError((_) => ApiResponse.error(0, '')),
+        );
+      }
+    }
+
+    _isLoggedIn = false;
+    _authToken = null;
+    await SecureTokenStorage.instance.deleteToken();
+    _shipmentAddresses.clear();
+    _userProfile = _emptyProfile();
+    _cartItems.clear();
+    _notificationPreferences = const NotificationPreferences();
+    AppDataManager.instance.clearUserSessionData();
+    AiChatService.instance.setActiveSessionUuid(null);
+    ConnectedAccountService.instance.reset();
+    unawaited(SocialAuthService.instance.signOutNativeProviders());
+
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.signOutAllSessions();
+        await _reloadPartitionData();
+      }
+    } catch (_) {}
+
+    await _syncCrossAppVault();
+    _crossAppHints = await _fetchFilteredCrossAppHints();
+    notifyListeners();
+  }
+
+  /// Signs the active user out (app-scoped). If another saved account exists in
+  /// this app, switches to it automatically; otherwise returns to guest mode.
   Future<void> logout() async {
+    final activeId = _accountRegistry.state.activeAccount?.accountId;
+    if (activeId != null) {
+      await logoutAccount(activeId, revokeRemote: true);
+      return;
+    }
+
     final tokenToRevoke = _authToken ?? SecureTokenStorage.instance.cachedToken;
+    await _accountRegistry.removeAll(recordManualSignOut: true);
     _isLoggedIn = false;
     _authToken = null;
     await SecureTokenStorage.instance.deleteToken();
@@ -383,6 +800,8 @@ class AppController extends ChangeNotifier {
         await _reloadPartitionData();
       }
     } catch (_) {}
+    await _syncCrossAppVault();
+    _crossAppHints = await _fetchFilteredCrossAppHints();
     notifyListeners();
   }
 
@@ -758,14 +1177,6 @@ class AppController extends ChangeNotifier {
         }
       }
 
-      // Restore saved server endpoint override if any
-      final savedEndpoint = await AppDatabase.instance.getPreference(
-        'custom_server_endpoint',
-      );
-      if (savedEndpoint != null && savedEndpoint.isNotEmpty) {
-        ApiConfig.setCustomBaseUrl(savedEndpoint);
-      }
-
       // Restore user's preferred calendar type (default: system)
       final savedCalendar = await AppDatabase.instance.getPreference(
         'app_calendar_type',
@@ -782,25 +1193,56 @@ class AppController extends ChangeNotifier {
           ? secureToken
           : activeSession?.authToken?.trim();
 
-      if (activeSession != null &&
-          resolvedToken != null &&
-          resolvedToken.isNotEmpty) {
+      final registryState = await _accountRegistry.load(
+        legacyToken: resolvedToken,
+        legacyHydrator: (tok) async {
+          if (activeSession == null) return null;
+          final parts = activeSession.userName.trim().split(RegExp(r'\s+'));
+          return SavedAccountSession(
+            accountId: SavedAccountSession.canonicalId(
+              email: activeSession.userEmail,
+              userName: activeSession.userId,
+            ),
+            email: activeSession.userEmail,
+            userName: activeSession.userId,
+            firstName: parts.isNotEmpty ? parts.first : '',
+            lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
+            phone: activeSession.userPhone,
+            avatarUrl: activeSession.avatarUrl,
+            token: tok,
+            scope: 'customer',
+            lastUsedAt: DateTime.fromMillisecondsSinceEpoch(
+              activeSession.updatedAt,
+            ),
+          );
+        },
+      );
+
+      final activeAccount = registryState.activeAccount;
+      if (activeAccount != null) {
         _isLoggedIn = true;
-        _authToken = resolvedToken;
-        await SecureTokenStorage.instance.writeToken(resolvedToken);
-        AppDatabase.instance.setSession(userId: activeSession.userId);
+        _authToken = activeAccount.token;
+        await SecureTokenStorage.instance.writeToken(activeAccount.token);
+        final dbUserId = activeAccount.userName.trim().isNotEmpty
+            ? activeAccount.userName.trim()
+            : activeAccount.accountId;
+        AppDatabase.instance.setSession(userId: dbUserId);
         _userProfile = _userProfile.copyWith(
-          username: activeSession.userId,
-          email: activeSession.userEmail,
-          phone: activeSession.userPhone,
-          firstName: activeSession.userName.split(' ').first,
-          lastName: activeSession.userName.split(' ').length > 1
-              ? activeSession.userName.split(' ').sublist(1).join(' ')
-              : '',
+          username: dbUserId,
+          email: activeAccount.email,
+          phone: activeAccount.phone ?? '',
+          firstName: activeAccount.firstName,
+          lastName: activeAccount.lastName,
         );
-      } else if (activeSession != null) {
-        await SecureTokenStorage.instance.deleteToken();
-        await AppDatabase.instance.signOutAllSessions();
+        unawaited(_syncCrossAppVault());
+        unawaited(refreshCrossAppHints());
+      } else {
+        if (activeSession != null) {
+          await SecureTokenStorage.instance.deleteToken();
+          await AppDatabase.instance.signOutAllSessions();
+        }
+        final hints = await _fetchFilteredCrossAppHints();
+        _crossAppHints = hints;
       }
 
       _shipmentAddresses.clear();

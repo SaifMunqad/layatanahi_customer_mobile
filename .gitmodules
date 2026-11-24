@@ -1,0 +1,8 @@
+[submodule "translations"]
+	path = translations
+	url = https://github.com/SaifMunqad/layatanahi_locales.git
+	branch = main
+[submodule "packages/layatanahi_auth_kit"]
+	path = packages/layatanahi_auth_kit
+	url = https://github.com/SaifMunqad/layatanahi_auth_kit.git
+	branch = main

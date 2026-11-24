@@ -19,12 +19,10 @@ void main() {
 
     setUp(() {
       defaultClient = http.Client();
-      ApiConfig.setCustomBaseUrl('http://localhost:8000/api');
     });
 
     tearDown(() {
       ApiService.instance.setClientForTesting(defaultClient);
-      ApiConfig.setCustomBaseUrl(null);
     });
 
     test(

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/services/app_database.dart';
 
 /// Platform secure storage wrapper for persisting the Laravel Sanctum
@@ -150,8 +151,86 @@ class SecureTokenStorage {
     return null;
   }
 
+  static const String _accountsRegistryKey = 'mobile_saved_accounts_v1';
+
+  Future<String?> readAccountsRegistryRaw() async {
+    final inMemory = _memoryStore[_accountsRegistryKey];
+    if (inMemory != null && inMemory.trim().isNotEmpty) {
+      return inMemory;
+    }
+    if (_isFlutterTest) return null;
+    try {
+      final stored = await _storage.read(key: _accountsRegistryKey).timeout(
+            const Duration(milliseconds: 500),
+          );
+      if (stored != null && stored.trim().isNotEmpty) {
+        _memoryStore[_accountsRegistryKey] = stored;
+        return stored;
+      }
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        final dbRaw =
+            await AppDatabase.instance.getPreference(_accountsRegistryKey);
+        if (dbRaw != null && dbRaw.trim().isNotEmpty) {
+          _memoryStore[_accountsRegistryKey] = dbRaw;
+          return dbRaw;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> writeAccountsRegistryRaw(String rawJson) async {
+    _memoryStore[_accountsRegistryKey] = rawJson;
+    if (_isFlutterTest) return;
+    try {
+      await _storage.write(key: _accountsRegistryKey, value: rawJson).timeout(
+            const Duration(milliseconds: 500),
+          );
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.savePreference(_accountsRegistryKey, rawJson);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> clearAccountsRegistryRaw() async {
+    _memoryStore.remove(_accountsRegistryKey);
+    if (_isFlutterTest) return;
+    try {
+      await _storage.delete(key: _accountsRegistryKey).timeout(
+            const Duration(milliseconds: 500),
+          );
+    } catch (_) {}
+    try {
+      if (AppDatabase.instance.isOpen) {
+        await AppDatabase.instance.savePreference(_accountsRegistryKey, '');
+      }
+    } catch (_) {}
+  }
+
   /// Synchronously clears the in-memory token cache (e.g. when resetting auth state).
   void clearMemoryForTesting() {
     _memoryStore.clear();
   }
+}
+
+/// Persistence adapter for [SavedAccountRegistry] backed by
+/// [SecureTokenStorage.instance].
+class MobileAccountRegistryStore implements AccountRegistryStore {
+  const MobileAccountRegistryStore();
+
+  @override
+  Future<String?> readRaw() =>
+      SecureTokenStorage.instance.readAccountsRegistryRaw();
+
+  @override
+  Future<void> writeRaw(String rawJson) =>
+      SecureTokenStorage.instance.writeAccountsRegistryRaw(rawJson);
+
+  @override
+  Future<void> clearRaw() =>
+      SecureTokenStorage.instance.clearAccountsRegistryRaw();
 }

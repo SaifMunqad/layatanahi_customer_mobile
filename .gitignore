@@ -44,5 +44,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Local test build credentials
-/test.env.json
+# Local AI agent skills and tooling
+.agents/

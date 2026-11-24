@@ -1,0 +1,1167 @@
+{
+  "@@locale": "en",
+  "appTitle": "Layatanahi",
+  "@appTitle": {
+    "description": "The title of the application"
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Navigation label for Home"
+  },
+  "navDiscover": "Discover",
+  "@navDiscover": {
+    "description": "Navigation label for Discover"
+  },
+  "navNotification": "Notification",
+  "@navNotification": {
+    "description": "Navigation label for Notification"
+  },
+  "navAi": "AI",
+  "@navAi": {
+    "description": "Navigation label for AI"
+  },
+  "navMessage": "Messages",
+  "@navMessage": {
+    "description": "Navigation label for Messages with business branches"
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "Navigation label for Profile"
+  },
+  "tabProducts": "Products",
+  "@tabProducts": {
+    "description": "Home tab: Products"
+  },
+  "tabCategories": "Categories",
+  "@tabCategories": {
+    "description": "Home tab: Categories"
+  },
+  "tabBusinesses": "Businesses",
+  "@tabBusinesses": {
+    "description": "Home tab: Businesses"
+  },
+  "tabBrands": "Brands",
+  "@tabBrands": {
+    "description": "Home tab: Brands"
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Settings title"
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Back button tooltip/text"
+  },
+  "support": "Support",
+  "@support": {
+    "description": "Support button tooltip"
+  },
+  "supportAndHelp": "Support & Help",
+  "@supportAndHelp": {
+    "description": "Support & Help title"
+  },
+  "supportDialogMessage": "Need help with Layatanahi? Reach out to our 24/7 support team or email us at support@layatanahi.com",
+  "@supportDialogMessage": {
+    "description": "Support dialog description"
+  },
+  "appearanceAndTheme": "Appearance & Theme",
+  "@appearanceAndTheme": {
+    "description": "Section header: Appearance & Theme"
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Theme mode option: Light"
+  },
+  "themeSystem": "System",
+  "@themeSystem": {
+    "description": "Theme mode option: System"
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "Theme mode option: Dark"
+  },
+  "general": "General",
+  "@general": {
+    "description": "Section header: General"
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Language label"
+  },
+  "securityAndPrivacy": "Security & Privacy",
+  "@securityAndPrivacy": {
+    "description": "Section header: Security & Privacy"
+  },
+  "security": "Security",
+  "@security": {
+    "description": "Security menu title"
+  },
+  "securitySubtitle": "Two-factor authentication, Biometrics, Password",
+  "@securitySubtitle": {
+    "description": "Security menu subtitle"
+  },
+  "privacy": "Privacy",
+  "@privacy": {
+    "description": "Privacy menu title"
+  },
+  "privacySubtitle": "Data permissions, Activity log, Analytics",
+  "@privacySubtitle": {
+    "description": "Privacy menu subtitle"
+  },
+  "ordersAndPurchases": "Orders & Purchases",
+  "@ordersAndPurchases": {
+    "description": "Section header: Orders & Purchases"
+  },
+  "myCart": "My Cart",
+  "@myCart": {
+    "description": "My cart menu title"
+  },
+  "cartEmpty": "Your cart is empty",
+  "@cartEmpty": {
+    "description": "Empty cart text"
+  },
+  "cartItemsWaiting": "{count, plural, =1{1 item waiting for checkout} other{{count} items waiting for checkout}}",
+  "@cartItemsWaiting": {
+    "description": "Number of items waiting for checkout in cart",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "selectLanguageDescription": "Select your preferred application language. Changes will take effect immediately upon applying.",
+  "@selectLanguageDescription": {
+    "description": "Language selector screen description"
+  },
+  "applyAndReopen": "Apply & Re-open with {language}",
+  "@applyAndReopen": {
+    "description": "Apply language button label",
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "example": "English"
+      }
+    }
+  },
+  "languageChangedTo": "Language changed to {language}",
+  "@languageChangedTo": {
+    "description": "Toast message when language changes",
+    "placeholders": {
+      "language": {
+        "type": "String",
+        "example": "English"
+      }
+    }
+  },
+  "editProfile": "Edit Profile",
+  "@editProfile": {
+    "description": "Edit profile title"
+  },
+  "guestUser": "Guest User",
+  "@guestUser": {
+    "description": "Guest user placeholder"
+  },
+  "myOrders": "My Orders",
+  "@myOrders": {
+    "description": "My orders menu item"
+  },
+  "myPayments": "My Payments",
+  "@myPayments": {
+    "description": "My payments menu item"
+  },
+  "shipmentInfo": "Shipment Info",
+  "@shipmentInfo": {
+    "description": "Shipment info menu item"
+  },
+  "notifications": "Notifications",
+  "@notifications": {
+    "description": "Notifications title"
+  },
+  "guestMode": "Guest Mode",
+  "@guestMode": {
+    "description": "Guest mode switch label"
+  },
+  "login": "Log In",
+  "@login": {
+    "description": "Log in button/title"
+  },
+  "signUp": "Sign Up",
+  "@signUp": {
+    "description": "Sign up button/title"
+  },
+  "signOut": "Sign Out",
+  "@signOut": {
+    "description": "Sign out button"
+  },
+  "search": "Search",
+  "@search": {
+    "description": "Search placeholder"
+  },
+  "checkout": "Checkout",
+  "@checkout": {
+    "description": "Checkout button"
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Close button text"
+  },
+  "ok": "OK",
+  "@ok": {
+    "description": "OK button text"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Save button text"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Cancel button text"
+  },
+  "discoverTitle": "Discover",
+  "@discoverTitle": {
+    "description": "Title on Discover page"
+  },
+  "discoverSubtitle": "Explore trending products, topics, and verified stores",
+  "@discoverSubtitle": {
+    "description": "Subtitle on Discover page"
+  },
+  "searchDiscoverHint": "Search products, businesses or brands...",
+  "@searchDiscoverHint": {
+    "description": "Search bar placeholder on Discover page"
+  },
+  "popularTopics": "Popular Topics",
+  "@popularTopics": {
+    "description": "Section header on Discover page"
+  },
+  "topicTrending": "Trending",
+  "@topicTrending": {
+    "description": "Trending topic chip"
+  },
+  "topicTechnology": "Technology",
+  "@topicTechnology": {
+    "description": "Technology topic chip"
+  },
+  "topicDesign": "Design",
+  "@topicDesign": {
+    "description": "Design topic chip"
+  },
+  "topicBusiness": "Business",
+  "@topicBusiness": {
+    "description": "Business topic chip"
+  },
+  "topicCommunity": "Community",
+  "@topicCommunity": {
+    "description": "Community topic chip"
+  },
+  "topicLifestyle": "Lifestyle",
+  "@topicLifestyle": {
+    "description": "Lifestyle topic chip"
+  },
+  "topRatedTechDeals": "Top Rated Tech Deals",
+  "@topRatedTechDeals": {
+    "description": "Featured card title"
+  },
+  "topRatedTechDealsSubtitle": "Exclusive discounts on verified hardware & gadgets",
+  "@topRatedTechDealsSubtitle": {
+    "description": "Featured card subtitle"
+  },
+  "verifiedLocalBusinesses": "Verified Local Businesses",
+  "@verifiedLocalBusinesses": {
+    "description": "Featured card title"
+  },
+  "verifiedLocalBusinessesSubtitle": "Discover top merchants and trusted suppliers in Kabul",
+  "@verifiedLocalBusinessesSubtitle": {
+    "description": "Featured card subtitle"
+  },
+  "trendingBrandCollections": "Trending Brand Collections",
+  "@trendingBrandCollections": {
+    "description": "Featured card title"
+  },
+  "trendingBrandCollectionsSubtitle": "Official stores and certified authentic brand outlets",
+  "@trendingBrandCollectionsSubtitle": {
+    "description": "Featured card subtitle"
+  },
+  "tagFeatured": "FEATURED",
+  "@tagFeatured": {
+    "description": "Badge tag"
+  },
+  "tagTopStores": "TOP STORES",
+  "@tagTopStores": {
+    "description": "Badge tag"
+  },
+  "tagAuthentic": "AUTHENTIC",
+  "@tagAuthentic": {
+    "description": "Badge tag"
+  },
+  "markRead": "Mark read",
+  "@markRead": {
+    "description": "Mark all notifications as read button"
+  },
+  "allNotificationsMarkedRead": "All notifications marked as read",
+  "@allNotificationsMarkedRead": {
+    "description": "Toast message"
+  },
+  "filterAll": "All",
+  "@filterAll": {
+    "description": "Notification filter chip: All"
+  },
+  "filterOrders": "Orders",
+  "@filterOrders": {
+    "description": "Notification filter chip: Orders"
+  },
+  "filterPromos": "Promos",
+  "@filterPromos": {
+    "description": "Notification filter chip: Promos"
+  },
+  "filterSecurity": "Security",
+  "@filterSecurity": {
+    "description": "Notification filter chip: Security"
+  },
+  "noNotificationsInFilter": "No notifications in {filter}",
+  "@noNotificationsInFilter": {
+    "description": "Empty state text in notifications",
+    "placeholders": {
+      "filter": {
+        "type": "String",
+        "example": "Orders"
+      }
+    }
+  },
+  "clearAll": "Clear All",
+  "@clearAll": {
+    "description": "Clear all cart items button"
+  },
+  "clearedCartSuccess": "Cleared all items from cart",
+  "@clearedCartSuccess": {
+    "description": "Toast message when cart is cleared"
+  },
+  "cartEmptyTitle": "Your cart is currently empty",
+  "@cartEmptyTitle": {
+    "description": "Title when cart is empty"
+  },
+  "cartEmptySubtitle": "Tap the cart icon on any product to add it here.",
+  "@cartEmptySubtitle": {
+    "description": "Subtitle when cart is empty"
+  },
+  "subtotal": "Subtotal ({count} items):",
+  "@subtotal": {
+    "description": "Subtotal label with items count",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "proceedToCheckout": "Proceed to Checkout",
+  "@proceedToCheckout": {
+    "description": "Proceed to checkout button"
+  },
+  "itemCountLabel": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCountLabel": {
+    "description": "Items count badge",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "signInTitle": "Sign In",
+  "@signInTitle": {
+    "description": "Sign in page title"
+  },
+  "createAccountTitle": "Create Account",
+  "@createAccountTitle": {
+    "description": "Create account page title"
+  },
+  "welcomeToLayatanahi": "Welcome to Layatanahi",
+  "@welcomeToLayatanahi": {
+    "description": "Welcome header for sign in"
+  },
+  "joinLayatanahi": "Join Layatanahi",
+  "@joinLayatanahi": {
+    "description": "Header for registration"
+  },
+  "signInSubtitle": "Sign in with your email and password to access your account",
+  "@signInSubtitle": {
+    "description": "Sign in subtitle"
+  },
+  "registerSubtitle": "Fill in the details below to register a new account",
+  "@registerSubtitle": {
+    "description": "Register subtitle"
+  },
+  "firstName": "First Name",
+  "@firstName": {
+    "description": "First name form field label"
+  },
+  "lastName": "Last Name",
+  "@lastName": {
+    "description": "Last name form field label"
+  },
+  "username": "Username",
+  "@username": {
+    "description": "Username form field label"
+  },
+  "email": "Email Address",
+  "@email": {
+    "description": "Email address form field label"
+  },
+  "phone": "Phone Number",
+  "@phone": {
+    "description": "Phone number form field label"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Password form field label"
+  },
+  "confirmPassword": "Confirm Password",
+  "@confirmPassword": {
+    "description": "Confirm password form field label"
+  },
+  "signInWithPasskey": "Sign In with Passkey",
+  "@signInWithPasskey": {
+    "description": "Button to sign in with passkey"
+  },
+  "passkeyDialogMessage": "Verifying your biometric credential (Fingerprint / Face ID)...",
+  "@passkeyDialogMessage": {
+    "description": "Biometric verification description"
+  },
+  "verifyAndContinue": "Verify & Continue",
+  "@verifyAndContinue": {
+    "description": "Passkey verify button"
+  },
+  "orContinueWith": "or continue with",
+  "@orContinueWith": {
+    "description": "Divider text for social logins"
+  },
+  "reqFirstName": "Please enter first name",
+  "@reqFirstName": {
+    "description": "Validation message"
+  },
+  "reqLastName": "Please enter last name",
+  "@reqLastName": {
+    "description": "Validation message"
+  },
+  "reqUsername": "Please enter username",
+  "@reqUsername": {
+    "description": "Validation message"
+  },
+  "reqEmail": "Please enter email",
+  "@reqEmail": {
+    "description": "Validation message"
+  },
+  "reqValidEmail": "Please enter valid email",
+  "@reqValidEmail": {
+    "description": "Validation message"
+  },
+  "reqPhone": "Please enter phone number",
+  "@reqPhone": {
+    "description": "Validation message"
+  },
+  "reqPassword": "Please enter password",
+  "@reqPassword": {
+    "description": "Validation message"
+  },
+  "reqPasswordLength": "Password must be at least 6 characters",
+  "@reqPasswordLength": {
+    "description": "Validation message"
+  },
+  "reqConfirmPassword": "Please confirm password",
+  "@reqConfirmPassword": {
+    "description": "Validation message"
+  },
+  "reqPasswordMatch": "Passwords do not match",
+  "@reqPasswordMatch": {
+    "description": "Validation message"
+  },
+  "changeAndCropPhoto": "Change & Crop Photo",
+  "@changeAndCropPhoto": {
+    "description": "Button to change profile photo"
+  },
+  "profilePhotoOptions": "Profile Photo Options",
+  "@profilePhotoOptions": {
+    "description": "Bottom sheet title for photo"
+  },
+  "choosePhotoAndCrop": "Choose Photo & Open Crop View",
+  "@choosePhotoAndCrop": {
+    "description": "Option in photo bottom sheet"
+  },
+  "choosePhotoAndCropSubtitle": "Pan, zoom, and crop non-square photo into square",
+  "@choosePhotoAndCropSubtitle": {
+    "description": "Option subtitle in photo bottom sheet"
+  },
+  "usePresetAvatar": "Use Preset Avatar",
+  "@usePresetAvatar": {
+    "description": "Option in photo bottom sheet"
+  },
+  "usePresetAvatarSubtitle": "Select a clean graphic avatar",
+  "@usePresetAvatarSubtitle": {
+    "description": "Option subtitle in photo bottom sheet"
+  },
+  "removePhoto": "Remove Photo",
+  "@removePhoto": {
+    "description": "Option in photo bottom sheet"
+  },
+  "profileUpdatedSuccess": "Profile updated successfully!",
+  "@profileUpdatedSuccess": {
+    "description": "Toast message after saving profile"
+  },
+  "saveChanges": "Save Changes",
+  "@saveChanges": {
+    "description": "Save button label"
+  },
+  "cropAndRotatePhoto": "Crop & Rotate Photo",
+  "@cropAndRotatePhoto": {
+    "description": "Image cropper dialog title"
+  },
+  "rotate": "Rotate",
+  "@rotate": {
+    "description": "Rotate image button"
+  },
+  "reset": "Reset",
+  "@reset": {
+    "description": "Reset crop button"
+  },
+  "done": "Done",
+  "@done": {
+    "description": "Done button"
+  },
+  "profileInfoSubtitle": "Name, username, phone, email & photo",
+  "@profileInfoSubtitle": {
+    "description": "Profile menu subtitle"
+  },
+  "profileGuestSubtitle": "Sign in or register to edit profile",
+  "@profileGuestSubtitle": {
+    "description": "Profile menu subtitle for guests"
+  },
+  "ordersSubtitle": "Track active, completed & cancelled orders",
+  "@ordersSubtitle": {
+    "description": "My orders menu subtitle"
+  },
+  "paymentsSubtitle": "Saved cards, wallet & billing receipts",
+  "@paymentsSubtitle": {
+    "description": "My payments menu subtitle"
+  },
+  "shipmentSubtitle": "Delivery addresses & shipping preferences",
+  "@shipmentSubtitle": {
+    "description": "Shipment info menu subtitle"
+  },
+  "settingsSubtitle": "Theme, language, security & privacy",
+  "@settingsSubtitle": {
+    "description": "Settings menu subtitle"
+  },
+  "notificationsSubtitle": "Push notifications, alerts, and sounds",
+  "@notificationsSubtitle": {
+    "description": "Notifications menu subtitle"
+  },
+  "helpSubtitle": "FAQs, contact us, and privacy policy",
+  "@helpSubtitle": {
+    "description": "Help menu subtitle"
+  },
+  "switchGuestMode": "Switch to Guest Mode",
+  "@switchGuestMode": {
+    "description": "Menu title to switch to guest"
+  },
+  "simulateGuest": "Simulate guest experience",
+  "@simulateGuest": {
+    "description": "Menu subtitle for guest mode switch"
+  },
+  "signInToSync": "Sign in to sync your profile",
+  "@signInToSync": {
+    "description": "Menu subtitle for sign in"
+  },
+  "tapPhotoToSignIn": "Tap photo to Sign In or Register",
+  "@tapPhotoToSignIn": {
+    "description": "Prompt on guest avatar"
+  },
+  "addToCart": "Add to Cart",
+  "@addToCart": {
+    "description": "Add to cart button"
+  },
+  "addedToCart": "Added to Cart",
+  "@addedToCart": {
+    "description": "Added to cart state"
+  },
+  "profileInfo": "Profile Info",
+  "@profileInfo": {
+    "description": "Profile info section title"
+  },
+  "orderHistoryMessage": "Your order history and tracking details will appear here.",
+  "@orderHistoryMessage": {
+    "description": "Order history dialog message"
+  },
+  "paymentsMessage": "Saved payment methods, transaction receipts, and cards will be managed here.",
+  "@paymentsMessage": {
+    "description": "Payments dialog message"
+  },
+  "shipmentMessage": "Delivery addresses and shipment tracking preferences will be configured here.",
+  "@shipmentMessage": {
+    "description": "Shipment info dialog message"
+  },
+  "notificationsMessage": "Notification preferences and alert sounds will be customized here.",
+  "@notificationsMessage": {
+    "description": "Notifications dialog message"
+  },
+  "switchedToGuestToast": "Switched to Guest Mode. Tap avatar to sign in!",
+  "@switchedToGuestToast": {
+    "description": "Toast when switching to guest mode"
+  },
+  "viewProduct": "View Product",
+  "@viewProduct": {
+    "description": "View product button"
+  },
+  "saleTag": "SALE",
+  "@saleTag": {
+    "description": "Sale badge tag"
+  },
+  "priceLabel": "Price",
+  "@priceLabel": {
+    "description": "Price label"
+  },
+  "modelLabel": "Model: {model}",
+  "@modelLabel": {
+    "description": "Model label with placeholder",
+    "placeholders": {
+      "model": {
+        "type": "String",
+        "example": "M2-Pro"
+      }
+    }
+  },
+  "featuredProducts": "Featured Products",
+  "@featuredProducts": {
+    "description": "Featured products header"
+  },
+  "trendingItems": "Trending Items",
+  "@trendingItems": {
+    "description": "Trending items header"
+  },
+  "viewAll": "View All",
+  "@viewAll": {
+    "description": "View all action text"
+  },
+  "visit": "Visit",
+  "@visit": {
+    "description": "Visit button label"
+  },
+  "follow": "Follow",
+  "@follow": {
+    "description": "Follow button label"
+  },
+  "discoverTabsSubtitle": "Swipe left or right across tabs to discover Categories, Businesses, and Brands.",
+  "@discoverTabsSubtitle": {
+    "description": "Banner subtitle describing tabs"
+  },
+  "notificationSettings": "Notification Settings",
+  "@notificationSettings": {
+    "description": "Notification settings page title"
+  },
+  "notificationSettingsSubtitle": "Alerts, sound, vibration & banners",
+  "@notificationSettingsSubtitle": {
+    "description": "Notification settings subtitle"
+  },
+  "allowNotifications": "Allow Notifications",
+  "@allowNotifications": {
+    "description": "Master switch to enable/disable notifications"
+  },
+  "allowNotificationsSubtitle": "Enable or mute all notifications from Layatanahi",
+  "@allowNotificationsSubtitle": {
+    "description": "Master switch subtitle"
+  },
+  "systemCoordination": "System Coordination",
+  "@systemCoordination": {
+    "description": "System coordination section header"
+  },
+  "systemNotificationSettings": "Device System Settings",
+  "@systemNotificationSettings": {
+    "description": "Device system settings button title"
+  },
+  "systemSettingsDescription": "Manage system channels, lock screen privacy, and OS permissions in your device settings.",
+  "@systemSettingsDescription": {
+    "description": "Description of device system settings"
+  },
+  "openDeviceSettings": "Open Device Settings",
+  "@openDeviceSettings": {
+    "description": "Button to open Android/iOS notification settings"
+  },
+  "systemStatusAllowed": "System Permissions: Allowed",
+  "@systemStatusAllowed": {
+    "description": "Badge showing system notification permission allowed"
+  },
+  "systemStatusBlocked": "System Permissions: Restricted in OS",
+  "@systemStatusBlocked": {
+    "description": "Badge showing system notification permission restricted"
+  },
+  "sendTestNotification": "Send Test Alert",
+  "@sendTestNotification": {
+    "description": "Button to trigger a test notification"
+  },
+  "testNotificationSent": "Test alert preview triggered!",
+  "@testNotificationSent": {
+    "description": "Toast message when test alert is triggered"
+  },
+  "testNotificationTitle": "Layatanahi Alert Preview",
+  "@testNotificationTitle": {
+    "description": "Title of test alert"
+  },
+  "testNotificationBody": "Your notification settings are active: sound, vibration, and banner configured.",
+  "@testNotificationBody": {
+    "description": "Body of test alert"
+  },
+  "alertDeliveryAndBanners": "Alert Delivery & Banners",
+  "@alertDeliveryAndBanners": {
+    "description": "Section header for delivery and banners"
+  },
+  "inAppBanners": "In-App Floating Banners",
+  "@inAppBanners": {
+    "description": "In-app banners switch"
+  },
+  "inAppBannersSubtitle": "Show banner at the top of the screen when an alert arrives",
+  "@inAppBannersSubtitle": {
+    "description": "In-app banners subtitle"
+  },
+  "bannerStyle": "Banner Style",
+  "@bannerStyle": {
+    "description": "Banner style label"
+  },
+  "bannerStyleFloating": "Floating",
+  "@bannerStyleFloating": {
+    "description": "Floating banner style"
+  },
+  "bannerStyleCompact": "Compact",
+  "@bannerStyleCompact": {
+    "description": "Compact banner style"
+  },
+  "bannerStyleModal": "Modal",
+  "@bannerStyleModal": {
+    "description": "Modal banner style"
+  },
+  "lockScreenVisibility": "Lock Screen Visibility",
+  "@lockScreenVisibility": {
+    "description": "Lock screen visibility setting"
+  },
+  "lockScreenFull": "Show All",
+  "@lockScreenFull": {
+    "description": "Show all content on lock screen"
+  },
+  "lockScreenSensitive": "Hide Sensitive",
+  "@lockScreenSensitive": {
+    "description": "Hide sensitive details on lock screen"
+  },
+  "lockScreenNone": "Don't Show",
+  "@lockScreenNone": {
+    "description": "Don't show on lock screen"
+  },
+  "badgesAndDots": "Badges & Unread Dots",
+  "@badgesAndDots": {
+    "description": "Badges and unread dots switch"
+  },
+  "badgesAndDotsSubtitle": "Display unread indicator on app icon and navigation bar",
+  "@badgesAndDotsSubtitle": {
+    "description": "Badges and unread dots subtitle"
+  },
+  "soundAndAudio": "Sound & Audio",
+  "@soundAndAudio": {
+    "description": "Sound and audio section header"
+  },
+  "notificationSound": "Notification Sound",
+  "@notificationSound": {
+    "description": "Notification sound switch"
+  },
+  "notificationSoundSubtitle": "Play chime or tone when receiving alerts",
+  "@notificationSoundSubtitle": {
+    "description": "Notification sound subtitle"
+  },
+  "soundTone": "Sound Tone",
+  "@soundTone": {
+    "description": "Sound tone label"
+  },
+  "soundToneDefault": "System Default",
+  "@soundToneDefault": {
+    "description": "Default system tone"
+  },
+  "soundToneCrystal": "Crystal",
+  "@soundToneCrystal": {
+    "description": "Crystal sound tone"
+  },
+  "soundToneBell": "Soft Bell",
+  "@soundToneBell": {
+    "description": "Soft bell sound tone"
+  },
+  "soundToneChime": "Chime",
+  "@soundToneChime": {
+    "description": "Chime sound tone"
+  },
+  "soundToneSubdued": "Subdued",
+  "@soundToneSubdued": {
+    "description": "Subdued sound tone"
+  },
+  "vibrationAndHaptics": "Vibration & Haptics",
+  "@vibrationAndHaptics": {
+    "description": "Vibration and haptics section header"
+  },
+  "vibrateOnAlert": "Vibrate on Alert",
+  "@vibrateOnAlert": {
+    "description": "Vibrate on alert switch"
+  },
+  "vibrateOnAlertSubtitle": "Feel vibration when alerts arrive",
+  "@vibrateOnAlertSubtitle": {
+    "description": "Vibrate on alert subtitle"
+  },
+  "vibrationPattern": "Vibration Pattern",
+  "@vibrationPattern": {
+    "description": "Vibration pattern label"
+  },
+  "patternStandard": "Standard",
+  "@patternStandard": {
+    "description": "Standard vibration pattern"
+  },
+  "patternShortPulse": "Short Pulse",
+  "@patternShortPulse": {
+    "description": "Short pulse vibration pattern"
+  },
+  "patternDoublePulse": "Double Pulse",
+  "@patternDoublePulse": {
+    "description": "Double pulse vibration pattern"
+  },
+  "patternHeartbeat": "Heartbeat",
+  "@patternHeartbeat": {
+    "description": "Heartbeat vibration pattern"
+  },
+  "notificationCategories": "Notification Categories",
+  "@notificationCategories": {
+    "description": "Notification categories section header"
+  },
+  "categoryOrders": "Orders & Delivery Updates",
+  "@categoryOrders": {
+    "description": "Orders and delivery category"
+  },
+  "categoryOrdersSubtitle": "Shipping progress, delivery tracking & courier updates",
+  "@categoryOrdersSubtitle": {
+    "description": "Orders and delivery category subtitle"
+  },
+  "categoryPromos": "Promotions & Discounts",
+  "@categoryPromos": {
+    "description": "Promotions and discounts category"
+  },
+  "categoryPromosSubtitle": "Flash sales, coupon vouchers & seasonal deals",
+  "@categoryPromosSubtitle": {
+    "description": "Promotions and discounts category subtitle"
+  },
+  "categorySecurity": "Security & Account Alerts",
+  "@categorySecurity": {
+    "description": "Security and account category"
+  },
+  "categorySecuritySubtitle": "Login attempts, password changes & passkey updates",
+  "@categorySecuritySubtitle": {
+    "description": "Security and account category subtitle"
+  },
+  "categoryNews": "Platform Announcements",
+  "@categoryNews": {
+    "description": "Platform announcements category"
+  },
+  "categoryNewsSubtitle": "New features, policy updates & merchant additions",
+  "@categoryNewsSubtitle": {
+    "description": "Platform announcements category subtitle"
+  },
+  "categoryChat": "Messages & Support",
+  "@categoryChat": {
+    "description": "Messages and support category"
+  },
+  "categoryChatSubtitle": "Customer service replies & merchant direct messages",
+  "@categoryChatSubtitle": {
+    "description": "Messages and support category subtitle"
+  },
+  "quietHours": "Quiet Hours (Do Not Disturb)",
+  "@quietHours": {
+    "description": "Quiet hours section header"
+  },
+  "quietHoursSubtitle": "Silence alerts and banners during scheduled sleeping hours",
+  "@quietHoursSubtitle": {
+    "description": "Quiet hours subtitle"
+  },
+  "quietHoursActiveNotice": "Alerts between {start} and {end} will be delivered silently",
+  "@quietHoursActiveNotice": {
+    "description": "Notice when quiet hours are active",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "startTime": "Start Time",
+  "@startTime": {
+    "description": "Start time label"
+  },
+  "endTime": "End Time",
+  "@endTime": {
+    "description": "End time label"
+  },
+  "resetToDefault": "Reset to Defaults",
+  "@resetToDefault": {
+    "description": "Reset to defaults button"
+  },
+  "resetDefaultsSuccess": "Notification settings reset to defaults",
+  "@resetDefaultsSuccess": {
+    "description": "Success message after resetting notification settings"
+  },
+  "view": "View",
+  "@view": {
+    "description": "View button label"
+  },
+  "branches": "Branches",
+  "@branches": {
+    "description": "Branches label"
+  },
+  "branchLocations": "Branches & Locations",
+  "@branchLocations": {
+    "description": "Branches and locations section title"
+  },
+  "contactInformation": "Contact & Information",
+  "@contactInformation": {
+    "description": "Contact and information section title"
+  },
+  "website": "Website",
+  "@website": {
+    "description": "Website label"
+  },
+  "whatsapp": "WhatsApp",
+  "@whatsapp": {
+    "description": "WhatsApp label"
+  },
+  "activeStockProducts": "Active Stock Products",
+  "@activeStockProducts": {
+    "description": "Active stock products section title"
+  },
+  "country": "Country",
+  "@country": {
+    "description": "Country label"
+  },
+  "originCountry": "Origin: {country}",
+  "@originCountry": {
+    "description": "Origin country label with placeholder",
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "officialWebsite": "Official Website: {website}",
+  "@officialWebsite": {
+    "description": "Official website label with placeholder",
+    "placeholders": {
+      "website": {
+        "type": "String"
+      }
+    }
+  },
+  "visitWebsite": "Visit Website",
+  "@visitWebsite": {
+    "description": "Visit website button label"
+  },
+  "noProductsForBusiness": "No products currently available for this business",
+  "@noProductsForBusiness": {
+    "description": "Empty state text for business with no products"
+  },
+  "noProductsForBrand": "No products currently available for this brand",
+  "@noProductsForBrand": {
+    "description": "Empty state text for brand with no products"
+  },
+  "branchDetails": "Branch Details",
+  "@branchDetails": {
+    "description": "Branch details page title"
+  },
+  "viewBranch": "View Branch",
+  "@viewBranch": {
+    "description": "View branch button"
+  },
+  "callPhone": "Call Phone",
+  "@callPhone": {
+    "description": "Call phone action button"
+  },
+  "chatWhatsApp": "WhatsApp Chat",
+  "@chatWhatsApp": {
+    "description": "WhatsApp chat action button"
+  },
+  "openInBrowser": "Open in Browser",
+  "@openInBrowser": {
+    "description": "Open in browser action"
+  },
+  "browserPreview": "Web Preview",
+  "@browserPreview": {
+    "description": "Overlay browser title"
+  },
+  "copyLink": "Copy Link",
+  "@copyLink": {
+    "description": "Copy link button"
+  },
+  "linkCopied": "Link copied to clipboard",
+  "@linkCopied": {
+    "description": "Toast when link copied"
+  },
+  "phoneCopied": "Phone number copied to clipboard",
+  "@phoneCopied": {
+    "description": "Toast when phone copied"
+  },
+  "whatsAppCopied": "WhatsApp number copied to clipboard",
+  "@whatsAppCopied": {
+    "description": "Toast when WhatsApp number copied"
+  },
+  "addressCopied": "Address copied to clipboard",
+  "@addressCopied": {
+    "description": "Toast when address copied"
+  },
+  "copyAddress": "Copy Address",
+  "@copyAddress": {
+    "description": "Copy address button"
+  },
+  "workingHours": "Working Hours",
+  "@workingHours": {
+    "description": "Working hours section header"
+  },
+  "branchProducts": "Branch Products",
+  "@branchProducts": {
+    "description": "Branch products section header"
+  },
+  "noProductsForBranch": "No products currently available at this branch",
+  "@noProductsForBranch": {
+    "description": "Empty state for branch products"
+  },
+  "openNow": "Open Now",
+  "@openNow": {
+    "description": "Branch open now status badge"
+  },
+  "closed": "Closed",
+  "@closed": {
+    "description": "Branch closed status badge"
+  },
+  "servicesAndAmenities": "Services & Amenities",
+  "@servicesAndAmenities": {
+    "description": "Services and amenities section header"
+  },
+  "secureConnection": "Secure 256-bit Encrypted Connection",
+  "@secureConnection": {
+    "description": "Browser overlay security message"
+  },
+  "verifiedDomain": "Verified Official Domain",
+  "@verifiedDomain": {
+    "description": "Browser overlay verified domain badge"
+  },
+  "openInSystemBrowser": "Open in System Browser",
+  "@openInSystemBrowser": {
+    "description": "Open in system external browser button"
+  },
+  "twoFactorAuthentication": "Two-Factor Authentication",
+  "@twoFactorAuthentication": {
+    "description": "Two-Factor Authentication title"
+  },
+  "twoFactorSubtitle": "Protect your account with an extra verification step",
+  "@twoFactorSubtitle": {
+    "description": "Two-Factor Authentication subtitle"
+  },
+  "mfaSettings": "Multi-Factor Authentication (MFA)",
+  "@mfaSettings": {
+    "description": "Multi-Factor Authentication title"
+  },
+  "twoFactorStatusActive": "Two-factor authentication is enabled",
+  "@twoFactorStatusActive": {
+    "description": "Two-factor authentication enabled message"
+  },
+  "twoFactorStatusInactive": "Two-factor authentication is not enabled",
+  "@twoFactorStatusInactive": {
+    "description": "Two-factor authentication disabled message"
+  },
+  "authenticatorApp": "Authenticator App (TOTP)",
+  "@authenticatorApp": {
+    "description": "Authenticator app title"
+  },
+  "authenticatorAppDesc": "Use Google Authenticator, 1Password, or Authy",
+  "@authenticatorAppDesc": {
+    "description": "Authenticator app description"
+  },
+  "emailOtp": "Email Verification Codes",
+  "@emailOtp": {
+    "description": "Email OTP title"
+  },
+  "emailOtpDesc": "Receive one-time security codes via email",
+  "@emailOtpDesc": {
+    "description": "Email OTP description"
+  },
+  "recoveryCodes": "Recovery Codes",
+  "@recoveryCodes": {
+    "description": "Recovery codes title"
+  },
+  "recoveryCodesDesc": "Emergency backup codes if you lose access to your device",
+  "@recoveryCodesDesc": {
+    "description": "Recovery codes description"
+  },
+  "disableTwoFactor": "Disable Two-Factor Authentication",
+  "@disableTwoFactor": {
+    "description": "Disable 2FA button"
+  },
+  "changePassword": "Change Password",
+  "@changePassword": {
+    "description": "Change password title"
+  },
+  "changePasswordSubtitle": "Update your account password",
+  "@changePasswordSubtitle": {
+    "description": "Change password subtitle"
+  },
+  "activeDevices": "Active Devices & Sessions",
+  "@activeDevices": {
+    "description": "Active devices title"
+  },
+  "activeDevicesSubtitle": "Manage devices currently logged into your account",
+  "@activeDevicesSubtitle": {
+    "description": "Active devices subtitle"
+  },
+  "revokeAllOtherSessions": "Log Out All Other Devices",
+  "@revokeAllOtherSessions": {
+    "description": "Revoke all other sessions button"
+  },
+  "accountSection": "Account",
+  "@accountSection": {
+    "description": "Settings section header for sign in / sign out"
+  },
+  "signInOrRegister": "Sign In / Create Account",
+  "@signInOrRegister": {
+    "description": "Tile title shown to signed-out users"
+  },
+  "signInOrRegisterSubtitle": "Sign in to place orders and sync your profile",
+  "@signInOrRegisterSubtitle": {
+    "description": "Tile subtitle shown to signed-out users"
+  },
+  "signOutSubtitle": "Sign out of your account on this device",
+  "@signOutSubtitle": {
+    "description": "Tile subtitle for the sign out action"
+  },
+  "signOutConfirmTitle": "Sign out?",
+  "@signOutConfirmTitle": {
+    "description": "Sign out confirmation dialog title"
+  },
+  "signOutConfirmMessage": "You will need to sign in again to access your orders, payments and messages.",
+  "@signOutConfirmMessage": {
+    "description": "Sign out confirmation dialog message"
+  },
+  "signedOutToast": "You have been signed out.",
+  "@signedOutToast": {
+    "description": "Toast shown after signing out"
+  },
+  "signInRequiredToast": "Please sign in or create an account to continue.",
+  "@signInRequiredToast": {
+    "description": "Toast shown when a guest opens an account-only feature"
+  },
+  "suggestStrongPassword": "Suggest a strong password",
+  "@suggestStrongPassword": {
+    "description": "Button that generates a strong random password"
+  },
+  "strongPasswordGenerated": "Strong password generated. Let your password manager save it.",
+  "@strongPasswordGenerated": {
+    "description": "Toast after generating a strong password"
+  }
+}

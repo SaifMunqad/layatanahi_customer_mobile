@@ -52,6 +52,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   google_sign_in: ^6.2.2
   flutter_facebook_auth: ^7.1.1
+  layatanahi_auth_kit:
+    path: packages/layatanahi_auth_kit
 
 dev_dependencies:
   flutter_test:

@@ -512,6 +512,27 @@ class AppDatabase {
     _currentUserId = 'default_user';
   }
 
+  /// Signs out only [userId]: deletes that user's row in `user_sessions` and
+  /// user-partitioned cache records without disturbing other saved accounts.
+  Future<void> signOutUserSession(String userId) async {
+    final clean = userId.trim();
+    if (clean.isEmpty) return;
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('user_sessions', where: 'user_id = ?', whereArgs: [clean]);
+      await txn.delete('user_settings', where: 'user_id = ?', whereArgs: [clean]);
+      await txn.delete('cached_orders', where: 'user_id = ?', whereArgs: [clean]);
+      await txn.delete('cached_payments', where: 'user_id = ?', whereArgs: [clean]);
+      await txn.delete('cached_shipment_addresses', where: 'user_id = ?', whereArgs: [clean]);
+      await txn.delete('cached_messages', where: 'user_id = ?', whereArgs: [clean]);
+      await txn.delete('draft_messages', where: 'user_id = ?', whereArgs: [clean]);
+      await txn.delete('cached_notifications', where: 'user_id = ?', whereArgs: [clean]);
+    });
+    if (_currentUserId == clean) {
+      _currentUserId = 'default_user';
+    }
+  }
+
   Future<List<UserSession>> getAllUserSessions() async {
     final db = await database;
     final res = await db.query('user_sessions', orderBy: 'updated_at DESC');

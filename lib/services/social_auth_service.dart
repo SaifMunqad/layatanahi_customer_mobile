@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart' hide LoginResult;
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
-import 'package:layatanahi_mobile/services/secure_token_storage.dart';
+import 'package:layatanahi_mobile/services/mobile_auth_adapter.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 
 /// Credentials returned by the native Google or Facebook SDK picker.
@@ -170,7 +169,7 @@ class SocialAuthService {
   }
 
   /// Exchanges a [SocialProviderCredential] with the Laravel backend,
-  /// stores `response.data.token` in [SecureTokenStorage], and returns a [LoginResult].
+  /// stores `response.data.token` via `MobileAuthTokenStore`, and returns a [LoginResult].
   Future<LoginResult> authenticateWithBackend(
     SocialProviderCredential credential, {
     String? deviceName,
@@ -180,101 +179,44 @@ class SocialAuthService {
         : await DeviceInfoService.instance.getDeviceModelName();
 
     final provider = credential.provider.toLowerCase().trim();
-    final primaryToken = credential.idToken ?? credential.accessToken ?? '';
+    final sharedRes = await MobileAuthKit.auth.loginWithOAuth(
+      provider: provider,
+      token: credential.idToken ?? credential.accessToken,
+      idToken: credential.idToken,
+      accessToken: credential.accessToken,
+      providerUserId: credential.providerUserId,
+      email: credential.email,
+      firstName: credential.firstName,
+      lastName: credential.lastName,
+      displayName: credential.displayName,
+      deviceName: resolvedDeviceName,
+    );
 
-    final body = <String, dynamic>{
-      'provider': provider,
-      'device_name': resolvedDeviceName,
-      if (primaryToken.isNotEmpty) 'token': primaryToken,
-      if (credential.idToken != null && credential.idToken!.isNotEmpty)
-        'id_token': credential.idToken,
-      if (credential.accessToken != null && credential.accessToken!.isNotEmpty)
-        'access_token': credential.accessToken,
-      if (provider == 'google') 'google_id': credential.providerUserId,
-      if (provider == 'facebook') 'facebook_id': credential.providerUserId,
-      if (credential.email != null && credential.email!.isNotEmpty)
-        'email': credential.email,
-      if (credential.firstName != null && credential.firstName!.isNotEmpty)
-        'first_name': credential.firstName,
-      if (credential.lastName != null && credential.lastName!.isNotEmpty)
-        'last_name': credential.lastName,
-      if (credential.displayName != null && credential.displayName!.isNotEmpty)
-        'name': credential.displayName,
-    };
-
-    // Try standard Laravel Sanctum social auth endpoints in order
-    final endpoints = <String>[
-      '/v1/auth/$provider',
-      '/v1/auth/social/$provider',
-      '/v1/auth/social',
-    ];
-
-    ApiResponse? lastResponse;
-    for (final endpoint in endpoints) {
-      final res = await ApiService.instance.post(
-        endpoint,
-        body: body,
-        includeAuth: false,
-      );
-      lastResponse = res;
-      if (res.statusCode != 404) {
-        break;
-      }
+    if (sharedRes.twoFactorRequired) {
+      return LoginResult.fromShared(sharedRes);
     }
 
-    final res = lastResponse!;
-    if (res.isSuccess && res.data is Map) {
-      final root = res.data as Map<String, dynamic>;
-      final data = root['data'] is Map<String, dynamic>
-          ? root['data'] as Map<String, dynamic>
-          : root;
-
-      if (data['two_factor_required'] == true) {
-        final methods = (data['available_methods'] as List?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            [];
-        return LoginResult(
-          isSuccess: true,
-          twoFactorRequired: true,
-          challengeToken: data['challenge_token']?.toString(),
-          availableMethods: methods,
-          message: res.message,
-        );
-      }
-
-      final token = (data['token'] ?? root['token'])?.toString();
-      if (token != null && token.isNotEmpty) {
-        await SecureTokenStorage.instance.writeToken(token);
-      }
-
-      Map<String, dynamic>? userMap;
-      if (data['user'] is Map) {
-        userMap = Map<String, dynamic>.from(data['user'] as Map);
-      } else if (root['user'] is Map) {
-        userMap = Map<String, dynamic>.from(root['user'] as Map);
-      } else if (credential.email != null) {
+    if (sharedRes.isSuccess) {
+      Map<String, dynamic>? userMap = sharedRes.user;
+      if (userMap == null && credential.email != null) {
         userMap = {
           'email': credential.email,
           if (credential.firstName != null) 'first_name': credential.firstName,
           if (credential.lastName != null) 'last_name': credential.lastName,
         };
       }
-
       return LoginResult(
         isSuccess: true,
-        token: token,
+        token: sharedRes.token,
         user: userMap,
-        customer: data['customer'] is Map
-            ? Map<String, dynamic>.from(data['customer'] as Map)
-            : null,
-        message: res.message,
+        customer: sharedRes.customer,
+        message: sharedRes.message,
       );
     }
 
     return LoginResult(
       isSuccess: false,
-      message: res.message ??
+      message: sharedRes.message ??
           'Could not sign in with ${provider[0].toUpperCase()}${provider.substring(1)}.',
     );
   }

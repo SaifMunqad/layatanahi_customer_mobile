@@ -7,59 +7,17 @@ import 'package:layatanahi_mobile/services/api_service.dart';
 
 void main() {
   group('ApiConfig Tests', () {
-    tearDown(() {
-      ApiConfig.setCustomBaseUrl(null);
-      ApiConfig.forceLocalhost = false;
+    test('BaseUrl is set to production endpoint', () {
+      expect(ApiConfig.baseUrl, equals('https://layatanahi.store/api'));
     });
 
-    test('BaseUrl returns custom url when set', () {
-      ApiConfig.setCustomBaseUrl('http://192.168.1.50:8000/api/');
-      expect(ApiConfig.baseUrl, equals('http://192.168.1.50:8000/api'));
-    });
-
-    test('BaseUrl allows both http and https and shorthand prefixes', () {
-      // Explicit http
-      ApiConfig.setCustomBaseUrl('http://xya.sd');
-      expect(ApiConfig.baseUrl, equals('http://xya.sd/api'));
-
-      // Explicit https
-      ApiConfig.setCustomBaseUrl('https://xya.sd');
-      expect(ApiConfig.baseUrl, equals('https://xya.sd/api'));
-
-      // Shorthand http/
-      ApiConfig.setCustomBaseUrl('http/xya.sd');
-      expect(ApiConfig.baseUrl, equals('http://xya.sd/api'));
-
-      // Shorthand https/
-      ApiConfig.setCustomBaseUrl('https/xya.sd');
-      expect(ApiConfig.baseUrl, equals('https://xya.sd/api'));
-
-      // Bare host defaults to http (not https)
-      ApiConfig.setCustomBaseUrl('xya.sd');
-      expect(ApiConfig.baseUrl, equals('http://xya.sd/api'));
-    });
-
-    test('normalizeEndpoint previews without mutating customBaseUrl', () {
-      expect(ApiConfig.normalizeEndpoint('http://test.local:8000'), equals('http://test.local:8000/api'));
-      expect(ApiConfig.normalizeEndpoint('https://api.domain.com'), equals('https://api.domain.com/api'));
-      expect(ApiConfig.normalizeEndpoint('http/myhost.com'), equals('http://myhost.com/api'));
-      expect(ApiConfig.normalizeEndpoint('https/secure.com'), equals('https://secure.com/api'));
-    });
-
-    test('BaseUrl fallback on desktop/test environment', () {
-      ApiConfig.setCustomBaseUrl(null);
-      expect(ApiConfig.baseUrl, contains(':8000/api'));
+    test('ServerOrigin is set to production origin', () {
+      expect(ApiConfig.serverOrigin, equals('https://layatanahi.store'));
     });
   });
 
   group('ApiService Request & Response Tests', () {
-    tearDown(() {
-      ApiConfig.setCustomBaseUrl(null);
-    });
-
     test('GET request successfully parses JSON payload', () async {
-      ApiConfig.setCustomBaseUrl('http://localhost:8000/api');
-
       final mockClient = MockClient((request) async {
         expect(request.url.path, equals('/api/products'));
         expect(request.headers['Accept'], equals('application/json'));
@@ -87,8 +45,6 @@ void main() {
     });
 
     test('POST request submits JSON body correctly', () async {
-      ApiConfig.setCustomBaseUrl('http://localhost:8000/api');
-
       final mockClient = MockClient((request) async {
         expect(request.method, equals('POST'));
         expect(request.url.path, equals('/api/orders'));
@@ -116,8 +72,6 @@ void main() {
     });
 
     test('Error status codes parse error messages gracefully', () async {
-      ApiConfig.setCustomBaseUrl('http://localhost:8000/api');
-
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({'message': 'Unauthenticated.'}),
@@ -135,8 +89,6 @@ void main() {
     });
 
     test('GET connection failures do not expose endpoint or socket details', () async {
-      ApiConfig.setCustomBaseUrl('http://private.example:8000/api');
-
       ApiService.instance.setClientForTesting(
         MockClient((request) async => throw const SocketException('private socket detail')),
       );
@@ -145,13 +97,10 @@ void main() {
 
       expect(response.isSuccess, isFalse);
       expect(response.message, contains('Failed to connect'));
-      expect(response.message, isNot(contains('private.example')));
       expect(response.message, isNot(contains('private socket detail')));
     });
 
     test('HealthCheck checks connectivity and returns latency', () async {
-      ApiConfig.setCustomBaseUrl('http://localhost:8000/api');
-
       final mockClient = MockClient((request) async {
         return http.Response('{"status": "ok"}', 200);
       });
@@ -165,8 +114,6 @@ void main() {
     });
 
     test('Endpoint handles both /api/v1/ and /v1/ paths correctly', () async {
-      ApiConfig.setCustomBaseUrl('http://localhost:8000/api');
-
       final mockClient = MockClient((request) async {
         expect(request.url.path, equals('/api/v1/customer/home'));
         return http.Response('{"success": true}', 200, headers: {'content-type': 'application/json'});
@@ -182,8 +129,6 @@ void main() {
     });
 
     test('Attaches SetApiLocale standard language headers (Accept-Language and X-App-Language)', () async {
-      ApiConfig.setCustomBaseUrl('http://localhost:8000/api');
-
       final mockClient = MockClient((request) async {
         final acceptLang = request.headers['Accept-Language'];
         final xAppLang = request.headers['X-App-Language'];
