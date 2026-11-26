@@ -1156,6 +1156,32 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void>? _startupHydrationFuture;
+
+  /// Non-blocking startup hydration future started by `main()`, if any.
+  Future<void>? get startupHydrationFuture => _startupHydrationFuture;
+
+  /// Starts local storage initialization and SQLite cache hydration in the
+  /// background so the UI can open immediately on frame 1.
+  Future<void> startBackgroundHydration() {
+    return _startupHydrationFuture ??= _performStartupHydration();
+  }
+
+  Future<void> _performStartupHydration() async {
+    try {
+      await initStorage().timeout(const Duration(seconds: 3));
+    } catch (e) {
+      debugPrint('Startup storage initialization: $e');
+    }
+    try {
+      await AppDataManager.instance
+          .loadFromLocalCache(onlyIfEmpty: true)
+          .timeout(const Duration(seconds: 3));
+    } catch (e) {
+      debugPrint('Startup local cache load: $e');
+    }
+  }
+
   /// Initializes the on-device SQLite database and photo cache storage.
   Future<void> initStorage() async {
     try {
@@ -1241,8 +1267,7 @@ class AppController extends ChangeNotifier {
           await SecureTokenStorage.instance.deleteToken();
           await AppDatabase.instance.signOutAllSessions();
         }
-        final hints = await _fetchFilteredCrossAppHints();
-        _crossAppHints = hints;
+        unawaited(refreshCrossAppHints());
       }
 
       _shipmentAddresses.clear();

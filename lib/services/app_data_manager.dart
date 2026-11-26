@@ -270,116 +270,148 @@ class AppDataManager extends ChangeNotifier {
   }
 
   /// Loads data from the local SQLite cache for the active user & language partition.
-  Future<void> loadFromLocalCache() async {
+  /// When [onlyIfEmpty] is true, existing non-empty or already-synced tabs are preserved
+  /// so background cache hydration never overwrites fresh network data.
+  Future<void> loadFromLocalCache({bool onlyIfEmpty = false}) async {
     try {
-      final cachedProds = await AppDatabase.instance.getCachedProducts();
-      if (cachedProds.isNotEmpty) {
-        // Filter out any legacy mock product IDs (p1, p2, etc.)
-        productsState._setCachedItems(
-          cachedProds
-              .map(Product.fromDbMap)
-              .where((p) => !p.id.startsWith('p'))
-              .toList(),
-        );
+      if (!onlyIfEmpty ||
+          (!productsState.hasAttemptedSync && productsState.items.isEmpty)) {
+        final cachedProds = await AppDatabase.instance.getCachedProducts();
+        if (cachedProds.isNotEmpty &&
+            (!onlyIfEmpty ||
+                (!productsState.hasAttemptedSync &&
+                    productsState.items.isEmpty))) {
+          // Filter out any legacy mock product IDs (p1, p2, etc.)
+          productsState._setCachedItems(
+            cachedProds
+                .map(Product.fromDbMap)
+                .where((p) => !p.id.startsWith('p'))
+                .toList(),
+          );
+        }
       }
 
-      final cachedCats = await AppDatabase.instance.getCachedCategories();
-      if (cachedCats.isNotEmpty) {
-        categoriesState._setCachedItems(
-          cachedCats.map(CategoryItem.fromDbMap).toList(),
-        );
+      if (!onlyIfEmpty ||
+          (!categoriesState.hasAttemptedSync &&
+              categoriesState.items.isEmpty)) {
+        final cachedCats = await AppDatabase.instance.getCachedCategories();
+        if (cachedCats.isNotEmpty &&
+            (!onlyIfEmpty ||
+                (!categoriesState.hasAttemptedSync &&
+                    categoriesState.items.isEmpty))) {
+          categoriesState._setCachedItems(
+            cachedCats.map(CategoryItem.fromDbMap).toList(),
+          );
+        }
       }
 
-      final cachedBrands = await AppDatabase.instance.getCachedBrands();
-      if (cachedBrands.isNotEmpty) {
-        brandsState._setCachedItems(
-          cachedBrands.map((b) {
-            final rawCountry = (b['country'] ?? '').toString().trim();
-            final country = rawCountry.toLowerCase() == 'global' ? '' : rawCountry;
-            final flag = (b['country_flag'] ?? '').toString().trim();
-            return BrandItem(
-              id: b['id']?.toString() ?? '',
-              name: b['name']?.toString() ?? '',
-              tag: b['category']?.toString() ?? 'Brand',
-              country: country,
-              countryFlag: flag.isNotEmpty ? flag : '🌐',
-              website: '',
-              icon: Icons.verified_rounded,
-              description: 'Official brand on Layatanahi',
-            );
-          }).toList(),
-        );
+      if (!onlyIfEmpty ||
+          (!brandsState.hasAttemptedSync && brandsState.items.isEmpty)) {
+        final cachedBrands = await AppDatabase.instance.getCachedBrands();
+        if (cachedBrands.isNotEmpty &&
+            (!onlyIfEmpty ||
+                (!brandsState.hasAttemptedSync &&
+                    brandsState.items.isEmpty))) {
+          brandsState._setCachedItems(
+            cachedBrands.map((b) {
+              final rawCountry = (b['country'] ?? '').toString().trim();
+              final country =
+                  rawCountry.toLowerCase() == 'global' ? '' : rawCountry;
+              final flag = (b['country_flag'] ?? '').toString().trim();
+              return BrandItem(
+                id: b['id']?.toString() ?? '',
+                name: b['name']?.toString() ?? '',
+                tag: b['category']?.toString() ?? 'Brand',
+                country: country,
+                countryFlag: flag.isNotEmpty ? flag : '🌐',
+                website: '',
+                icon: Icons.verified_rounded,
+                description: 'Official brand on Layatanahi',
+              );
+            }).toList(),
+          );
+        }
       }
 
-      final cachedBusinesses = await AppDatabase.instance.getCachedBusinesses();
-      if (cachedBusinesses.isNotEmpty) {
-        businessesState._setCachedItems(
-          cachedBusinesses.map((b) {
-            final id = b['id']?.toString() ?? '';
-            final name = b['name']?.toString() ?? 'Business';
-            final address =
-                b['address']?.toString() ?? 'Central City, Afghanistan';
-            final phone = b['phone']?.toString() ?? '';
-            final whatsapp = b['whatsapp']?.toString() ?? phone;
+      if (!onlyIfEmpty ||
+          (!businessesState.hasAttemptedSync &&
+              businessesState.items.isEmpty)) {
+        final cachedBusinesses =
+            await AppDatabase.instance.getCachedBusinesses();
+        if (cachedBusinesses.isNotEmpty &&
+            (!onlyIfEmpty ||
+                (!businessesState.hasAttemptedSync &&
+                    businessesState.items.isEmpty))) {
+          businessesState._setCachedItems(
+            cachedBusinesses.map((b) {
+              final id = b['id']?.toString() ?? '';
+              final name = b['name']?.toString() ?? 'Business';
+              final address =
+                  b['address']?.toString() ?? 'Central City, Afghanistan';
+              final phone = b['phone']?.toString() ?? '';
+              final whatsapp = b['whatsapp']?.toString() ?? phone;
 
-            List<BusinessBranch> parsedBranches = [];
-            final rawBranchesJson = b['branches_json']?.toString() ?? '';
-            if (rawBranchesJson.isNotEmpty) {
-              try {
-                final decoded = jsonDecode(rawBranchesJson);
-                final rawMaps = BusinessItem.extractBranchMaps(decoded);
-                parsedBranches = rawMaps
-                    .map(
-                      (br) => BusinessBranch.fromMap(
-                        br,
-                        fallbackBusinessName: name,
-                        fallbackAddress: address,
-                        fallbackPhone: phone,
-                        fallbackWhatsapp: whatsapp,
-                        fallbackCity: 'Kabul',
-                      ),
-                    )
-                    .toList();
-              } catch (_) {}
-            }
+              List<BusinessBranch> parsedBranches = [];
+              final rawBranchesJson = b['branches_json']?.toString() ?? '';
+              if (rawBranchesJson.isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(rawBranchesJson);
+                  final rawMaps = BusinessItem.extractBranchMaps(decoded);
+                  parsedBranches = rawMaps
+                      .map(
+                        (br) => BusinessBranch.fromMap(
+                          br,
+                          fallbackBusinessName: name,
+                          fallbackAddress: address,
+                          fallbackPhone: phone,
+                          fallbackWhatsapp: whatsapp,
+                          fallbackCity: 'Kabul',
+                        ),
+                      )
+                      .toList();
+                } catch (_) {}
+              }
 
-            if (parsedBranches.isEmpty) {
-              parsedBranches = [
-                BusinessBranch(
-                  id: id.isNotEmpty ? 'fallback_$id' : 'fallback_main',
-                  name: '$name - Main Branch',
-                  address: '$address, Kabul',
-                  phone: phone,
-                  whatsapp: whatsapp.isNotEmpty ? whatsapp : null,
-                  workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
-                  city: 'Kabul',
-                ),
-              ];
-            }
+              if (parsedBranches.isEmpty) {
+                parsedBranches = [
+                  BusinessBranch(
+                    id: id.isNotEmpty ? 'fallback_$id' : 'fallback_main',
+                    name: '$name - Main Branch',
+                    address: '$address, Kabul',
+                    phone: phone,
+                    whatsapp: whatsapp.isNotEmpty ? whatsapp : null,
+                    workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
+                    city: 'Kabul',
+                  ),
+                ];
+              }
 
-            return BusinessItem(
-              id: id,
-              name: name,
-              category: b['category']?.toString() ?? 'Official Merchant',
-              address: address,
-              city: 'Kabul',
-              icon: Icons.storefront_rounded,
-              logoUrl: b['avatar_url']?.toString(),
-              coverUrl: b['cover_url']?.toString(),
-              website: b['website']?.toString() ?? '',
-              phone: phone,
-              whatsapp: whatsapp,
-              description: b['description']?.toString() ?? '',
-              isVerified: b['verified'] == 1,
-              branches: parsedBranches,
-            );
-          }).toList(),
-        );
+              return BusinessItem(
+                id: id,
+                name: name,
+                category: b['category']?.toString() ?? 'Official Merchant',
+                address: address,
+                city: 'Kabul',
+                icon: Icons.storefront_rounded,
+                logoUrl: b['avatar_url']?.toString(),
+                coverUrl: b['cover_url']?.toString(),
+                website: b['website']?.toString() ?? '',
+                phone: phone,
+                whatsapp: whatsapp,
+                description: b['description']?.toString() ?? '',
+                isVerified: b['verified'] == 1,
+                branches: parsedBranches,
+              );
+            }).toList(),
+          );
+        }
       }
 
-      final cachedOrders = await AppDatabase.instance.getCachedOrders();
-      if (cachedOrders.isNotEmpty) {
-        _orders = cachedOrders;
+      if (!onlyIfEmpty || _orders.isEmpty) {
+        final cachedOrders = await AppDatabase.instance.getCachedOrders();
+        if (cachedOrders.isNotEmpty && (!onlyIfEmpty || _orders.isEmpty)) {
+          _orders = cachedOrders;
+        }
       }
 
       _normalizeProductsBusinessNames();
@@ -570,13 +602,17 @@ class AppDataManager extends ChangeNotifier {
           const msg =
               'Could not connect to server. Check your network connection or DNS settings.';
           state._error = msg;
-          _syncError = msg;
+          if (identical(state, productsState) || !_hasAttemptedSync) {
+            _syncError = msg;
+          }
         }
       } catch (e) {
         if (generation != state._generation) return false;
         final msg = e.toString();
         state._error = msg;
-        _syncError = msg;
+        if (identical(state, productsState) || !_hasAttemptedSync) {
+          _syncError = msg;
+        }
       } finally {
         if (generation == state._generation) {
           state._isLoading = false;
@@ -938,26 +974,50 @@ class AppDataManager extends ChangeNotifier {
     bool hasAnySuccess = false;
 
     try {
-      final tabResults = await Future.wait([
-        refreshProducts(),
-        refreshCategories(),
-        refreshBusinesses(),
-        refreshBrands(),
-      ]);
-
-      if (tabResults.any((ok) => ok)) {
+      // Stage 1: Fetch ONLY Home -> Products first so the initial screen gets
+      // full network and UI priority.
+      final productsOk = await refreshProducts();
+      if (productsOk) {
         hasAnySuccess = true;
+        _syncError = null;
+        _lastSyncTime = DateTime.now();
       }
+      _isSyncingAll = false;
+      _hasAttemptedSync = true;
+      notifyListeners();
 
-      if (AppController.instance.isLoggedIn) {
-        final authResults = await Future.wait([
-          _syncUserProfile(),
-          syncShipmentInfo(),
-          fetchUserOrders().then((orders) => orders.isNotEmpty),
-          fetchUserPayments().then((_) => false),
-        ]);
-        if (authResults.any((ok) => ok)) {
-          hasAnySuccess = true;
+      // Stage 2: Only after the Products page has finished loading, progressively
+      // fetch the remaining Home tabs and secondary authenticated data in the
+      // background (skipping any tab the user already opened on demand).
+      if (productsOk) {
+        if (!categoriesState.hasAttemptedSync && !categoriesState.isLoading) {
+          if (await refreshCategories()) {
+            hasAnySuccess = true;
+          }
+        }
+        if (!businessesState.hasAttemptedSync && !businessesState.isLoading) {
+          if (await refreshBusinesses()) {
+            hasAnySuccess = true;
+          }
+        }
+        if (!brandsState.hasAttemptedSync && !brandsState.isLoading) {
+          if (await refreshBrands()) {
+            hasAnySuccess = true;
+          }
+        }
+
+        if (AppController.instance.isLoggedIn) {
+          if (await _syncUserProfile()) {
+            hasAnySuccess = true;
+          }
+          if (await syncShipmentInfo()) {
+            hasAnySuccess = true;
+          }
+          final orders = await fetchUserOrders();
+          if (orders.isNotEmpty) {
+            hasAnySuccess = true;
+          }
+          await fetchUserPayments();
         }
       }
 

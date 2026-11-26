@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart' hide LoginResult;
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart' as fb show LoginResult;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
 import 'package:layatanahi_mobile/services/mobile_auth_adapter.dart';
@@ -100,6 +103,24 @@ class SocialAuthService {
     );
   }
 
+  static const MethodChannel _nativeAuthBridge =
+      MethodChannel('com.layatanahi.passkey/bridge');
+
+  Future<bool> _isNativeFacebookConfigured() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+    try {
+      final configured =
+          await _nativeAuthBridge.invokeMethod<bool>('isFacebookConfigured');
+      return configured ?? true;
+    } on MissingPluginException {
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// Launches the native Facebook Login sheet and returns the OAuth credential,
   /// or `null` if the user cancelled the sheet.
   Future<SocialProviderCredential?> obtainFacebookCredential() async {
@@ -107,13 +128,44 @@ class SocialAuthService {
       return _mockFacebookCredentialProvider!();
     }
 
+    final isConfigured = await _isNativeFacebookConfigured();
+    if (!isConfigured) {
+      throw Exception(
+        'Facebook Login is not configured in this Android build yet. Set FACEBOOK_APP_ID and FACEBOOK_CLIENT_TOKEN in android/local.properties or use Custom Token.',
+      );
+    }
+
     try {
       await FacebookAuth.instance.logOut();
     } catch (_) {}
 
-    final result = await FacebookAuth.instance.login(
-      permissions: const ['email', 'public_profile'],
-    );
+    final fb.LoginResult result;
+    try {
+      result = await FacebookAuth.instance
+          .login(permissions: const ['email', 'public_profile'])
+          .timeout(
+            const Duration(minutes: 2),
+            onTimeout: () => throw TimeoutException(
+              'Facebook login timed out. Please check your internet connection or Facebook App configuration.',
+            ),
+          );
+    } on PlatformException catch (e) {
+      final code = e.code.toUpperCase();
+      if (code == 'CANCELLED' ||
+          (e.message?.toLowerCase().contains('cancel') ?? false)) {
+        return null;
+      }
+      if (code == 'OPERATION_IN_PROGRESS') {
+        throw Exception(
+          'A Facebook login request is already in progress. Please close the browser/dialog and try again.',
+        );
+      }
+      throw Exception(
+        e.message?.isNotEmpty == true
+            ? e.message!
+            : 'Facebook authentication failed (${e.code}).',
+      );
+    }
 
     if (result.status == LoginStatus.cancelled) {
       return null;

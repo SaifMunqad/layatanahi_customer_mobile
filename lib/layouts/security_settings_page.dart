@@ -635,21 +635,33 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
     }
 
     setState(() => _isActionLoading = true);
-    final res = await ConnectedAccountService.instance.connectGoogle(
-      idToken: customToken,
-    );
-    if (!mounted) return;
-    setState(() => _isActionLoading = false);
-
-    if (res.isSuccess) {
-      AppToast.success('Google account connected successfully.');
-      _loadSecurityData();
-    } else if (res.statusCode == 409) {
-      AppToast.error(
-        'This Google account is already connected to another user.',
+    try {
+      final res = await ConnectedAccountService.instance.connectGoogle(
+        idToken: customToken,
       );
-    } else {
-      AppToast.error(res.message ?? 'Failed to connect Google account.');
+      if (!mounted) return;
+
+      if (res.isSuccess) {
+        AppToast.success('Google account connected successfully.');
+        _loadSecurityData();
+      } else if (res.statusCode == 409) {
+        AppToast.error(
+          'This Google account is already connected to another user.',
+        );
+      } else if (res.statusCode == 0 &&
+          (res.message?.toLowerCase().contains('cancel') ?? false)) {
+        // User cancelled native Google picker
+      } else {
+        AppToast.error(res.message ?? 'Failed to connect Google account.');
+      }
+    } catch (e) {
+      if (mounted) {
+        AppToast.error('Google connection error: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isActionLoading = false);
+      }
     }
   }
 
@@ -704,21 +716,33 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
     }
 
     setState(() => _isActionLoading = true);
-    final res = await ConnectedAccountService.instance.connectFacebook(
-      token: customToken,
-    );
-    if (!mounted) return;
-    setState(() => _isActionLoading = false);
-
-    if (res.isSuccess) {
-      AppToast.success('Facebook account connected successfully.');
-      _loadSecurityData();
-    } else if (res.statusCode == 409) {
-      AppToast.error(
-        'This Facebook account is already connected to another user.',
+    try {
+      final res = await ConnectedAccountService.instance.connectFacebook(
+        token: customToken,
       );
-    } else {
-      AppToast.error(res.message ?? 'Failed to connect Facebook account.');
+      if (!mounted) return;
+
+      if (res.isSuccess) {
+        AppToast.success('Facebook account connected successfully.');
+        _loadSecurityData();
+      } else if (res.statusCode == 409) {
+        AppToast.error(
+          'This Facebook account is already connected to another user.',
+        );
+      } else if (res.statusCode == 0 &&
+          (res.message?.toLowerCase().contains('cancel') ?? false)) {
+        // User cancelled native Facebook dialog
+      } else {
+        AppToast.error(res.message ?? 'Failed to connect Facebook account.');
+      }
+    } catch (e) {
+      if (mounted) {
+        AppToast.error(e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isActionLoading = false);
+      }
     }
   }
 
@@ -738,7 +762,10 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
         name: name.trim().isNotEmpty ? name.trim() : 'Mobile Passkey',
       );
       if (!mounted) return;
-      setState(() => _isActionLoading = false);
+
+      if (PasskeyService.isCancelledResponse(res)) {
+        return;
+      }
 
       if (res.isSuccess) {
         AppToast.success(res.message ?? 'Passkey registered successfully!');
@@ -748,8 +775,11 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isActionLoading = false);
         AppToast.error('Passkey registration error: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isActionLoading = false);
       }
     }
   }
@@ -787,9 +817,11 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 
     setState(() => _isActionLoading = true);
     try {
-      final res = await PasskeyService.instance.deletePasskey(passkey.id);
+      final res = await PasskeyService.instance.deletePasskey(
+        passkey.id,
+        credentialId: passkey.credentialId,
+      );
       if (!mounted) return;
-      setState(() => _isActionLoading = false);
 
       if (res.isSuccess) {
         AppToast.success(res.message ?? 'Passkey removed.');
@@ -799,8 +831,11 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isActionLoading = false);
         AppToast.error('Error removing passkey: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isActionLoading = false);
       }
     }
   }

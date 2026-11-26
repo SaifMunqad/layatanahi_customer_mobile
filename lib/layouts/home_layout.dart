@@ -99,8 +99,16 @@ class _HomeLayoutState extends State<HomeLayout> with TickerProviderStateMixin {
 
     _tabController.addListener(_onTabControllerChanged);
 
-    // Load fresh data from server only after the Home page is fully opened & rendered.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Load fresh data from server in the background only after Home is rendered
+    // (waiting briefly for startup cache hydration when launched from main()).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final hydration = AppController.instance.startupHydrationFuture;
+      if (hydration != null) {
+        try {
+          await hydration.timeout(const Duration(seconds: 2));
+        } catch (_) {}
+      }
       if (!mounted) return;
       final dm = AppDataManager.instance;
       if (!dm.hasAttemptedSync && !dm.isLoading) {
@@ -118,6 +126,34 @@ class _HomeLayoutState extends State<HomeLayout> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  void _ensureTabLoaded(int tabIndex) {
+    final dm = AppDataManager.instance;
+    switch (tabIndex) {
+      case 0:
+        if (!dm.productsState.hasAttemptedSync && !dm.productsState.isLoading) {
+          unawaited(dm.refreshProducts());
+        }
+        break;
+      case 1:
+        if (!dm.categoriesState.hasAttemptedSync &&
+            !dm.categoriesState.isLoading) {
+          unawaited(dm.refreshCategories());
+        }
+        break;
+      case 2:
+        if (!dm.businessesState.hasAttemptedSync &&
+            !dm.businessesState.isLoading) {
+          unawaited(dm.refreshBusinesses());
+        }
+        break;
+      case 3:
+        if (!dm.brandsState.hasAttemptedSync && !dm.brandsState.isLoading) {
+          unawaited(dm.refreshBrands());
+        }
+        break;
+    }
+  }
+
   void _onTabControllerChanged() {
     final nextTab = _tabController.index;
     if (nextTab != _lastObservedTab) {
@@ -127,6 +163,7 @@ class _HomeLayoutState extends State<HomeLayout> with TickerProviderStateMixin {
       final isCollapsible = !isLandscape && !isTablet;
       final target = isCollapsible ? (_tabCollapse[nextTab] ?? 0.0) : 0.0;
       _animateHeaderCollapseTo(target);
+      _ensureTabLoaded(nextTab);
     }
   }
 
@@ -296,11 +333,24 @@ class _HomeLayoutState extends State<HomeLayout> with TickerProviderStateMixin {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListenableBuilder(
-              listenable: AppDataManager.instance,
+            AnimatedBuilder(
+              animation: Listenable.merge([
+                _tabController,
+                AppDataManager.instance.productsState,
+                AppDataManager.instance.categoriesState,
+                AppDataManager.instance.businessesState,
+                AppDataManager.instance.brandsState,
+              ]),
               builder: (context, _) {
                 final dm = AppDataManager.instance;
-                if (dm.isLoading) {
+                final activeIsLoading = switch (_tabController.index) {
+                  0 => dm.productsState.isLoading,
+                  1 => dm.categoriesState.isLoading,
+                  2 => dm.businessesState.isLoading,
+                  3 => dm.brandsState.isLoading,
+                  _ => false,
+                };
+                if (activeIsLoading) {
                   return Padding(
                     padding: const EdgeInsetsDirectional.only(end: 4.0),
                     child: Center(

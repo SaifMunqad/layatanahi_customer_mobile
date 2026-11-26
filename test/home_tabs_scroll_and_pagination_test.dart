@@ -904,5 +904,175 @@ void main() {
         expect(activeVerticalScrollable().position.pixels, greaterThan(150));
       },
     );
+
+    testWidgets(
+      'syncFromBackend loads ONLY Products first and defers other tabs and auth data until Products completes',
+      (tester) async {
+        final requestedPaths = <String>[];
+        final productsCompleter = Completer<void>();
+
+        AppController.instance.debugSetLoggedIn(true);
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            final path = request.url.path;
+            requestedPaths.add(path);
+            if (path.endsWith('/v1/customer/products')) {
+              await productsCompleter.future;
+              return http.Response(
+                jsonEncode({
+                  'data': [_productJson(1)],
+                  'meta': {'current_page': 1, 'last_page': 1, 'per_page': 10, 'total': 1},
+                }),
+                200,
+              );
+            }
+            if (path.endsWith('/v1/customer/categories')) {
+              return http.Response(
+                jsonEncode({
+                  'data': [_categoryJson(1)],
+                  'meta': {'current_page': 1, 'last_page': 1, 'per_page': 10, 'total': 1},
+                }),
+                200,
+              );
+            }
+            if (path.endsWith('/v1/customer/businesses')) {
+              return http.Response(
+                jsonEncode({
+                  'data': [_businessJson(1)],
+                  'meta': {'current_page': 1, 'last_page': 1, 'per_page': 10, 'total': 1},
+                }),
+                200,
+              );
+            }
+            if (path.endsWith('/v1/customer/brands')) {
+              return http.Response(
+                jsonEncode({
+                  'data': [_brandJson(1)],
+                  'meta': {'current_page': 1, 'last_page': 1, 'per_page': 10, 'total': 1},
+                }),
+                200,
+              );
+            }
+            if (path.endsWith('/v1/auth/me')) {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': {
+                    'user': {'first_name': 'Test', 'last_name': 'User', 'username': 'testuser'},
+                  },
+                }),
+                200,
+              );
+            }
+            return http.Response(jsonEncode({'data': []}), 200);
+          }),
+        );
+
+        AppDataManager.instance.resetForTesting();
+        await tester.pumpWidget(_buildHomeTestApp());
+        await tester.pump();
+
+        // While Products is still loading, ONLY /v1/customer/products has been requested.
+        expect(requestedPaths, ['/api/v1/customer/products']);
+
+        // Complete Products -> remaining tabs and authenticated endpoints start in background.
+        productsCompleter.complete();
+        await tester.pumpAndSettle();
+
+        expect(requestedPaths.first, '/api/v1/customer/products');
+        expect(requestedPaths, contains('/api/v1/customer/categories'));
+        expect(requestedPaths, contains('/api/v1/customer/businesses'));
+        expect(requestedPaths, contains('/api/v1/customer/brands'));
+        expect(requestedPaths, contains('/api/v1/auth/me'));
+      },
+    );
+
+    testWidgets(
+      'switching to Categories before Products finishes triggers Categories load immediately on demand',
+      (tester) async {
+        final requestedPaths = <String>[];
+        final productsCompleter = Completer<void>();
+
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            final path = request.url.path;
+            requestedPaths.add(path);
+            if (path.endsWith('/v1/customer/products')) {
+              await productsCompleter.future;
+              return http.Response(
+                jsonEncode({
+                  'data': [_productJson(1)],
+                  'meta': {'current_page': 1, 'last_page': 1},
+                }),
+                200,
+              );
+            }
+            if (path.endsWith('/v1/customer/categories')) {
+              return http.Response(
+                jsonEncode({
+                  'data': [_categoryJson(1)],
+                  'meta': {'current_page': 1, 'last_page': 1},
+                }),
+                200,
+              );
+            }
+            return http.Response(jsonEncode({'data': []}), 200);
+          }),
+        );
+
+        AppDataManager.instance.resetForTesting();
+        await tester.pumpWidget(_buildHomeTestApp());
+        await tester.pump();
+
+        expect(requestedPaths, ['/api/v1/customer/products']);
+
+        // User taps Categories tab before Products completes -> Categories fetches immediately.
+        await tester.tap(find.text('Categories'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(requestedPaths, contains('/api/v1/customer/categories'));
+        expect(find.text('Category Item 1'), findsOneWidget);
+
+        productsCompleter.complete();
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'pressing Back at root AppLayout moves app to background instead of closing while preserving state',
+      (tester) async {
+        int moveToBackgroundCalls = 0;
+        AppLayout.debugMoveToBackgroundHandler = () async {
+          moveToBackgroundCalls++;
+          return true;
+        };
+        addTearDown(() => AppLayout.debugMoveToBackgroundHandler = null);
+
+        AppDataManager.instance.setTestData(
+          products: _makeProducts(4),
+          categories: _makeCategories(4),
+          businesses: _makeBusinesses(4),
+          brands: _makeBrands(4),
+        );
+
+        await tester.pumpWidget(const MyApp());
+        await tester.pumpAndSettle();
+
+        // Switch to Discover tab before pressing Back
+        await tester.tap(find.byIcon(Icons.explore_outlined));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
+
+        // Simulate Android system back press at root AppLayout
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(moveToBackgroundCalls, 1);
+        // AppLayout stays mounted on Discover tab (ready to resume where user left off)
+        expect(find.byType(AppLayout), findsOneWidget);
+        expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
+      },
+    );
   });
 }

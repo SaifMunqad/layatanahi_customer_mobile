@@ -10,12 +10,13 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val channelName = "com.layatanahi.app/notifications"
+    private val navigationChannelName = "com.layatanahi.app/navigation"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -23,6 +24,17 @@ class MainActivity : FlutterActivity() {
         // Initialize Android notification channel for Android 8.0+
         createNotificationChannels()
         CrossAppSsoChannelHandler.register(this, flutterEngine)
+        PasskeyBiometricChannelHandler.register(this, flutterEngine)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, navigationChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "moveToBackground" -> {
+                    val moved = moveTaskToBack(true)
+                    result.success(moved)
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).setMethodCallHandler { call, result ->
             when (call.method) {

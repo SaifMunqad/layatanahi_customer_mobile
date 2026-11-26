@@ -7,7 +7,6 @@ import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
-import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/app_log_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
@@ -28,13 +27,8 @@ class FallbackCupertinoLocalizationsDelegate
   bool shouldReload(covariant LocalizationsDelegate<CupertinoLocalizations> old) => false;
 }
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Initialize persistent error logging service
-  try {
-    await AppLogService.instance.init();
-  } catch (_) {}
 
   // Global Flutter framework error hook
   FlutterError.onError = (FlutterErrorDetails details) {
@@ -59,14 +53,10 @@ void main() async {
     return true;
   };
 
-  try {
-    // Load local storage & cached data first so Home opens immediately with cached data.
-    // Server sync starts only after HomeLayout is fully opened.
-    await AppController.instance.initStorage().timeout(const Duration(seconds: 3));
-    await AppDataManager.instance.loadFromLocalCache().timeout(const Duration(seconds: 3));
-  } catch (e) {
-    debugPrint('Startup cache/storage initialization: $e');
-  }
+  // Initialize logging, local storage, and cached data in the background so
+  // the first UI frame opens immediately with zero blocking splash delay.
+  unawaited(AppLogService.instance.init().catchError((_) {}));
+  unawaited(AppController.instance.startBackgroundHydration());
 
   runApp(const MyApp());
 }

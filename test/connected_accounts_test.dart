@@ -9,6 +9,7 @@ import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
+import 'package:layatanahi_mobile/services/social_auth_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -295,6 +296,72 @@ void main() {
       expect(find.text('Facebook'), findsOneWidget);
       expect(find.text('Not connected'), findsOneWidget);
       expect(find.byKey(const ValueKey('connect_facebook_button')), findsOneWidget);
+    });
+
+    testWidgets('connect Facebook error stops loading spinner instead of hanging', (tester) async {
+      SocialAuthService.instance.setMockFacebookProvider(
+        () async => throw Exception('Facebook SDK not configured.'),
+      );
+      addTearDown(() => SocialAuthService.instance.setMockFacebookProvider(null));
+
+      final mockClient = MockClient((request) async {
+        if (request.url.path.endsWith('/two-factor/status')) {
+          return http.Response(
+            jsonEncode({'success': true, 'data': {'enabled': false, 'available_methods': []}}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path.endsWith('/auth/devices')) {
+          return http.Response(
+            jsonEncode({'success': true, 'data': []}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path.endsWith('/customer/connected-accounts')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {'is_google_connected': false, 'is_facebook_connected': false},
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path.endsWith('/customer/passkeys')) {
+          return http.Response(
+            jsonEncode({'success': true, 'data': []}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      ApiService.instance.setClientForTesting(mockClient);
+
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(_buildTestApp(const SecuritySettingsPage()));
+      await tester.runAsync(() async {
+        await Future.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('connect_facebook_button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Connect with Facebook'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.textContaining('Facebook SDK not configured.'), findsOneWidget);
     });
   });
 }

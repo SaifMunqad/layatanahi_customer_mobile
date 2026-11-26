@@ -28,6 +28,23 @@ import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
 class AppLayout extends StatefulWidget {
   const AppLayout({super.key});
 
+  @visibleForTesting
+  static Future<bool> Function()? debugMoveToBackgroundHandler;
+
+  static Future<bool> moveToBackground() async {
+    final handler = debugMoveToBackgroundHandler;
+    if (handler != null) {
+      return handler();
+    }
+    try {
+      final result = await const MethodChannel('com.layatanahi.app/navigation')
+          .invokeMethod<bool>('moveToBackground');
+      return result ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   State<AppLayout> createState() => _AppLayoutState();
 }
@@ -144,16 +161,24 @@ class _AppLayoutState extends State<AppLayout> {
 
     // Unified Scaffold structure preserves the IndexedStack and all pages
     // without remounting or re-rendering state across orientation changes.
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        systemNavigationBarColor: scaffoldBg,
-        systemNavigationBarDividerColor: Colors.transparent,
-        systemNavigationBarIconBrightness:
-            isDark ? Brightness.light : Brightness.dark,
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-      ),
-      child: Scaffold(
+    // Root PopScope keeps the Activity in RAM via moveTaskToBack(true) when
+    // pressing Back on the main shell so re-opening resumes from the exact state.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        AppLayout.moveToBackground();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          systemNavigationBarColor: scaffoldBg,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness:
+              isDark ? Brightness.light : Brightness.dark,
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        ),
+        child: Scaffold(
         backgroundColor: scaffoldBg,
         floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         floatingActionButton: showCart
@@ -214,6 +239,7 @@ class _AppLayoutState extends State<AppLayout> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

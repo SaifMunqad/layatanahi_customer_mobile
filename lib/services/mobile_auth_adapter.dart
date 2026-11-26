@@ -1,5 +1,6 @@
 import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/passkey_service.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 
 /// [AuthTransport] adapter delegating all HTTP calls to [ApiService.instance]
@@ -167,5 +168,6 @@ class MobileAuthKit {
     transport: transport,
     profile: profile,
     tokenStore: tokenStore,
+    authenticator: PasskeyService.instance.platformAuthenticator,
   );
 }

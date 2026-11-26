@@ -525,19 +525,7 @@ class _AuthDialogState extends State<AuthDialog> {
   }
 
   Future<void> _handlePasskeyLogin() async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await SharedPasskeyPromptDialog.show(
-      context,
-      brandColor: brandColor,
-      title: l10n?.signInWithPasskey ?? 'Sign In with Passkey',
-      message: l10n?.passkeyDialogMessage ??
-          'Verifying your biometric credential (Fingerprint / Face ID)...',
-      cancelLabel: l10n?.cancel ?? 'Cancel',
-      confirmLabel: l10n?.verifyAndContinue ?? 'Verify & Continue',
-    );
-
-    if (confirmed != true) return;
-
+    if (_isLoading) return;
     setState(() => _isLoading = true);
     try {
       final deviceName = await DeviceInfoService.instance.getDeviceModelName();
@@ -545,6 +533,10 @@ class _AuthDialogState extends State<AuthDialog> {
         deviceName: deviceName,
       );
       if (!mounted) return;
+
+      if (result.isCancelled) {
+        return;
+      }
 
       if (result.isSuccess) {
         Navigator.of(context).pop(true);

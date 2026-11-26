@@ -5,4 +5,7 @@
     <string name="asset_statements" translatable="false">
         [{"include": "https://layatanahi.store/.well-known/assetlinks.json"}]
     </string>
+    <!-- Note: facebook_app_id, facebook_client_token, and fb_login_protocol_scheme
+         are generated via android/app/build.gradle.kts from android/local.properties
+         (FACEBOOK_APP_ID and FACEBOOK_CLIENT_TOKEN) or Gradle/env properties. -->
 </resources>
