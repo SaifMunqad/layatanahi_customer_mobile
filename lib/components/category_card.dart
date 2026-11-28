@@ -1,106 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/models/category_item.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 
-/// Data model representing an e-commerce category.
-class CategoryItem {
-  final String id;
-  final String title;
-  final String count;
-  final String? imageUrl;
+export 'package:layatanahi_mobile/models/category_item.dart';
 
-  const CategoryItem({
-    required this.id,
-    required this.title,
-    required this.count,
-    this.imageUrl,
-  });
-
-  factory CategoryItem.fromServerJson(Map<String, dynamic> json) {
-    final countVal = json['items_count'] ?? json['products_count'] ?? json['count'];
-    return CategoryItem(
-      id: (json['id'] ?? '').toString(),
-      title: (json['name'] ?? json['title'] ?? 'Category').toString(),
-      count: countVal != null ? '$countVal items' : 'Explore items',
-      imageUrl: json['image']?.toString() ?? json['imageUrl']?.toString() ?? json['image_url']?.toString(),
-    );
-  }
-
-  factory CategoryItem.fromDbMap(Map<String, dynamic> map) {
-    return CategoryItem(
-      id: (map['id'] ?? '').toString(),
-      title: (map['title'] ?? map['name'] ?? 'Category').toString(),
-      count: (map['count'] ?? 'Explore items').toString(),
-      imageUrl: map['image_url']?.toString(),
-    );
-  }
-
-  Map<String, dynamic> toDbMap() => {
-        'id': id,
-        'title': title,
-        'count': count,
-        'image_url': imageUrl,
-      };
-
-  /// Master list of sample categories
-  static const List<CategoryItem> sampleCategories = [
-    CategoryItem(
-      id: 'cat_electronics',
-      title: 'Electronics',
-      count: '1,240 items',
-      imageUrl: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600&q=80',
-    ),
-    CategoryItem(
-      id: 'cat_fashion',
-      title: 'Fashion & Apparel',
-      count: '3,890 items',
-      imageUrl: 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=600&q=80',
-    ),
-    CategoryItem(
-      id: 'cat_home',
-      title: 'Home & Living',
-      count: '980 items',
-      imageUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=600&q=80',
-    ),
-    CategoryItem(
-      id: 'cat_beauty',
-      title: 'Beauty & Health',
-      count: '1,560 items',
-      imageUrl: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=600&q=80',
-    ),
-    CategoryItem(
-      id: 'cat_sports',
-      title: 'Sports & Fitness',
-      count: '820 items',
-      imageUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&q=80',
-    ),
-    CategoryItem(
-      id: 'cat_food',
-      title: 'Food & Groceries',
-      count: '2,110 items',
-      imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80',
-    ),
-    CategoryItem(
-      id: 'cat_automotive',
-      title: 'Automotive',
-      count: '450 items',
-      imageUrl: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&q=80',
-    ),
-    CategoryItem(
-      id: 'cat_books',
-      title: 'Books & Stationery',
-      count: '760 items',
-      imageUrl: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=600&q=80',
-    ),
-  ];
-}
-
-/// Standalone category card component formatted with a portrait 4:3 shape (aspectRatio 3 / 4 = 0.75).
-/// Features rich cover photography, dark gradient scrim, clean typography, and zero icons.
+/// Portrait 3:4 category card featuring cover photography, gradient scrim, and
+/// title/count typography.
 class CategoryCard extends StatelessWidget {
+  /// Category data rendered by this card.
   final CategoryItem category;
+
+  /// Brand accent color used in fallback gradients.
   final Color brandColor;
+
+  /// Callback invoked when the card is tapped.
   final VoidCallback? onTap;
 
+  /// Creates a [CategoryCard].
   const CategoryCard({
     super.key,
     required this.category,
@@ -114,7 +30,7 @@ class CategoryCard extends StatelessWidget {
     final borderColor = isDark ? const Color(0xFF2C394A) : Colors.grey.shade200;
 
     return AspectRatio(
-      aspectRatio: 3 / 4, // 4:3 portrait ratio (width 3, height 4)
+      aspectRatio: 3 / 4,
       child: Material(
         color: isDark ? const Color(0xFF1B232D) : Colors.grey.shade100,
         shape: RoundedRectangleBorder(
@@ -130,7 +46,6 @@ class CategoryCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // Background Cover Image cached permanently on device storage
               if (category.imageUrl != null && category.imageUrl!.isNotEmpty)
                 AppCachedImage(
                   imageUrl: category.imageUrl!,
@@ -143,7 +58,9 @@ class CategoryCard extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: [
                           brandColor.withValues(alpha: 0.25),
-                          isDark ? const Color(0xFF1B232D) : Colors.grey.shade300,
+                          isDark
+                              ? const Color(0xFF1B232D)
+                              : Colors.grey.shade300,
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -155,7 +72,9 @@ class CategoryCard extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: [
                           brandColor.withValues(alpha: 0.35),
-                          isDark ? const Color(0xFF1B232D) : Colors.grey.shade300,
+                          isDark
+                              ? const Color(0xFF1B232D)
+                              : Colors.grey.shade300,
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -176,8 +95,6 @@ class CategoryCard extends StatelessWidget {
                     ),
                   ),
                 ),
-
-              // Gradient scrim overlay for high text contrast
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -193,8 +110,6 @@ class CategoryCard extends StatelessWidget {
                   ),
                 ),
               ),
-
-              // Title and count positioned at bottom (NO ICONS)
               PositionedDirectional(
                 start: 12,
                 end: 12,
@@ -244,15 +159,18 @@ class CategoryCard extends StatelessWidget {
   }
 }
 
-/// Compact single-line card representation of a [CategoryItem] for the search dropdown.
-///
-/// Contains: category cover thumbnail/logo, category title, and other values (count / items)
-/// in ONE line with trailing chevron navigation.
+/// Compact single-line tile representing a [CategoryItem] in search results.
 class CategorySearchTile extends StatelessWidget {
+  /// Category data rendered by this tile.
   final CategoryItem category;
+
+  /// Brand accent color.
   final Color brandColor;
+
+  /// Callback invoked when the tile is tapped.
   final VoidCallback onTap;
 
+  /// Creates a [CategorySearchTile].
   const CategorySearchTile({
     super.key,
     required this.category,
@@ -281,7 +199,6 @@ class CategorySearchTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
-              // Logo / Thumbnail
               if (category.imageUrl != null && category.imageUrl!.isNotEmpty)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
@@ -296,11 +213,19 @@ class CategorySearchTile extends StatelessWidget {
                           .clamp(48, 128),
                       placeholder: Container(
                         color: brandColor.withValues(alpha: 0.15),
-                        child: Icon(Icons.category_rounded, size: 16, color: brandColor),
+                        child: Icon(
+                          Icons.category_rounded,
+                          size: 16,
+                          color: brandColor,
+                        ),
                       ),
                       errorWidget: Container(
                         color: brandColor.withValues(alpha: 0.15),
-                        child: Icon(Icons.category_rounded, size: 16, color: brandColor),
+                        child: Icon(
+                          Icons.category_rounded,
+                          size: 16,
+                          color: brandColor,
+                        ),
                       ),
                     ),
                   ),
@@ -309,11 +234,13 @@ class CategorySearchTile extends StatelessWidget {
                 CircleAvatar(
                   radius: 16,
                   backgroundColor: brandColor.withValues(alpha: 0.12),
-                  child: Icon(Icons.category_rounded, size: 16, color: brandColor),
+                  child: Icon(
+                    Icons.category_rounded,
+                    size: 16,
+                    color: brandColor,
+                  ),
                 ),
               const SizedBox(width: 10),
-
-              // Name and other values in one line
               Expanded(
                 child: Row(
                   children: [
@@ -330,7 +257,10 @@ class CategorySearchTile extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1.5,
+                      ),
                       decoration: BoxDecoration(
                         color: brandColor.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(6),
@@ -350,8 +280,6 @@ class CategorySearchTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-
-              // Trailing chevron
               Icon(
                 isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
                 size: 18,
@@ -364,4 +292,3 @@ class CategorySearchTile extends StatelessWidget {
     );
   }
 }
-

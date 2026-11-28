@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
-import 'package:layatanahi_mobile/components/app_menu_tile.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Asks for confirmation and then signs the current user out (app-scoped).

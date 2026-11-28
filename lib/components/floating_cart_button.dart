@@ -3,7 +3,7 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
 
-/// Floating cart action button that automatically watches [AppController.instance.cartItemCount].
+/// Floating cart action button that automatically watches [AppController.cartItemCount].
 ///
 /// Features:
 /// - Smooth slide and opacity transitions when visibility toggles during scroll.
@@ -16,7 +16,8 @@ class FloatingCartButton extends StatelessWidget {
   static final GlobalKey cartKey = GlobalKey();
 
   /// Whether the FAB is currently visible (animated slide & opacity).
-  /// If null, defaults to [AppController.instance.isCartButtonVisible].
+  ///
+  /// When `null`, defaults to [AppController.isCartButtonVisible].
   final bool? isVisible;
 
   /// Brand accent color. Defaults to [Colors.cyan].

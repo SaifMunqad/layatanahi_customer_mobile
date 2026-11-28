@@ -34,6 +34,21 @@ class AppChatInput extends StatelessWidget {
   /// Whether to apply bottom safe area padding. Defaults to true.
   final bool bottomSafeArea;
 
+  /// Whether the assistant is currently streaming a response.
+  final bool isStreaming;
+
+  /// Callback invoked when the user taps the stop button while [isStreaming].
+  final VoidCallback? onStop;
+
+  /// Optional maximum character length enforced by the text field.
+  final int? maxLength;
+
+  /// Optional stop button tooltip.
+  final String? stopTooltip;
+
+  /// Optional send button tooltip.
+  final String? sendTooltip;
+
   const AppChatInput({
     super.key,
     required this.controller,
@@ -44,9 +59,15 @@ class AppChatInput extends StatelessWidget {
     this.enabled = true,
     this.horizontalPadding,
     this.bottomSafeArea = true,
+    this.isStreaming = false,
+    this.onStop,
+    this.maxLength,
+    this.stopTooltip,
+    this.sendTooltip,
   });
 
   void _submit() {
+    if (!enabled || isStreaming) return;
     final text = controller.text.trim();
     if (text.isNotEmpty) {
       onSend(text);
@@ -59,6 +80,8 @@ class AppChatInput extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final hPadding = horizontalPadding ??
         AppResponsive.horizontalPadding(context, defaultPadding: 16.0);
+
+    final showStop = isStreaming && onStop != null;
 
     return Container(
       decoration: BoxDecoration(
@@ -76,53 +99,66 @@ class AppChatInput extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(hPadding, 8, hPadding, 8),
           child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E2630) : Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade300,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E2630) : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade300,
+                    ),
                   ),
-                ),
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  enabled: enabled,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _submit(),
-                  style: TextStyle(
-                    color: isDark ? Colors.white : Colors.black87,
-                    fontSize: 14,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: hintText,
-                    hintStyle: TextStyle(
-                      color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    enabled: enabled,
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: maxLength,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _submit(),
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
                       fontSize: 14,
                     ),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: InputDecoration(
+                      hintText: hintText,
+                      hintStyle: TextStyle(
+                        color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
+                        fontSize: 14,
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                      counterText: '',
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: brandColor,
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
-                onPressed: enabled ? _submit : null,
+              const SizedBox(width: 8),
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: showStop
+                    ? (isDark ? Colors.red.shade400 : Colors.red.shade600)
+                    : brandColor,
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  tooltip: showStop ? stopTooltip : sendTooltip,
+                  icon: Icon(
+                    showStop ? Icons.stop_rounded : Icons.send_rounded,
+                    color: Colors.white,
+                    size: showStop ? 20 : 18,
+                  ),
+                  onPressed: showStop
+                      ? onStop
+                      : (enabled ? _submit : null),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );

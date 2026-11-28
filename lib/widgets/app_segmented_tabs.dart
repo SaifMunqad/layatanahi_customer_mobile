@@ -64,7 +64,7 @@ class AppSegmentedTabs<T> extends StatelessWidget {
                 onTap: () => onSelected(item.value),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                   decoration: BoxDecoration(
                     color: isSelected ? brandColor : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
@@ -80,6 +80,7 @@ class AppSegmentedTabs<T> extends StatelessWidget {
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       if (item.icon != null) ...[
                         Icon(
@@ -91,14 +92,20 @@ class AppSegmentedTabs<T> extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                       ],
-                      Text(
-                        item.label,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                          color: isSelected
-                              ? Colors.white
-                              : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
+                            ),
+                          ),
                         ),
                       ),
                     ],
