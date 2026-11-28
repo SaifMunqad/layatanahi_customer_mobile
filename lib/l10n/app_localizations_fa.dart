@@ -909,6 +909,303 @@ class AppLocalizationsFa extends AppLocalizations {
       'رمز عبور قوی ساخته شد. اجازه دهید مدیر رمز عبور آن را ذخیره کند.';
 
   @override
+  String get ordersPageSubtitle =>
+      'سفارش‌های خود را مشاهده، پرداخت یا لغو کنید و وضعیت تحویل را پیگیری نمایید';
+
+  @override
+  String get ordersTabOrders => 'سفارش‌ها';
+
+  @override
+  String get ordersTabDelivery => 'پیگیری تحویل';
+
+  @override
+  String get refreshOrders => 'به‌روزرسانی سفارش‌ها';
+
+  @override
+  String get refreshPayments => 'به‌روزرسانی پرداخت‌ها';
+
+  @override
+  String get statusPending => 'در انتظار';
+
+  @override
+  String get statusProcessing => 'در حال پردازش';
+
+  @override
+  String get statusProcessed => 'پردازش‌شده';
+
+  @override
+  String get statusShipped => 'ارسال‌شده';
+
+  @override
+  String get statusInTransit => 'در حال ارسال';
+
+  @override
+  String get statusOutForDelivery => 'در حال تحویل';
+
+  @override
+  String get statusDelivered => 'تحویل داده‌شده';
+
+  @override
+  String get statusCompleted => 'تکمیل‌شده';
+
+  @override
+  String get statusCancelled => 'لغوشده';
+
+  @override
+  String get paymentStatusPaid => 'پرداخت‌شده';
+
+  @override
+  String get paymentStatusUnpaid => 'پرداخت‌نشده';
+
+  @override
+  String get paymentStatusPending => 'در انتظار';
+
+  @override
+  String get paymentStatusPartial => 'پرداخت جزئی';
+
+  @override
+  String get paymentStatusRefunded => 'بازپرداخت‌شده';
+
+  @override
+  String get paymentStatusFailed => 'ناموفق';
+
+  @override
+  String get filterPaid => 'پرداخت‌شده';
+
+  @override
+  String get filterPending => 'در انتظار';
+
+  @override
+  String get filterPartial => 'جزئی';
+
+  @override
+  String get filterRefunded => 'بازپرداخت‌شده';
+
+  @override
+  String get filterFailed => 'ناموفق';
+
+  @override
+  String get orderNumberLabel => 'شماره سفارش';
+
+  @override
+  String get invoiceNumberLabel => 'شماره فاکتور';
+
+  @override
+  String get trackingNumberLabel => 'کد رهگیری';
+
+  @override
+  String get shipmentMethodLabel => 'روش ارسال';
+
+  @override
+  String get deliveryStateLabel => 'وضعیت تحویل';
+
+  @override
+  String get currentPositionLabel => 'موقعیت فعلی';
+
+  @override
+  String get sellerLabel => 'فروشنده';
+
+  @override
+  String get totalLabel => 'مجموع:';
+
+  @override
+  String get totalAmountLabel => 'مبلغ کل';
+
+  @override
+  String get grandTotalLabel => 'جمع کل';
+
+  @override
+  String get amountPaidLabel => 'مبلغ پرداخت‌شده';
+
+  @override
+  String get balanceDueLabel => 'مبلغ باقیمانده';
+
+  @override
+  String orderedItemsCount(int count) {
+    return 'اقلام سفارش ($count)';
+  }
+
+  @override
+  String get deliveryAddressLabel => 'آدرس تحویل';
+
+  @override
+  String get paymentMethodLabel => 'روش پرداخت';
+
+  @override
+  String get paymentStatusLabel => 'وضعیت پرداخت';
+
+  @override
+  String get orderStatusLabel => 'وضعیت سفارش';
+
+  @override
+  String get orderReferenceLabel => 'مرجع سفارش';
+
+  @override
+  String get businessNameLabel => 'نام فروشگاه';
+
+  @override
+  String get branchLabel => 'شعبه';
+
+  @override
+  String get purchaseDescriptionLabel => 'شرح خرید';
+
+  @override
+  String get dateTimeLabel => 'تاریخ و زمان';
+
+  @override
+  String get receiptIdLabel => 'شماره رسید';
+
+  @override
+  String get paymentsHistoryLabel => 'تاریخچه پرداخت‌ها';
+
+  @override
+  String get details => 'جزئیات';
+
+  @override
+  String get viewDetails => 'مشاهده جزئیات';
+
+  @override
+  String get closeDetails => 'بستن جزئیات';
+
+  @override
+  String get cancelOrder => 'لغو سفارش';
+
+  @override
+  String get cancelOrderTitle => 'لغو سفارش؟';
+
+  @override
+  String cancelOrderConfirmMessage(String orderNumber) {
+    return 'آیا مطمئن هستید که می‌خواهید سفارش $orderNumber را لغو کنید؟ در صورتی که سفارش هنوز در حالت انتظار باشد، این عملیات آن را لغو می‌کند.';
+  }
+
+  @override
+  String get confirmCancelOrder => 'بله، لغو شود';
+
+  @override
+  String get keepOrder => 'نگه‌داشتن سفارش';
+
+  @override
+  String get orderCancelledSuccess => 'سفارش با موفقیت لغو شد.';
+
+  @override
+  String get orderCancelNotAllowed => 'امکان لغو این سفارش دیگر وجود ندارد.';
+
+  @override
+  String get trackOrder => 'پیگیری سفارش';
+
+  @override
+  String get deliveryTracking => 'پیگیری تحویل';
+
+  @override
+  String get trackingTimeline => 'زمان‌بندی پیگیری';
+
+  @override
+  String get noTrackingUpdates => 'هنوز اطلاعات پیگیری ثبت نشده است.';
+
+  @override
+  String get notAssignedYet => 'هنوز اختصاص نیافته';
+
+  @override
+  String get pay => 'پرداخت';
+
+  @override
+  String get payWithHesabPay => 'پرداخت با حساب‌پی';
+
+  @override
+  String get renewAndPay => 'تمدید و پرداخت';
+
+  @override
+  String get renewLink => 'تمدید لینک';
+
+  @override
+  String get checkStatus => 'بررسی وضعیت';
+
+  @override
+  String get hesabPaySecureCheckout => 'درگاه امن حساب‌پی';
+
+  @override
+  String get paymentSessionStarted => 'در حال باز کردن صفحه پرداخت حساب‌پی...';
+
+  @override
+  String get paymentSessionFailed => 'ایجاد نشست پرداخت حساب‌پی ناموفق بود.';
+
+  @override
+  String get verifyingPayment => 'در حال تایید پرداخت با حساب‌پی...';
+
+  @override
+  String get paymentConfirmedPaid =>
+      'پرداخت تایید شد! وضعیت به پرداخت‌شده تغییر یافت.';
+
+  @override
+  String get paymentStillPending => 'پرداخت هنوز در انتظار / تکمیل‌نشده است.';
+
+  @override
+  String get paymentLinkExpired =>
+      'لینک پرداخت منقضی شده است (محدودیت ۳۰ دقیقه)';
+
+  @override
+  String paymentExpiresIn(String time) {
+    return 'انقضا در: $time (حداکثر ۳۰ دقیقه)';
+  }
+
+  @override
+  String get expiredLabel => 'منقضی‌شده';
+
+  @override
+  String get paymentReceipt => 'رسید پرداخت';
+
+  @override
+  String get closeReceipt => 'بستن رسید';
+
+  @override
+  String get totalPaidLabel => 'مجموع پرداخت‌شده';
+
+  @override
+  String get transactionsLabel => 'تراکنش‌ها';
+
+  @override
+  String get paymentsPageSubtitle =>
+      'تاریخچه تراکنش‌ها، وضعیت پرداخت‌ها و رسیدهای فاکتور';
+
+  @override
+  String get loadingOrdersFromServer => 'در حال بارگذاری سفارش‌های شما...';
+
+  @override
+  String get loadingPaymentsFromServer => 'در حال بارگذاری پرداخت‌های شما...';
+
+  @override
+  String noOrdersFound(String filter) {
+    return 'هیچ سفارش $filter یافت نشد';
+  }
+
+  @override
+  String noPaymentsFound(String filter) {
+    return 'هیچ پرداخت $filter یافت نشد';
+  }
+
+  @override
+  String get pullDownToRefresh =>
+      'برای تازه‌سازی به پایین بکشید یا بعداً بررسی کنید.';
+
+  @override
+  String get searchDeliveriesHint =>
+      'جستجوی شماره سفارش، کد رهگیری، فروشنده...';
+
+  @override
+  String get searchPaymentsHint => 'جستجوی شماره فاکتور، سفارش، مرجع...';
+
+  @override
+  String get loadMore => 'بارگذاری بیشتر';
+
+  @override
+  String get loadingMore => 'در حال بارگذاری بیشتر...';
+
+  @override
+  String paginationSummary(int current, int last, int total) {
+    return 'صفحه $current از $last (مجموع $total)';
+  }
+
+  @override
   String get sales15dayView => 'فروشات 15 روزه';
 
   @override
@@ -4646,6 +4943,303 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
   @override
   String get strongPasswordGenerated =>
       'رمز عبور قوی ساخته شد. اجازه دهید مدیر رمز عبور آن را ذخیره کند.';
+
+  @override
+  String get ordersPageSubtitle =>
+      'سفارش‌های خود را مشاهده، پرداخت یا لغو کنید و وضعیت تحویل را پیگیری نمایید';
+
+  @override
+  String get ordersTabOrders => 'سفارش‌ها';
+
+  @override
+  String get ordersTabDelivery => 'پیگیری تحویل';
+
+  @override
+  String get refreshOrders => 'به‌روزرسانی سفارش‌ها';
+
+  @override
+  String get refreshPayments => 'به‌روزرسانی پرداخت‌ها';
+
+  @override
+  String get statusPending => 'در انتظار';
+
+  @override
+  String get statusProcessing => 'در حال پردازش';
+
+  @override
+  String get statusProcessed => 'پردازش‌شده';
+
+  @override
+  String get statusShipped => 'ارسال‌شده';
+
+  @override
+  String get statusInTransit => 'در حال ارسال';
+
+  @override
+  String get statusOutForDelivery => 'در حال تحویل';
+
+  @override
+  String get statusDelivered => 'تحویل داده‌شده';
+
+  @override
+  String get statusCompleted => 'تکمیل‌شده';
+
+  @override
+  String get statusCancelled => 'لغوشده';
+
+  @override
+  String get paymentStatusPaid => 'پرداخت‌شده';
+
+  @override
+  String get paymentStatusUnpaid => 'پرداخت‌نشده';
+
+  @override
+  String get paymentStatusPending => 'در انتظار';
+
+  @override
+  String get paymentStatusPartial => 'پرداخت جزئی';
+
+  @override
+  String get paymentStatusRefunded => 'بازپرداخت‌شده';
+
+  @override
+  String get paymentStatusFailed => 'ناموفق';
+
+  @override
+  String get filterPaid => 'پرداخت‌شده';
+
+  @override
+  String get filterPending => 'در انتظار';
+
+  @override
+  String get filterPartial => 'جزئی';
+
+  @override
+  String get filterRefunded => 'بازپرداخت‌شده';
+
+  @override
+  String get filterFailed => 'ناموفق';
+
+  @override
+  String get orderNumberLabel => 'شماره سفارش';
+
+  @override
+  String get invoiceNumberLabel => 'شماره فاکتور';
+
+  @override
+  String get trackingNumberLabel => 'کد رهگیری';
+
+  @override
+  String get shipmentMethodLabel => 'روش ارسال';
+
+  @override
+  String get deliveryStateLabel => 'وضعیت تحویل';
+
+  @override
+  String get currentPositionLabel => 'موقعیت فعلی';
+
+  @override
+  String get sellerLabel => 'فروشنده';
+
+  @override
+  String get totalLabel => 'مجموع:';
+
+  @override
+  String get totalAmountLabel => 'مبلغ کل';
+
+  @override
+  String get grandTotalLabel => 'جمع کل';
+
+  @override
+  String get amountPaidLabel => 'مبلغ پرداخت‌شده';
+
+  @override
+  String get balanceDueLabel => 'مبلغ باقیمانده';
+
+  @override
+  String orderedItemsCount(int count) {
+    return 'اقلام سفارش ($count)';
+  }
+
+  @override
+  String get deliveryAddressLabel => 'آدرس تحویل';
+
+  @override
+  String get paymentMethodLabel => 'روش پرداخت';
+
+  @override
+  String get paymentStatusLabel => 'وضعیت پرداخت';
+
+  @override
+  String get orderStatusLabel => 'وضعیت سفارش';
+
+  @override
+  String get orderReferenceLabel => 'مرجع سفارش';
+
+  @override
+  String get businessNameLabel => 'نام فروشگاه';
+
+  @override
+  String get branchLabel => 'شعبه';
+
+  @override
+  String get purchaseDescriptionLabel => 'شرح خرید';
+
+  @override
+  String get dateTimeLabel => 'تاریخ و زمان';
+
+  @override
+  String get receiptIdLabel => 'شماره رسید';
+
+  @override
+  String get paymentsHistoryLabel => 'تاریخچه پرداخت‌ها';
+
+  @override
+  String get details => 'جزئیات';
+
+  @override
+  String get viewDetails => 'مشاهده جزئیات';
+
+  @override
+  String get closeDetails => 'بستن جزئیات';
+
+  @override
+  String get cancelOrder => 'لغو سفارش';
+
+  @override
+  String get cancelOrderTitle => 'لغو سفارش؟';
+
+  @override
+  String cancelOrderConfirmMessage(String orderNumber) {
+    return 'آیا مطمئن هستید که می‌خواهید سفارش $orderNumber را لغو کنید؟ در صورتی که سفارش هنوز در حالت انتظار باشد، این عملیات آن را لغو می‌کند.';
+  }
+
+  @override
+  String get confirmCancelOrder => 'بله، لغو شود';
+
+  @override
+  String get keepOrder => 'نگه‌داشتن سفارش';
+
+  @override
+  String get orderCancelledSuccess => 'سفارش با موفقیت لغو شد.';
+
+  @override
+  String get orderCancelNotAllowed => 'امکان لغو این سفارش دیگر وجود ندارد.';
+
+  @override
+  String get trackOrder => 'پیگیری سفارش';
+
+  @override
+  String get deliveryTracking => 'پیگیری تحویل';
+
+  @override
+  String get trackingTimeline => 'زمان‌بندی پیگیری';
+
+  @override
+  String get noTrackingUpdates => 'هنوز اطلاعات پیگیری ثبت نشده است.';
+
+  @override
+  String get notAssignedYet => 'هنوز اختصاص نیافته';
+
+  @override
+  String get pay => 'پرداخت';
+
+  @override
+  String get payWithHesabPay => 'پرداخت با حساب‌پی';
+
+  @override
+  String get renewAndPay => 'تمدید و پرداخت';
+
+  @override
+  String get renewLink => 'تمدید لینک';
+
+  @override
+  String get checkStatus => 'بررسی وضعیت';
+
+  @override
+  String get hesabPaySecureCheckout => 'درگاه امن حساب‌پی';
+
+  @override
+  String get paymentSessionStarted => 'در حال باز کردن صفحه پرداخت حساب‌پی...';
+
+  @override
+  String get paymentSessionFailed => 'ایجاد نشست پرداخت حساب‌پی ناموفق بود.';
+
+  @override
+  String get verifyingPayment => 'در حال تایید پرداخت با حساب‌پی...';
+
+  @override
+  String get paymentConfirmedPaid =>
+      'پرداخت تایید شد! وضعیت به پرداخت‌شده تغییر یافت.';
+
+  @override
+  String get paymentStillPending => 'پرداخت هنوز در انتظار / تکمیل‌نشده است.';
+
+  @override
+  String get paymentLinkExpired =>
+      'لینک پرداخت منقضی شده است (محدودیت ۳۰ دقیقه)';
+
+  @override
+  String paymentExpiresIn(String time) {
+    return 'انقضا در: $time (حداکثر ۳۰ دقیقه)';
+  }
+
+  @override
+  String get expiredLabel => 'منقضی‌شده';
+
+  @override
+  String get paymentReceipt => 'رسید پرداخت';
+
+  @override
+  String get closeReceipt => 'بستن رسید';
+
+  @override
+  String get totalPaidLabel => 'مجموع پرداخت‌شده';
+
+  @override
+  String get transactionsLabel => 'تراکنش‌ها';
+
+  @override
+  String get paymentsPageSubtitle =>
+      'تاریخچه تراکنش‌ها، وضعیت پرداخت‌ها و رسیدهای فاکتور';
+
+  @override
+  String get loadingOrdersFromServer => 'در حال بارگذاری سفارش‌های شما...';
+
+  @override
+  String get loadingPaymentsFromServer => 'در حال بارگذاری پرداخت‌های شما...';
+
+  @override
+  String noOrdersFound(String filter) {
+    return 'هیچ سفارش $filter یافت نشد';
+  }
+
+  @override
+  String noPaymentsFound(String filter) {
+    return 'هیچ پرداخت $filter یافت نشد';
+  }
+
+  @override
+  String get pullDownToRefresh =>
+      'برای تازه‌سازی به پایین بکشید یا بعداً بررسی کنید.';
+
+  @override
+  String get searchDeliveriesHint =>
+      'جستجوی شماره سفارش، کد رهگیری، فروشنده...';
+
+  @override
+  String get searchPaymentsHint => 'جستجوی شماره فاکتور، سفارش، مرجع...';
+
+  @override
+  String get loadMore => 'بارگذاری بیشتر';
+
+  @override
+  String get loadingMore => 'در حال بارگذاری بیشتر...';
+
+  @override
+  String paginationSummary(int current, int last, int total) {
+    return 'صفحه $current از $last (مجموع $total)';
+  }
 
   @override
   String get sales15dayView => 'فروشات 15 روزه';

@@ -905,6 +905,304 @@ class AppLocalizationsPs extends AppLocalizations {
       'قوي پټنوم جوړ شو. خپل د پټنوم مدیر ته یې د خوندي کولو اجازه ورکړئ.';
 
   @override
+  String get ordersPageSubtitle =>
+      'خپل سفارشونه وګورئ، تادیه یا لغوه یې کړئ او د تحویلۍ حالت تعقیب کړئ';
+
+  @override
+  String get ordersTabOrders => 'سفارشونه';
+
+  @override
+  String get ordersTabDelivery => 'د تحویلۍ څارنه';
+
+  @override
+  String get refreshOrders => 'سفارشونه تازه کول';
+
+  @override
+  String get refreshPayments => 'تادیات تازه کول';
+
+  @override
+  String get statusPending => 'په انتظار کې';
+
+  @override
+  String get statusProcessing => 'د پروسس په حال کې';
+
+  @override
+  String get statusProcessed => 'پروسس شوی';
+
+  @override
+  String get statusShipped => 'لېږل شوی';
+
+  @override
+  String get statusInTransit => 'په لاره کې';
+
+  @override
+  String get statusOutForDelivery => 'د تحویلۍ په حال کې';
+
+  @override
+  String get statusDelivered => 'تحویل شوی';
+
+  @override
+  String get statusCompleted => 'بشپړ شوی';
+
+  @override
+  String get statusCancelled => 'لغوه شوی';
+
+  @override
+  String get paymentStatusPaid => 'تادیه شوی';
+
+  @override
+  String get paymentStatusUnpaid => 'نا تادیه شوی';
+
+  @override
+  String get paymentStatusPending => 'په انتظار کې';
+
+  @override
+  String get paymentStatusPartial => 'جزئي تادیه';
+
+  @override
+  String get paymentStatusRefunded => 'بیرته ورکړل شوی';
+
+  @override
+  String get paymentStatusFailed => 'ناکام';
+
+  @override
+  String get filterPaid => 'تادیه شوي';
+
+  @override
+  String get filterPending => 'په انتظار کې';
+
+  @override
+  String get filterPartial => 'جزئي';
+
+  @override
+  String get filterRefunded => 'بیرته ورکړل شوي';
+
+  @override
+  String get filterFailed => 'ناکام';
+
+  @override
+  String get orderNumberLabel => 'د سفارش شمیره';
+
+  @override
+  String get invoiceNumberLabel => 'د انوایس شمیره';
+
+  @override
+  String get trackingNumberLabel => 'د تعقیب شمیره';
+
+  @override
+  String get shipmentMethodLabel => 'د لېږد طریقه';
+
+  @override
+  String get deliveryStateLabel => 'د تحویلۍ حالت';
+
+  @override
+  String get currentPositionLabel => 'اوسنی موقعیت';
+
+  @override
+  String get sellerLabel => 'پلورونکی';
+
+  @override
+  String get totalLabel => 'ټول:';
+
+  @override
+  String get totalAmountLabel => 'ټول مبلغ';
+
+  @override
+  String get grandTotalLabel => 'ټول مجموعه';
+
+  @override
+  String get amountPaidLabel => 'تادیه شوی مبلغ';
+
+  @override
+  String get balanceDueLabel => 'پاتې مبلغ';
+
+  @override
+  String orderedItemsCount(int count) {
+    return 'د سفارش توکي ($count)';
+  }
+
+  @override
+  String get deliveryAddressLabel => 'د تحویلۍ پته';
+
+  @override
+  String get paymentMethodLabel => 'د تادیې طریقه';
+
+  @override
+  String get paymentStatusLabel => 'د تادیې حالت';
+
+  @override
+  String get orderStatusLabel => 'د سفارش حالت';
+
+  @override
+  String get orderReferenceLabel => 'د سفارش مرجع';
+
+  @override
+  String get businessNameLabel => 'د سوداګرۍ نوم';
+
+  @override
+  String get branchLabel => 'څانګه';
+
+  @override
+  String get purchaseDescriptionLabel => 'د پیرود توضیحات';
+
+  @override
+  String get dateTimeLabel => 'نېټه او وخت';
+
+  @override
+  String get receiptIdLabel => 'د رسید شمیره';
+
+  @override
+  String get paymentsHistoryLabel => 'د تادیاتو تاریخچه';
+
+  @override
+  String get details => 'تفصیلات';
+
+  @override
+  String get viewDetails => 'تفصیلات وګورئ';
+
+  @override
+  String get closeDetails => 'تفصیلات بندول';
+
+  @override
+  String get cancelOrder => 'سفارش لغوه کول';
+
+  @override
+  String get cancelOrderTitle => 'سفارش لغوه شي؟';
+
+  @override
+  String cancelOrderConfirmMessage(String orderNumber) {
+    return 'ایا تاسو ډاډه یاست چې غواړئ سفارش $orderNumber لغوه کړئ؟ که سفارش لا په انتظار کې وي، دا عملیه به یې لغوه کړي.';
+  }
+
+  @override
+  String get confirmCancelOrder => 'هو، لغوه یې کړئ';
+
+  @override
+  String get keepOrder => 'سفارش ساتل';
+
+  @override
+  String get orderCancelledSuccess => 'سفارش په بریالیتوب سره لغوه شو.';
+
+  @override
+  String get orderCancelNotAllowed => 'دا سفارش نور نشي لغوه کیدی.';
+
+  @override
+  String get trackOrder => 'سفارش تعقیب کړئ';
+
+  @override
+  String get deliveryTracking => 'د تحویلۍ څارنه';
+
+  @override
+  String get trackingTimeline => 'د تعقیب مهالویش';
+
+  @override
+  String get noTrackingUpdates => 'تر اوسه د تعقیب کوم معلومات نشته.';
+
+  @override
+  String get notAssignedYet => 'لا تر اوسه نه دی ټاکل شوی';
+
+  @override
+  String get pay => 'تادیه';
+
+  @override
+  String get payWithHesabPay => 'د حساب‌پې له لارې تادیه';
+
+  @override
+  String get renewAndPay => 'تازه او تادیه';
+
+  @override
+  String get renewLink => 'لینک تازه کول';
+
+  @override
+  String get checkStatus => 'حالت کتل';
+
+  @override
+  String get hesabPaySecureCheckout => 'د حساب‌پې خوندي تادیه';
+
+  @override
+  String get paymentSessionStarted => 'د حساب‌پې د تادیې پاڼه پرانیستل کیږي...';
+
+  @override
+  String get paymentSessionFailed => 'د حساب‌پې د تادیې جلسه پیل نه شوه.';
+
+  @override
+  String get verifyingPayment => 'د حساب‌پې سره د تادیې تایید روان دی...';
+
+  @override
+  String get paymentConfirmedPaid =>
+      'تادیه تایید شوه! حالت په تادیه شوي بدل شو.';
+
+  @override
+  String get paymentStillPending => 'تادیه لا هم په انتظار کې / نا تادیه ده.';
+
+  @override
+  String get paymentLinkExpired => 'د تادیې لینک ختم شوی (۳۰ دقیقې محدودیت)';
+
+  @override
+  String paymentExpiresIn(String time) {
+    return 'پای ته رسیدل په: $time (اعظمي ۳۰ دقیقې)';
+  }
+
+  @override
+  String get expiredLabel => 'ختم شوی';
+
+  @override
+  String get paymentReceipt => 'د تادیې رسید';
+
+  @override
+  String get closeReceipt => 'رسید بندول';
+
+  @override
+  String get totalPaidLabel => 'ټوله تادیه';
+
+  @override
+  String get transactionsLabel => 'راکړې ورکړې';
+
+  @override
+  String get paymentsPageSubtitle =>
+      'د راکړو ورکړو تاریخچه، د تادیاتو حالت او د بیل رسیدونه';
+
+  @override
+  String get loadingOrdersFromServer =>
+      'ستاسو سفارشونه له سرور څخه پورته کیږي...';
+
+  @override
+  String get loadingPaymentsFromServer =>
+      'ستاسو تادیات له سرور څخه پورته کیږي...';
+
+  @override
+  String noOrdersFound(String filter) {
+    return 'هیڅ $filter سفارش ونه موندل شو';
+  }
+
+  @override
+  String noPaymentsFound(String filter) {
+    return 'هیڅ $filter تادیه ونه موندل شوه';
+  }
+
+  @override
+  String get pullDownToRefresh =>
+      'د تازه کولو لپاره ښکته راکاږئ یا وروسته وګورئ.';
+
+  @override
+  String get searchDeliveriesHint =>
+      'د سفارش شمیره، تعقیب کوډ، پلورونکی ولټوئ...';
+
+  @override
+  String get searchPaymentsHint => 'د انوایس شمیره، سفارش، مرجع ولټوئ...';
+
+  @override
+  String get loadMore => 'نور پورته کول';
+
+  @override
+  String get loadingMore => 'نور پورته کیږي...';
+
+  @override
+  String paginationSummary(int current, int last, int total) {
+    return 'پاڼه $current له $last څخه (ټول $total)';
+  }
+
+  @override
   String get sales15dayView => 'د ۱۵ ورځو پلور';
 
   @override

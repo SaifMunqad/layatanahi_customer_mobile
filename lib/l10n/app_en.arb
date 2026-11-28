@@ -1164,6 +1164,414 @@
   "@strongPasswordGenerated": {
     "description": "Toast after generating a strong password"
   },
+  "ordersPageSubtitle": "View, pay or cancel orders and track your deliveries",
+  "@ordersPageSubtitle": {
+    "description": "Subtitle on My Orders page"
+  },
+  "ordersTabOrders": "Orders",
+  "@ordersTabOrders": {
+    "description": "Orders tab label"
+  },
+  "ordersTabDelivery": "Delivery Tracking",
+  "@ordersTabDelivery": {
+    "description": "Delivery tracking tab label"
+  },
+  "refreshOrders": "Refresh orders",
+  "@refreshOrders": {
+    "description": "Tooltip for refresh orders button"
+  },
+  "refreshPayments": "Refresh payments",
+  "@refreshPayments": {
+    "description": "Tooltip for refresh payments button"
+  },
+  "statusPending": "Pending",
+  "@statusPending": {
+    "description": "Order/delivery status: Pending"
+  },
+  "statusProcessing": "Processing",
+  "@statusProcessing": {
+    "description": "Order/delivery status: Processing"
+  },
+  "statusProcessed": "Processed",
+  "@statusProcessed": {
+    "description": "Order status: Processed"
+  },
+  "statusShipped": "Shipped",
+  "@statusShipped": {
+    "description": "Order/delivery status: Shipped"
+  },
+  "statusInTransit": "In Transit",
+  "@statusInTransit": {
+    "description": "Order/delivery status: In Transit"
+  },
+  "statusOutForDelivery": "Out for Delivery",
+  "@statusOutForDelivery": {
+    "description": "Delivery status: Out for Delivery"
+  },
+  "statusDelivered": "Delivered",
+  "@statusDelivered": {
+    "description": "Order/delivery status: Delivered"
+  },
+  "statusCompleted": "Completed",
+  "@statusCompleted": {
+    "description": "Order status: Completed"
+  },
+  "statusCancelled": "Cancelled",
+  "@statusCancelled": {
+    "description": "Order/delivery status: Cancelled"
+  },
+  "paymentStatusPaid": "PAID",
+  "@paymentStatusPaid": {
+    "description": "Payment badge: Paid"
+  },
+  "paymentStatusUnpaid": "UNPAID",
+  "@paymentStatusUnpaid": {
+    "description": "Payment badge: Unpaid"
+  },
+  "paymentStatusPending": "PENDING",
+  "@paymentStatusPending": {
+    "description": "Payment badge: Pending"
+  },
+  "paymentStatusPartial": "PARTIAL",
+  "@paymentStatusPartial": {
+    "description": "Payment badge: Partially Paid"
+  },
+  "paymentStatusRefunded": "REFUNDED",
+  "@paymentStatusRefunded": {
+    "description": "Payment badge: Refunded"
+  },
+  "paymentStatusFailed": "FAILED",
+  "@paymentStatusFailed": {
+    "description": "Payment badge: Failed"
+  },
+  "filterPaid": "Paid",
+  "@filterPaid": {
+    "description": "Filter chip: Paid"
+  },
+  "filterPending": "Pending",
+  "@filterPending": {
+    "description": "Filter chip: Pending"
+  },
+  "filterPartial": "Partial",
+  "@filterPartial": {
+    "description": "Filter chip: Partial"
+  },
+  "filterRefunded": "Refunded",
+  "@filterRefunded": {
+    "description": "Filter chip: Refunded"
+  },
+  "filterFailed": "Failed",
+  "@filterFailed": {
+    "description": "Filter chip: Failed"
+  },
+  "orderNumberLabel": "Order #",
+  "@orderNumberLabel": {
+    "description": "Order number label"
+  },
+  "invoiceNumberLabel": "Invoice #",
+  "@invoiceNumberLabel": {
+    "description": "Invoice number label"
+  },
+  "trackingNumberLabel": "Tracking #",
+  "@trackingNumberLabel": {
+    "description": "Tracking number label"
+  },
+  "shipmentMethodLabel": "Shipment Method",
+  "@shipmentMethodLabel": {
+    "description": "Shipment method label"
+  },
+  "deliveryStateLabel": "Delivery State",
+  "@deliveryStateLabel": {
+    "description": "Delivery state label"
+  },
+  "currentPositionLabel": "Current Position",
+  "@currentPositionLabel": {
+    "description": "Current delivery position label"
+  },
+  "sellerLabel": "Seller",
+  "@sellerLabel": {
+    "description": "Seller label"
+  },
+  "totalLabel": "Total:",
+  "@totalLabel": {
+    "description": "Total inline label"
+  },
+  "totalAmountLabel": "Total Amount",
+  "@totalAmountLabel": {
+    "description": "Total amount label"
+  },
+  "grandTotalLabel": "Grand Total",
+  "@grandTotalLabel": {
+    "description": "Grand total label"
+  },
+  "amountPaidLabel": "Amount Paid",
+  "@amountPaidLabel": {
+    "description": "Amount paid label"
+  },
+  "balanceDueLabel": "Balance Due",
+  "@balanceDueLabel": {
+    "description": "Balance due label"
+  },
+  "orderedItemsCount": "Ordered Items ({count})",
+  "@orderedItemsCount": {
+    "description": "Ordered items header with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deliveryAddressLabel": "Delivery Address",
+  "@deliveryAddressLabel": {
+    "description": "Delivery address label"
+  },
+  "paymentMethodLabel": "Payment Method",
+  "@paymentMethodLabel": {
+    "description": "Payment method label"
+  },
+  "paymentStatusLabel": "Payment Status",
+  "@paymentStatusLabel": {
+    "description": "Payment status label"
+  },
+  "orderStatusLabel": "Order Status",
+  "@orderStatusLabel": {
+    "description": "Order status label"
+  },
+  "orderReferenceLabel": "Order Reference",
+  "@orderReferenceLabel": {
+    "description": "Order reference label"
+  },
+  "businessNameLabel": "Business Name",
+  "@businessNameLabel": {
+    "description": "Business name label"
+  },
+  "branchLabel": "Branch",
+  "@branchLabel": {
+    "description": "Branch label"
+  },
+  "purchaseDescriptionLabel": "Purchase Description",
+  "@purchaseDescriptionLabel": {
+    "description": "Purchase description label"
+  },
+  "dateTimeLabel": "Date & Time",
+  "@dateTimeLabel": {
+    "description": "Date and time label"
+  },
+  "receiptIdLabel": "Receipt ID",
+  "@receiptIdLabel": {
+    "description": "Receipt ID label"
+  },
+  "paymentsHistoryLabel": "Payments History",
+  "@paymentsHistoryLabel": {
+    "description": "Payments history header inside receipt"
+  },
+  "details": "Details",
+  "@details": {
+    "description": "Details action text"
+  },
+  "viewDetails": "View Details",
+  "@viewDetails": {
+    "description": "View details button label"
+  },
+  "closeDetails": "Close Details",
+  "@closeDetails": {
+    "description": "Close details button label"
+  },
+  "cancelOrder": "Cancel Order",
+  "@cancelOrder": {
+    "description": "Cancel order action label"
+  },
+  "cancelOrderTitle": "Cancel Order?",
+  "@cancelOrderTitle": {
+    "description": "Cancel order confirmation dialog title"
+  },
+  "cancelOrderConfirmMessage": "Are you sure you want to cancel order {orderNumber}? If the order is still pending, this action will cancel it.",
+  "@cancelOrderConfirmMessage": {
+    "description": "Cancel order confirmation message",
+    "placeholders": {
+      "orderNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmCancelOrder": "Yes, Cancel Order",
+  "@confirmCancelOrder": {
+    "description": "Confirm cancel order button"
+  },
+  "keepOrder": "Keep Order",
+  "@keepOrder": {
+    "description": "Keep order button"
+  },
+  "orderCancelledSuccess": "Order cancelled successfully.",
+  "@orderCancelledSuccess": {
+    "description": "Toast when order is cancelled"
+  },
+  "orderCancelNotAllowed": "This order can no longer be cancelled.",
+  "@orderCancelNotAllowed": {
+    "description": "Error when order cannot be cancelled (422)"
+  },
+  "trackOrder": "Track Order",
+  "@trackOrder": {
+    "description": "Track order button label"
+  },
+  "deliveryTracking": "Delivery Tracking",
+  "@deliveryTracking": {
+    "description": "Delivery tracking sheet title"
+  },
+  "trackingTimeline": "Tracking Timeline",
+  "@trackingTimeline": {
+    "description": "Tracking timeline section title"
+  },
+  "noTrackingUpdates": "No tracking updates available yet.",
+  "@noTrackingUpdates": {
+    "description": "Empty tracking timeline message"
+  },
+  "notAssignedYet": "Not assigned yet",
+  "@notAssignedYet": {
+    "description": "Fallback when tracking number not assigned"
+  },
+  "pay": "Pay",
+  "@pay": {
+    "description": "Pay button label"
+  },
+  "payWithHesabPay": "Pay with HesabPay",
+  "@payWithHesabPay": {
+    "description": "Pay with HesabPay button label"
+  },
+  "renewAndPay": "Renew & Pay",
+  "@renewAndPay": {
+    "description": "Renew and pay button label"
+  },
+  "renewLink": "Renew Link",
+  "@renewLink": {
+    "description": "Renew payment link button label"
+  },
+  "checkStatus": "Check Status",
+  "@checkStatus": {
+    "description": "Check payment status button label"
+  },
+  "hesabPaySecureCheckout": "HesabPay Secure Checkout",
+  "@hesabPaySecureCheckout": {
+    "description": "HesabPay checkout webview title"
+  },
+  "paymentSessionStarted": "Opening HesabPay checkout session...",
+  "@paymentSessionStarted": {
+    "description": "Toast when opening HesabPay"
+  },
+  "paymentSessionFailed": "Could not start HesabPay payment session.",
+  "@paymentSessionFailed": {
+    "description": "Toast when HesabPay session creation fails"
+  },
+  "verifyingPayment": "Verifying payment with HesabPay...",
+  "@verifyingPayment": {
+    "description": "Toast when verifying payment"
+  },
+  "paymentConfirmedPaid": "Payment confirmed! Order marked as Paid.",
+  "@paymentConfirmedPaid": {
+    "description": "Toast when payment succeeds"
+  },
+  "paymentStillPending": "Payment still pending / unpaid.",
+  "@paymentStillPending": {
+    "description": "Toast when payment is still pending"
+  },
+  "paymentLinkExpired": "Payment link expired (30 min limit)",
+  "@paymentLinkExpired": {
+    "description": "Banner when HesabPay link expired"
+  },
+  "paymentExpiresIn": "Expires in: {time} (30 min max)",
+  "@paymentExpiresIn": {
+    "description": "Countdown label for HesabPay link",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "expiredLabel": "Expired",
+  "@expiredLabel": {
+    "description": "Short expired chip label"
+  },
+  "paymentReceipt": "Payment Receipt",
+  "@paymentReceipt": {
+    "description": "Payment receipt sheet title"
+  },
+  "closeReceipt": "Close Receipt",
+  "@closeReceipt": {
+    "description": "Close receipt button label"
+  },
+  "totalPaidLabel": "Total Paid",
+  "@totalPaidLabel": {
+    "description": "Total paid summary label"
+  },
+  "transactionsLabel": "Transactions",
+  "@transactionsLabel": {
+    "description": "Transactions count summary label"
+  },
+  "paymentsPageSubtitle": "Transaction history, payment statuses & billing receipts",
+  "@paymentsPageSubtitle": {
+    "description": "Subtitle on My Payments page"
+  },
+  "loadingOrdersFromServer": "Loading your orders from server...",
+  "@loadingOrdersFromServer": {
+    "description": "Loading state on My Orders page"
+  },
+  "loadingPaymentsFromServer": "Loading your payments from server...",
+  "@loadingPaymentsFromServer": {
+    "description": "Loading state on My Payments page"
+  },
+  "noOrdersFound": "No {filter} orders found",
+  "@noOrdersFound": {
+    "description": "Empty state for orders filter",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "noPaymentsFound": "No {filter} payments found",
+  "@noPaymentsFound": {
+    "description": "Empty state for payments filter",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
+  "pullDownToRefresh": "Pull down to refresh or check back later.",
+  "@pullDownToRefresh": {
+    "description": "Empty state helper subtitle"
+  },
+  "searchDeliveriesHint": "Search order #, tracking #, seller...",
+  "@searchDeliveriesHint": {
+    "description": "Search hint on Delivery Tracking tab"
+  },
+  "searchPaymentsHint": "Search invoice #, order #, reference...",
+  "@searchPaymentsHint": {
+    "description": "Search hint on My Payments page"
+  },
+  "loadMore": "Load More",
+  "@loadMore": {
+    "description": "Pagination load more button"
+  },
+  "loadingMore": "Loading more...",
+  "@loadingMore": {
+    "description": "Pagination loading more indicator"
+  },
+  "paginationSummary": "Page {current} of {last} ({total} total)",
+  "@paginationSummary": {
+    "description": "Pagination summary label",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "sales15dayView": "15 Days Sales",
   "actionsBack": "Back",
   "actionsCancel": "Cancel",

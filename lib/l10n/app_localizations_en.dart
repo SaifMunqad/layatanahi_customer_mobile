@@ -912,6 +912,301 @@ class AppLocalizationsEn extends AppLocalizations {
       'Strong password generated. Let your password manager save it.';
 
   @override
+  String get ordersPageSubtitle =>
+      'View, pay or cancel orders and track your deliveries';
+
+  @override
+  String get ordersTabOrders => 'Orders';
+
+  @override
+  String get ordersTabDelivery => 'Delivery Tracking';
+
+  @override
+  String get refreshOrders => 'Refresh orders';
+
+  @override
+  String get refreshPayments => 'Refresh payments';
+
+  @override
+  String get statusPending => 'Pending';
+
+  @override
+  String get statusProcessing => 'Processing';
+
+  @override
+  String get statusProcessed => 'Processed';
+
+  @override
+  String get statusShipped => 'Shipped';
+
+  @override
+  String get statusInTransit => 'In Transit';
+
+  @override
+  String get statusOutForDelivery => 'Out for Delivery';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get paymentStatusPaid => 'PAID';
+
+  @override
+  String get paymentStatusUnpaid => 'UNPAID';
+
+  @override
+  String get paymentStatusPending => 'PENDING';
+
+  @override
+  String get paymentStatusPartial => 'PARTIAL';
+
+  @override
+  String get paymentStatusRefunded => 'REFUNDED';
+
+  @override
+  String get paymentStatusFailed => 'FAILED';
+
+  @override
+  String get filterPaid => 'Paid';
+
+  @override
+  String get filterPending => 'Pending';
+
+  @override
+  String get filterPartial => 'Partial';
+
+  @override
+  String get filterRefunded => 'Refunded';
+
+  @override
+  String get filterFailed => 'Failed';
+
+  @override
+  String get orderNumberLabel => 'Order #';
+
+  @override
+  String get invoiceNumberLabel => 'Invoice #';
+
+  @override
+  String get trackingNumberLabel => 'Tracking #';
+
+  @override
+  String get shipmentMethodLabel => 'Shipment Method';
+
+  @override
+  String get deliveryStateLabel => 'Delivery State';
+
+  @override
+  String get currentPositionLabel => 'Current Position';
+
+  @override
+  String get sellerLabel => 'Seller';
+
+  @override
+  String get totalLabel => 'Total:';
+
+  @override
+  String get totalAmountLabel => 'Total Amount';
+
+  @override
+  String get grandTotalLabel => 'Grand Total';
+
+  @override
+  String get amountPaidLabel => 'Amount Paid';
+
+  @override
+  String get balanceDueLabel => 'Balance Due';
+
+  @override
+  String orderedItemsCount(int count) {
+    return 'Ordered Items ($count)';
+  }
+
+  @override
+  String get deliveryAddressLabel => 'Delivery Address';
+
+  @override
+  String get paymentMethodLabel => 'Payment Method';
+
+  @override
+  String get paymentStatusLabel => 'Payment Status';
+
+  @override
+  String get orderStatusLabel => 'Order Status';
+
+  @override
+  String get orderReferenceLabel => 'Order Reference';
+
+  @override
+  String get businessNameLabel => 'Business Name';
+
+  @override
+  String get branchLabel => 'Branch';
+
+  @override
+  String get purchaseDescriptionLabel => 'Purchase Description';
+
+  @override
+  String get dateTimeLabel => 'Date & Time';
+
+  @override
+  String get receiptIdLabel => 'Receipt ID';
+
+  @override
+  String get paymentsHistoryLabel => 'Payments History';
+
+  @override
+  String get details => 'Details';
+
+  @override
+  String get viewDetails => 'View Details';
+
+  @override
+  String get closeDetails => 'Close Details';
+
+  @override
+  String get cancelOrder => 'Cancel Order';
+
+  @override
+  String get cancelOrderTitle => 'Cancel Order?';
+
+  @override
+  String cancelOrderConfirmMessage(String orderNumber) {
+    return 'Are you sure you want to cancel order $orderNumber? If the order is still pending, this action will cancel it.';
+  }
+
+  @override
+  String get confirmCancelOrder => 'Yes, Cancel Order';
+
+  @override
+  String get keepOrder => 'Keep Order';
+
+  @override
+  String get orderCancelledSuccess => 'Order cancelled successfully.';
+
+  @override
+  String get orderCancelNotAllowed => 'This order can no longer be cancelled.';
+
+  @override
+  String get trackOrder => 'Track Order';
+
+  @override
+  String get deliveryTracking => 'Delivery Tracking';
+
+  @override
+  String get trackingTimeline => 'Tracking Timeline';
+
+  @override
+  String get noTrackingUpdates => 'No tracking updates available yet.';
+
+  @override
+  String get notAssignedYet => 'Not assigned yet';
+
+  @override
+  String get pay => 'Pay';
+
+  @override
+  String get payWithHesabPay => 'Pay with HesabPay';
+
+  @override
+  String get renewAndPay => 'Renew & Pay';
+
+  @override
+  String get renewLink => 'Renew Link';
+
+  @override
+  String get checkStatus => 'Check Status';
+
+  @override
+  String get hesabPaySecureCheckout => 'HesabPay Secure Checkout';
+
+  @override
+  String get paymentSessionStarted => 'Opening HesabPay checkout session...';
+
+  @override
+  String get paymentSessionFailed =>
+      'Could not start HesabPay payment session.';
+
+  @override
+  String get verifyingPayment => 'Verifying payment with HesabPay...';
+
+  @override
+  String get paymentConfirmedPaid => 'Payment confirmed! Order marked as Paid.';
+
+  @override
+  String get paymentStillPending => 'Payment still pending / unpaid.';
+
+  @override
+  String get paymentLinkExpired => 'Payment link expired (30 min limit)';
+
+  @override
+  String paymentExpiresIn(String time) {
+    return 'Expires in: $time (30 min max)';
+  }
+
+  @override
+  String get expiredLabel => 'Expired';
+
+  @override
+  String get paymentReceipt => 'Payment Receipt';
+
+  @override
+  String get closeReceipt => 'Close Receipt';
+
+  @override
+  String get totalPaidLabel => 'Total Paid';
+
+  @override
+  String get transactionsLabel => 'Transactions';
+
+  @override
+  String get paymentsPageSubtitle =>
+      'Transaction history, payment statuses & billing receipts';
+
+  @override
+  String get loadingOrdersFromServer => 'Loading your orders from server...';
+
+  @override
+  String get loadingPaymentsFromServer =>
+      'Loading your payments from server...';
+
+  @override
+  String noOrdersFound(String filter) {
+    return 'No $filter orders found';
+  }
+
+  @override
+  String noPaymentsFound(String filter) {
+    return 'No $filter payments found';
+  }
+
+  @override
+  String get pullDownToRefresh => 'Pull down to refresh or check back later.';
+
+  @override
+  String get searchDeliveriesHint => 'Search order #, tracking #, seller...';
+
+  @override
+  String get searchPaymentsHint => 'Search invoice #, order #, reference...';
+
+  @override
+  String get loadMore => 'Load More';
+
+  @override
+  String get loadingMore => 'Loading more...';
+
+  @override
+  String paginationSummary(int current, int last, int total) {
+    return 'Page $current of $last ($total total)';
+  }
+
+  @override
   String get sales15dayView => '15 Days Sales';
 
   @override

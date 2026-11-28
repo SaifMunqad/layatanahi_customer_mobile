@@ -1757,6 +1757,564 @@ abstract class AppLocalizations {
   /// **'Strong password generated. Let your password manager save it.'**
   String get strongPasswordGenerated;
 
+  /// Subtitle on My Orders page
+  ///
+  /// In en, this message translates to:
+  /// **'View, pay or cancel orders and track your deliveries'**
+  String get ordersPageSubtitle;
+
+  /// Orders tab label
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get ordersTabOrders;
+
+  /// Delivery tracking tab label
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Tracking'**
+  String get ordersTabDelivery;
+
+  /// Tooltip for refresh orders button
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh orders'**
+  String get refreshOrders;
+
+  /// Tooltip for refresh payments button
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh payments'**
+  String get refreshPayments;
+
+  /// Order/delivery status: Pending
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get statusPending;
+
+  /// Order/delivery status: Processing
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get statusProcessing;
+
+  /// Order status: Processed
+  ///
+  /// In en, this message translates to:
+  /// **'Processed'**
+  String get statusProcessed;
+
+  /// Order/delivery status: Shipped
+  ///
+  /// In en, this message translates to:
+  /// **'Shipped'**
+  String get statusShipped;
+
+  /// Order/delivery status: In Transit
+  ///
+  /// In en, this message translates to:
+  /// **'In Transit'**
+  String get statusInTransit;
+
+  /// Delivery status: Out for Delivery
+  ///
+  /// In en, this message translates to:
+  /// **'Out for Delivery'**
+  String get statusOutForDelivery;
+
+  /// Order/delivery status: Delivered
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get statusDelivered;
+
+  /// Order status: Completed
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get statusCompleted;
+
+  /// Order/delivery status: Cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// Payment badge: Paid
+  ///
+  /// In en, this message translates to:
+  /// **'PAID'**
+  String get paymentStatusPaid;
+
+  /// Payment badge: Unpaid
+  ///
+  /// In en, this message translates to:
+  /// **'UNPAID'**
+  String get paymentStatusUnpaid;
+
+  /// Payment badge: Pending
+  ///
+  /// In en, this message translates to:
+  /// **'PENDING'**
+  String get paymentStatusPending;
+
+  /// Payment badge: Partially Paid
+  ///
+  /// In en, this message translates to:
+  /// **'PARTIAL'**
+  String get paymentStatusPartial;
+
+  /// Payment badge: Refunded
+  ///
+  /// In en, this message translates to:
+  /// **'REFUNDED'**
+  String get paymentStatusRefunded;
+
+  /// Payment badge: Failed
+  ///
+  /// In en, this message translates to:
+  /// **'FAILED'**
+  String get paymentStatusFailed;
+
+  /// Filter chip: Paid
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get filterPaid;
+
+  /// Filter chip: Pending
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get filterPending;
+
+  /// Filter chip: Partial
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get filterPartial;
+
+  /// Filter chip: Refunded
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get filterRefunded;
+
+  /// Filter chip: Failed
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get filterFailed;
+
+  /// Order number label
+  ///
+  /// In en, this message translates to:
+  /// **'Order #'**
+  String get orderNumberLabel;
+
+  /// Invoice number label
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice #'**
+  String get invoiceNumberLabel;
+
+  /// Tracking number label
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking #'**
+  String get trackingNumberLabel;
+
+  /// Shipment method label
+  ///
+  /// In en, this message translates to:
+  /// **'Shipment Method'**
+  String get shipmentMethodLabel;
+
+  /// Delivery state label
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery State'**
+  String get deliveryStateLabel;
+
+  /// Current delivery position label
+  ///
+  /// In en, this message translates to:
+  /// **'Current Position'**
+  String get currentPositionLabel;
+
+  /// Seller label
+  ///
+  /// In en, this message translates to:
+  /// **'Seller'**
+  String get sellerLabel;
+
+  /// Total inline label
+  ///
+  /// In en, this message translates to:
+  /// **'Total:'**
+  String get totalLabel;
+
+  /// Total amount label
+  ///
+  /// In en, this message translates to:
+  /// **'Total Amount'**
+  String get totalAmountLabel;
+
+  /// Grand total label
+  ///
+  /// In en, this message translates to:
+  /// **'Grand Total'**
+  String get grandTotalLabel;
+
+  /// Amount paid label
+  ///
+  /// In en, this message translates to:
+  /// **'Amount Paid'**
+  String get amountPaidLabel;
+
+  /// Balance due label
+  ///
+  /// In en, this message translates to:
+  /// **'Balance Due'**
+  String get balanceDueLabel;
+
+  /// Ordered items header with count
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered Items ({count})'**
+  String orderedItemsCount(int count);
+
+  /// Delivery address label
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Address'**
+  String get deliveryAddressLabel;
+
+  /// Payment method label
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Method'**
+  String get paymentMethodLabel;
+
+  /// Payment status label
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Status'**
+  String get paymentStatusLabel;
+
+  /// Order status label
+  ///
+  /// In en, this message translates to:
+  /// **'Order Status'**
+  String get orderStatusLabel;
+
+  /// Order reference label
+  ///
+  /// In en, this message translates to:
+  /// **'Order Reference'**
+  String get orderReferenceLabel;
+
+  /// Business name label
+  ///
+  /// In en, this message translates to:
+  /// **'Business Name'**
+  String get businessNameLabel;
+
+  /// Branch label
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get branchLabel;
+
+  /// Purchase description label
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase Description'**
+  String get purchaseDescriptionLabel;
+
+  /// Date and time label
+  ///
+  /// In en, this message translates to:
+  /// **'Date & Time'**
+  String get dateTimeLabel;
+
+  /// Receipt ID label
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt ID'**
+  String get receiptIdLabel;
+
+  /// Payments history header inside receipt
+  ///
+  /// In en, this message translates to:
+  /// **'Payments History'**
+  String get paymentsHistoryLabel;
+
+  /// Details action text
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
+  /// View details button label
+  ///
+  /// In en, this message translates to:
+  /// **'View Details'**
+  String get viewDetails;
+
+  /// Close details button label
+  ///
+  /// In en, this message translates to:
+  /// **'Close Details'**
+  String get closeDetails;
+
+  /// Cancel order action label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Order'**
+  String get cancelOrder;
+
+  /// Cancel order confirmation dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Order?'**
+  String get cancelOrderTitle;
+
+  /// Cancel order confirmation message
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to cancel order {orderNumber}? If the order is still pending, this action will cancel it.'**
+  String cancelOrderConfirmMessage(String orderNumber);
+
+  /// Confirm cancel order button
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, Cancel Order'**
+  String get confirmCancelOrder;
+
+  /// Keep order button
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Order'**
+  String get keepOrder;
+
+  /// Toast when order is cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled successfully.'**
+  String get orderCancelledSuccess;
+
+  /// Error when order cannot be cancelled (422)
+  ///
+  /// In en, this message translates to:
+  /// **'This order can no longer be cancelled.'**
+  String get orderCancelNotAllowed;
+
+  /// Track order button label
+  ///
+  /// In en, this message translates to:
+  /// **'Track Order'**
+  String get trackOrder;
+
+  /// Delivery tracking sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery Tracking'**
+  String get deliveryTracking;
+
+  /// Tracking timeline section title
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking Timeline'**
+  String get trackingTimeline;
+
+  /// Empty tracking timeline message
+  ///
+  /// In en, this message translates to:
+  /// **'No tracking updates available yet.'**
+  String get noTrackingUpdates;
+
+  /// Fallback when tracking number not assigned
+  ///
+  /// In en, this message translates to:
+  /// **'Not assigned yet'**
+  String get notAssignedYet;
+
+  /// Pay button label
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get pay;
+
+  /// Pay with HesabPay button label
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with HesabPay'**
+  String get payWithHesabPay;
+
+  /// Renew and pay button label
+  ///
+  /// In en, this message translates to:
+  /// **'Renew & Pay'**
+  String get renewAndPay;
+
+  /// Renew payment link button label
+  ///
+  /// In en, this message translates to:
+  /// **'Renew Link'**
+  String get renewLink;
+
+  /// Check payment status button label
+  ///
+  /// In en, this message translates to:
+  /// **'Check Status'**
+  String get checkStatus;
+
+  /// HesabPay checkout webview title
+  ///
+  /// In en, this message translates to:
+  /// **'HesabPay Secure Checkout'**
+  String get hesabPaySecureCheckout;
+
+  /// Toast when opening HesabPay
+  ///
+  /// In en, this message translates to:
+  /// **'Opening HesabPay checkout session...'**
+  String get paymentSessionStarted;
+
+  /// Toast when HesabPay session creation fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start HesabPay payment session.'**
+  String get paymentSessionFailed;
+
+  /// Toast when verifying payment
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying payment with HesabPay...'**
+  String get verifyingPayment;
+
+  /// Toast when payment succeeds
+  ///
+  /// In en, this message translates to:
+  /// **'Payment confirmed! Order marked as Paid.'**
+  String get paymentConfirmedPaid;
+
+  /// Toast when payment is still pending
+  ///
+  /// In en, this message translates to:
+  /// **'Payment still pending / unpaid.'**
+  String get paymentStillPending;
+
+  /// Banner when HesabPay link expired
+  ///
+  /// In en, this message translates to:
+  /// **'Payment link expired (30 min limit)'**
+  String get paymentLinkExpired;
+
+  /// Countdown label for HesabPay link
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in: {time} (30 min max)'**
+  String paymentExpiresIn(String time);
+
+  /// Short expired chip label
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get expiredLabel;
+
+  /// Payment receipt sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Receipt'**
+  String get paymentReceipt;
+
+  /// Close receipt button label
+  ///
+  /// In en, this message translates to:
+  /// **'Close Receipt'**
+  String get closeReceipt;
+
+  /// Total paid summary label
+  ///
+  /// In en, this message translates to:
+  /// **'Total Paid'**
+  String get totalPaidLabel;
+
+  /// Transactions count summary label
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get transactionsLabel;
+
+  /// Subtitle on My Payments page
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction history, payment statuses & billing receipts'**
+  String get paymentsPageSubtitle;
+
+  /// Loading state on My Orders page
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your orders from server...'**
+  String get loadingOrdersFromServer;
+
+  /// Loading state on My Payments page
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your payments from server...'**
+  String get loadingPaymentsFromServer;
+
+  /// Empty state for orders filter
+  ///
+  /// In en, this message translates to:
+  /// **'No {filter} orders found'**
+  String noOrdersFound(String filter);
+
+  /// Empty state for payments filter
+  ///
+  /// In en, this message translates to:
+  /// **'No {filter} payments found'**
+  String noPaymentsFound(String filter);
+
+  /// Empty state helper subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down to refresh or check back later.'**
+  String get pullDownToRefresh;
+
+  /// Search hint on Delivery Tracking tab
+  ///
+  /// In en, this message translates to:
+  /// **'Search order #, tracking #, seller...'**
+  String get searchDeliveriesHint;
+
+  /// Search hint on My Payments page
+  ///
+  /// In en, this message translates to:
+  /// **'Search invoice #, order #, reference...'**
+  String get searchPaymentsHint;
+
+  /// Pagination load more button
+  ///
+  /// In en, this message translates to:
+  /// **'Load More'**
+  String get loadMore;
+
+  /// Pagination loading more indicator
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more...'**
+  String get loadingMore;
+
+  /// Pagination summary label
+  ///
+  /// In en, this message translates to:
+  /// **'Page {current} of {last} ({total} total)'**
+  String paginationSummary(int current, int last, int total);
+
   /// No description provided for @sales15dayView.
   ///
   /// In en, this message translates to:
