@@ -1,17 +1,31 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/app_page_header.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/auth_guard.dart';
+import 'package:layatanahi_mobile/layouts/notification_preferences_page.dart';
+import 'package:layatanahi_mobile/layouts/notifications/notification_feed_list.dart';
+import 'package:layatanahi_mobile/layouts/notifications/notification_filter_and_empty.dart';
+import 'package:layatanahi_mobile/services/customer_deep_link_router.dart';
+import 'package:layatanahi_mobile/services/customer_notification_i18n.dart';
+import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
-/// Independent Notification Page Layout.
+/// Customer Notifications Inbox Layout backed by `/api/v1/customer/notifications/*`.
 ///
-/// Displays real-time order alerts, security notices, promotional deals,
-/// and platform announcements with category filtering and read status.
+/// Features:
+/// - Real-time feed from [CustomerNotificationService] (FCM + optional SSE)
+/// - Localized `title`, `body`, and `section_key` with `:placeholder` interpolation
+/// - Category filtering (`all`, `orders`, `delivery`, `payments`, `support`, `account`, `promotions`)
+/// - Mark-one-read + Deep Link routing on tap, Mark-all-read, Delete one, Delete all read
+/// - Header shortcut to [CustomerNotificationPreferencesPage]
 class NotificationLayout extends StatefulWidget {
+  /// Primary accent color for interactive actions and unread styling.
   final Color brandColor;
 
+  /// Creates a [NotificationLayout].
   const NotificationLayout({
     super.key,
     this.brandColor = Colors.cyan,
@@ -22,364 +36,230 @@ class NotificationLayout extends StatefulWidget {
 }
 
 class _NotificationLayoutState extends State<NotificationLayout> {
-  String _selectedFilter = 'All';
+  static const List<String> _filters = [
+    'all',
+    ...CustomerNotificationI18n.customerCategories,
+  ];
 
-  final List<String> _filters = const ['All', 'Orders', 'Promos', 'Security'];
-
-  late List<_NotificationItem> _notifications;
+  String _selectedFilter = 'all';
+  bool _wasLoggedIn = false;
 
   @override
   void initState() {
     super.initState();
-    _notifications = [
-      _NotificationItem(
-        id: '1',
-        title: 'Order Shipped!',
-        body: 'Your package #LT-8921 with Wireless Headphones has been handed over to courier.',
-        timestamp: '10m ago',
-        category: 'Orders',
-        icon: Icons.local_shipping_rounded,
-        isRead: false,
-      ),
-      _NotificationItem(
-        id: '2',
-        title: 'Flash Sale: 25% Off Electronics',
-        body: 'Special weekend deal on certified smartphones, tablets & accessories.',
-        timestamp: '1h ago',
-        category: 'Promos',
-        icon: Icons.local_offer_rounded,
-        isRead: false,
-      ),
-      _NotificationItem(
-        id: '3',
-        title: 'Passkey Authentication Successful',
-        body: 'You successfully signed in using biometric verification on this Android device.',
-        timestamp: '3h ago',
-        category: 'Security',
-        icon: Icons.shield_rounded,
-        isRead: true,
-      ),
-      _NotificationItem(
-        id: '4',
-        title: 'Order Delivered',
-        body: 'Order #LT-7840 was delivered to your address in Shar-e-Naw, Kabul.',
-        timestamp: 'Yesterday',
-        category: 'Orders',
-        icon: Icons.verified_rounded,
-        isRead: true,
-      ),
-      _NotificationItem(
-        id: '5',
-        title: 'New Merchant Nearby: Kabul Tech Hub',
-        body: 'Check out newly verified tech supplier offering genuine parts and fast delivery.',
-        timestamp: '2 days ago',
-        category: 'Promos',
-        icon: Icons.storefront_rounded,
-        isRead: true,
-      ),
-    ];
-  }
-
-  void _markAllAsRead() {
-    final l10n = AppLocalizations.of(context);
-    setState(() {
-      for (var i = 0; i < _notifications.length; i++) {
-        _notifications[i] = _notifications[i].copyWith(isRead: true);
-      }
-    });
-
-    AppToast.success(l10n?.allNotificationsMarkedRead ?? 'All notifications marked as read');
-  }
-
-  void _toggleRead(String id) {
-    setState(() {
-      final index = _notifications.indexWhere((n) => n.id == id);
-      if (index != -1) {
-        _notifications[index] = _notifications[index].copyWith(
-          isRead: !_notifications[index].isRead,
+    _wasLoggedIn = AppController.instance.isLoggedIn;
+    AppController.instance.addListener(_onAuthChanged);
+    if (_wasLoggedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !AppController.instance.isLoggedIn) {
+          return;
+        }
+        unawaited(
+          CustomerNotificationService.instance.fetchFeed(
+            category: _selectedFilter == 'all' ? null : _selectedFilter,
+          ),
         );
-      }
-    });
+      });
+    }
   }
 
-  String _getFilterLabel(String filter, AppLocalizations? l10n) {
-    switch (filter) {
-      case 'All':
-        return l10n?.filterAll ?? 'All';
-      case 'Orders':
-        return l10n?.filterOrders ?? 'Orders';
-      case 'Promos':
-        return l10n?.filterPromos ?? 'Promos';
-      case 'Security':
-        return l10n?.filterSecurity ?? 'Security';
-      default:
-        return filter;
+  @override
+  void dispose() {
+    AppController.instance.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  void _onAuthChanged() {
+    final nowLoggedIn = AppController.instance.isLoggedIn;
+    if (nowLoggedIn != _wasLoggedIn) {
+      _wasLoggedIn = nowLoggedIn;
+      if (nowLoggedIn && mounted) {
+        unawaited(
+          CustomerNotificationService.instance.fetchFeed(
+            category: _selectedFilter == 'all' ? null : _selectedFilter,
+          ),
+        );
+      } else if (mounted) {
+        setState(() {});
+      }
     }
+  }
+
+  Future<void> _refresh() async {
+    if (!AppController.instance.isLoggedIn) {
+      return;
+    }
+    await CustomerNotificationService.instance.fetchFeed(
+      page: 1,
+      category: _selectedFilter == 'all' ? null : _selectedFilter,
+    );
+  }
+
+  Future<void> _markAllAsRead() async {
+    final l10n = AppLocalizations.of(context);
+    await CustomerNotificationService.instance.markAllAsRead();
+    if (!mounted) {
+      return;
+    }
+    AppToast.success(
+      l10n?.allNotificationsMarkedRead ?? 'All notifications marked as read',
+    );
+  }
+
+  Future<void> _deleteAllRead() async {
+    await CustomerNotificationService.instance.deleteAllRead();
+    if (!mounted) {
+      return;
+    }
+    AppToast.info('Read notifications cleared.');
+  }
+
+  Future<void> _onNotificationTap(CustomerNotificationItem item) async {
+    if (!item.isRead && item.id > 0) {
+      unawaited(CustomerNotificationService.instance.markAsRead(item.id));
+    }
+    if (item.deepLink != null ||
+        (item.actionUrl != null && item.actionUrl!.trim().isNotEmpty)) {
+      await CustomerDeepLinkRouter.instance.handleNotificationTap(
+        deepLink: item.deepLink,
+        actionUrl: item.actionUrl,
+      );
+    }
+  }
+
+  void _openPreferences() {
+    pushSignedIn<void>(
+      context,
+      CustomerNotificationPreferencesPage(brandColor: widget.brandColor),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final locale = AppController.instance.locale;
+    final hPadding =
+        AppResponsive.horizontalPadding(context, defaultPadding: 16.0);
 
-    final filtered = _selectedFilter == 'All'
-        ? _notifications
-        : _notifications.where((n) => n.category == _selectedFilter).toList();
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        AppController.instance,
+        CustomerNotificationService.instance,
+      ]),
+      builder: (context, _) {
+        final isLoggedIn = AppController.instance.isLoggedIn;
+        final service = CustomerNotificationService.instance;
+        final allItems = service.feed;
+        final filtered = _selectedFilter == 'all'
+            ? allItems
+            : allItems
+                .where(
+                  (n) =>
+                      n.category.toLowerCase() == _selectedFilter ||
+                      n.section.toLowerCase() == _selectedFilter,
+                )
+                .toList();
+        final unreadCount = service.unreadCount;
+        final hasReadItems = allItems.any((n) => n.isRead);
 
-    final unreadCount = _notifications.where((n) => !n.isRead).length;
-    final hPadding = AppResponsive.horizontalPadding(context, defaultPadding: 16.0);
-
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Page Header with Title and Action Buttons (Mark read and Settings)
-            AppPageHeader(
-              title: l10n?.notifications ?? 'Notifications',
-              brandColor: widget.brandColor,
-              padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 6.0),
-              actions: [
-                if (unreadCount > 0)
-                  TextButton.icon(
-                    onPressed: _markAllAsRead,
-                    icon: Icon(Icons.done_all_rounded, size: 18, color: widget.brandColor),
-                    label: Text(
-                      l10n?.markRead ?? 'Mark read',
-                      style: TextStyle(
-                        color: widget.brandColor,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            // Filter Pills
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: hPadding, vertical: 8.0),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: _filters.map((filter) {
-                    final isSelected = _selectedFilter == filter;
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8.0),
-                      child: ChoiceChip(
-                        label: Text(_getFilterLabel(filter, l10n)),
-                        selected: isSelected,
-                        showCheckmark: false,
-                        shape: const StadiumBorder(),
-                        selectedColor: widget.brandColor.withValues(alpha: 0.18),
-                        labelStyle: TextStyle(
-                          color: isSelected
-                              ? widget.brandColor
-                              : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                          fontSize: 13,
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          body: SafeArea(
+            child: Column(
+              children: [
+                AppPageHeader(
+                  title: l10n?.notifications ?? 'Notifications',
+                  brandColor: widget.brandColor,
+                  padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 6.0),
+                  actions: [
+                    if (isLoggedIn && unreadCount > 0)
+                      TextButton.icon(
+                        onPressed: _markAllAsRead,
+                        icon: Icon(
+                          Icons.done_all_rounded,
+                          size: 18,
+                          color: widget.brandColor,
                         ),
-                        side: BorderSide(
-                          color: isSelected
-                              ? widget.brandColor
-                              : (isDark ? const Color(0xFF2C394A) : Colors.grey.shade300),
-                        ),
-                        onSelected: (val) {
-                          if (val) setState(() => _selectedFilter = filter);
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-
-            // Notification List
-            Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.notifications_off_outlined,
-                            size: 64,
-                            color: Colors.grey.shade400,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            l10n?.noNotificationsInFilter(_getFilterLabel(_selectedFilter, l10n)) ??
-                                'No notifications in $_selectedFilter',
-                            style: TextStyle(
-                              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.separated(
-                      padding: EdgeInsets.fromLTRB(hPadding, 8.0, hPadding, 100.0),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final item = filtered[index];
-                        return _NotificationCard(
-                          item: item,
-                          brandColor: widget.brandColor,
-                          isDark: isDark,
-                          onTap: () => _toggleRead(item.id),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationItem {
-  final String id;
-  final String title;
-  final String body;
-  final String timestamp;
-  final String category;
-  final IconData icon;
-  final bool isRead;
-
-  const _NotificationItem({
-    required this.id,
-    required this.title,
-    required this.body,
-    required this.timestamp,
-    required this.category,
-    required this.icon,
-    required this.isRead,
-  });
-
-  _NotificationItem copyWith({
-    String? id,
-    String? title,
-    String? body,
-    String? timestamp,
-    String? category,
-    IconData? icon,
-    bool? isRead,
-  }) {
-    return _NotificationItem(
-      id: id ?? this.id,
-      title: title ?? this.title,
-      body: body ?? this.body,
-      timestamp: timestamp ?? this.timestamp,
-      category: category ?? this.category,
-      icon: icon ?? this.icon,
-      isRead: isRead ?? this.isRead,
-    );
-  }
-}
-
-class _NotificationCard extends StatelessWidget {
-  final _NotificationItem item;
-  final Color brandColor;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  const _NotificationCard({
-    required this.item,
-    required this.brandColor,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cardBg = item.isRead
-        ? (isDark ? const Color(0xFF1B232D) : Colors.white)
-        : (isDark
-            ? brandColor.withValues(alpha: 0.12)
-            : brandColor.withValues(alpha: 0.06));
-
-    final cardBorder = item.isRead
-        ? (isDark ? const Color(0xFF2C394A) : Colors.grey.shade200)
-        : brandColor.withValues(alpha: 0.4);
-
-    return AppCard(
-      color: cardBg,
-      borderColor: cardBorder,
-      borderWidth: item.isRead ? 1.0 : 1.5,
-      padding: const EdgeInsets.all(14.0),
-      onTap: onTap,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: item.isRead
-                    ? brandColor.withValues(alpha: 0.15)
-                    : brandColor,
-                child: Icon(
-                  item.icon,
-                  color: item.isRead ? brandColor : Colors.white,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.title,
-                            style: TextStyle(
-                              fontWeight:
-                                  item.isRead ? FontWeight.w600 : FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                        if (!item.isRead) ...[
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: brandColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Text(
-                          item.timestamp,
+                        label: Text(
+                          l10n?.markRead ?? 'Mark read',
                           style: TextStyle(
-                            fontSize: 11,
-                            color: isDark
-                                ? Colors.grey.shade400
-                                : Colors.grey.shade600,
+                            color: widget.brandColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.body,
-                      style: TextStyle(
-                        fontSize: 12,
+                      ),
+                    if (isLoggedIn && hasReadItems)
+                      IconButton(
+                        tooltip: l10n?.componentsNotificationsDeleteAllRead ??
+                            'Delete all read notifications',
+                        onPressed: _deleteAllRead,
+                        icon: Icon(
+                          Icons.delete_sweep_outlined,
+                          color: isDark
+                              ? Colors.grey.shade300
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                    IconButton(
+                      tooltip: l10n?.notificationSettings ??
+                          'Notification Preferences',
+                      onPressed: _openPreferences,
+                      icon: Icon(
+                        Icons.settings_outlined,
                         color: isDark
                             ? Colors.grey.shade300
                             : Colors.grey.shade700,
-                        height: 1.35,
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
+                NotificationCategoryFilterBar(
+                  filters: _filters,
+                  selectedFilter: _selectedFilter,
+                  horizontalPadding: hPadding,
+                  brandColor: widget.brandColor,
+                  locale: locale,
+                  onSelected: (filter) {
+                    setState(() => _selectedFilter = filter);
+                    if (isLoggedIn) {
+                      unawaited(
+                        service.fetchFeed(
+                          page: 1,
+                          category: filter == 'all' ? null : filter,
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const SizedBox(height: 6),
+                Expanded(
+                  child: !isLoggedIn
+                      ? NotificationSignedOutState(
+                          horizontalPadding: hPadding,
+                          brandColor: widget.brandColor,
+                          onSignIn: () => requireSignIn(context),
+                        )
+                      : service.isLoadingFeed && filtered.isEmpty
+                          ? const Center(child: CircularProgressIndicator())
+                          : NotificationFeedList(
+                              items: filtered,
+                              selectedFilter: _selectedFilter,
+                              locale: locale,
+                              horizontalPadding: hPadding,
+                              brandColor: widget.brandColor,
+                              isDark: isDark,
+                              service: service,
+                              onRefresh: _refresh,
+                              onTapItem: _onNotificationTap,
+                            ),
+                ),
+              ],
+            ),
           ),
+        );
+      },
     );
   }
 }
