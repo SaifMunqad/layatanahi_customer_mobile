@@ -85,6 +85,7 @@ class MobileAuthTransport implements AuthTransport {
   }) async {
     final res = await ApiService.instance.delete(
       path,
+      body: body,
       headers: headers,
       includeAuth: includeAuth,
     );

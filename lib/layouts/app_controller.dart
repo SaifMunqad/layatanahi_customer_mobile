@@ -31,6 +31,7 @@ abstract class _AppControllerBase extends ChangeNotifier {
   final AppAuthSessionCoordinator _session = AppAuthSessionCoordinator();
   bool _isLoggedIn = false;
   String? _authToken;
+  int? _currentUserId;
   UserProfile _userProfile = _emptyProfile();
 
   static UserProfile _emptyProfile() => UserProfile(
@@ -88,6 +89,10 @@ class AppController extends _AppControllerBase
   /// Active bearer token when signed in.
   String? get authToken => _authToken;
 
+  /// Numeric backend user ID for the active session, when known.
+  int? get currentUserId =>
+      _currentUserId ?? _session.registry.state.activeAccount?.userId;
+
   /// Locally saved customer accounts available for fast switching.
   List<SavedAccountSession> get savedAccounts => _session.savedAccounts;
 
@@ -113,6 +118,7 @@ class AppController extends _AppControllerBase
     _isLoggedIn = value;
     if (!value) {
       _authToken = null;
+      _currentUserId = null;
       _session.resetInMemory();
       SecureTokenStorage.instance.clearMemoryForTesting();
     }
@@ -127,6 +133,7 @@ class AppController extends _AppControllerBase
     await SecureTokenStorage.instance.deleteToken();
     _isLoggedIn = false;
     _authToken = null;
+    _currentUserId = null;
     _userProfile = _AppControllerBase._emptyProfile();
     notifyListeners();
   }
@@ -247,6 +254,7 @@ class AppController extends _AppControllerBase
     if (active != null) {
       _isLoggedIn = true;
       _authToken = active.token;
+      _currentUserId = active.userId;
       final dbUserId = active.userName.trim().isNotEmpty
           ? active.userName.trim()
           : active.accountId;

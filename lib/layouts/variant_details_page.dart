@@ -27,12 +27,17 @@ class VariantDetailsPage extends StatefulWidget {
   /// Accent color applied across buttons, borders, and highlights.
   final Color brandColor;
 
+  /// Whether to query `/v1/customer/products/variant/{id}` before
+  /// `/v1/customer/variants/{id}` (used for `scout_variants` search results).
+  final bool preferProductVariantEndpoint;
+
   /// Creates a [VariantDetailsPage].
   const VariantDetailsPage({
     super.key,
     required this.variantId,
     this.initialResult,
     this.brandColor = Colors.cyan,
+    this.preferProductVariantEndpoint = false,
   });
 
   @override
@@ -59,6 +64,7 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
 
     final result = await DiscoverSearchService.instance.fetchVariantDetails(
       widget.variantId,
+      preferProductVariantEndpoint: widget.preferProductVariantEndpoint,
     );
     if (!mounted) return;
 

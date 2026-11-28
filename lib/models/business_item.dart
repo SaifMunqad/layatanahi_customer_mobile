@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/models/business_branch.dart';
 import 'package:layatanahi_mobile/models/business_sample_data.dart';
+import 'package:layatanahi_mobile/services/api/api_models.dart';
 
 export 'package:layatanahi_mobile/models/business_branch.dart';
 
@@ -199,8 +200,8 @@ class BusinessItem {
       address: effectiveAddress,
       city: city,
       icon: Icons.storefront_rounded,
-      logoUrl: img,
-      coverUrl: cover,
+      logoUrl: ApiConfig.resolveImageUrl(img),
+      coverUrl: ApiConfig.resolveImageUrl(cover),
       website: website,
       phone: phone,
       whatsapp: whatsapp,

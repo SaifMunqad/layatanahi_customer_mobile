@@ -45,13 +45,6 @@ mixin _CustomerNotificationPushMixin on _CustomerNotificationServiceBase {
       );
 
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-        provisional: false,
-      );
-
       await messaging.setForegroundNotificationPresentationOptions(
         alert: true,
         badge: true,
@@ -95,6 +88,177 @@ mixin _CustomerNotificationPushMixin on _CustomerNotificationServiceBase {
       _firebaseReady = false;
       debugPrint('Customer Firebase Messaging unavailable: $e');
     }
+  }
+
+  String _softAskUserKey() {
+    final userId = AppController.instance.currentUserId;
+    if (userId != null) {
+      return 'uid_$userId';
+    }
+    final username = AppController.instance.userProfile.username.trim();
+    if (username.isNotEmpty) {
+      return 'uname_$username';
+    }
+    final email = AppController.instance.userProfile.email.trim();
+    if (email.isNotEmpty) {
+      return 'email_$email';
+    }
+    return 'signed_in_user';
+  }
+
+  String _softAskPrefKey() =>
+      'notif_permission_prompt_dismissed_${_softAskUserKey()}';
+
+  /// Returns whether OS notification permission is currently granted.
+  Future<bool> hasNotificationPermission() async {
+    final override = debugHasPermissionOverride;
+    if (override != null) {
+      return override();
+    }
+    if (!_isSupportedRuntime) {
+      return true;
+    }
+    try {
+      if (Platform.isIOS) {
+        if (!_firebaseReady) {
+          return false;
+        }
+        final settings = await FirebaseMessaging.instance
+            .getNotificationSettings();
+        return settings.authorizationStatus == AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional;
+      }
+      if (Platform.isAndroid) {
+        return await SystemNotificationService.instance
+            .areSystemNotificationsEnabled();
+      }
+    } catch (e) {
+      debugPrint('Check notification permission failed: $e');
+    }
+    return true;
+  }
+
+  /// Whether the active signed-in user already dismissed or completed the
+  /// post-login notification soft-ask prompt.
+  Future<bool> isNotificationPromptDismissed() async {
+    if (!AppController.instance.isLoggedIn) {
+      return false;
+    }
+    final userKey = _softAskUserKey();
+    if (_dismissedSoftAskUsers.contains(userKey)) {
+      return true;
+    }
+    if (AppDatabase.instance.isOpen) {
+      try {
+        final saved = await AppDatabase.instance.getPreference(
+          _softAskPrefKey(),
+        );
+        if (saved == '1') {
+          _dismissedSoftAskUsers.add(userKey);
+          return true;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  /// Records that the active signed-in user handled or dismissed the in-app
+  /// notification pre-prompt so it will not reappear automatically.
+  Future<void> markNotificationPermissionPromptHandled() async {
+    if (!AppController.instance.isLoggedIn) {
+      return;
+    }
+    final userKey = _softAskUserKey();
+    _dismissedSoftAskUsers.add(userKey);
+    if (AppDatabase.instance.isOpen) {
+      try {
+        await AppDatabase.instance.savePreference(_softAskPrefKey(), '1');
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  /// Returns `true` only when a user is signed in, has not dismissed the
+  /// in-app soft-ask prompt, and does not yet have OS notification permission.
+  Future<bool> shouldShowPostLoginNotificationPrompt() async {
+    if (!AppController.instance.isLoggedIn || _softAskInFlight) {
+      return false;
+    }
+    if (await isNotificationPromptDismissed()) {
+      return false;
+    }
+    if (await hasNotificationPermission()) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Requests the OS notification permission dialog explicitly after the user
+  /// agrees in an in-app pre-prompt. Never prompts when signed out.
+  Future<bool> requestOsNotificationPermission() async {
+    if (!AppController.instance.isLoggedIn) {
+      return false;
+    }
+
+    final override = debugRequestOsPermissionOverride;
+    if (override != null) {
+      final granted = await override();
+      if (granted) {
+        await markNotificationPermissionPromptHandled();
+        unawaited(registerCurrentPushToken());
+      }
+      notifyListeners();
+      return granted;
+    }
+
+    if (!_isSupportedRuntime) {
+      return false;
+    }
+
+    var granted = false;
+    try {
+      if (Platform.isAndroid) {
+        final androidGranted = await requestAndroidNotificationPermission(
+          _localNotifications,
+        );
+        if (androidGranted != null) {
+          granted = androidGranted;
+        } else if (_firebaseReady) {
+          final settings = await FirebaseMessaging.instance.requestPermission(
+            alert: true,
+            badge: true,
+            sound: true,
+            provisional: false,
+          );
+          granted =
+              settings.authorizationStatus == AuthorizationStatus.authorized ||
+              settings.authorizationStatus == AuthorizationStatus.provisional;
+        }
+        if (!granted) {
+          granted = await hasNotificationPermission();
+        }
+      } else if (Platform.isIOS && _firebaseReady) {
+        final settings = await FirebaseMessaging.instance.requestPermission(
+          alert: true,
+          badge: true,
+          sound: true,
+          provisional: false,
+        );
+        granted =
+            settings.authorizationStatus == AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional;
+      }
+    } catch (e) {
+      debugPrint('Request OS notification permission failed: $e');
+      granted = false;
+    }
+
+    if (granted) {
+      await markNotificationPermissionPromptHandled();
+      unawaited(registerCurrentPushToken());
+    }
+    notifyListeners();
+    return granted;
   }
 
   Future<String?> _resolveFcmToken() async {

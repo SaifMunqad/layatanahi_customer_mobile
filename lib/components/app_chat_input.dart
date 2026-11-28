@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 
-/// Unified chat input component for AI Assistant and Business Branch chat screens.
+/// Unified chat input component for Support Tickets, AI Assistant, and Chat
+/// screens.
 ///
 /// Features:
 /// - Sits flush on bottom zero without redundant stacked padding.
-/// - Pill-shaped text input with adaptive light/dark backgrounds and borders.
-/// - Brand-accented circular send button.
-/// - Automatically aligns horizontal size with responsive message list boundaries.
-/// - Supports both keyboard 'Enter/Send' action and button tap.
+/// - Starts at 1 line (44px pill) vertically centered with the 44x44 circular
+///   send button, expanding dynamically up to 4 lines on newline input.
+/// - Adaptive light/dark backgrounds and borders aligned with responsive
+///   message list boundaries.
 class AppChatInput extends StatelessWidget {
   /// Controller managing the text being edited.
   final TextEditingController controller;
@@ -28,7 +29,8 @@ class AppChatInput extends StatelessWidget {
   /// Whether the input is active.
   final bool enabled;
 
-  /// Optional custom horizontal padding. If null, matches [AppResponsive.horizontalPadding].
+  /// Optional custom horizontal padding. If null, matches
+  /// [AppResponsive.horizontalPadding].
   final double? horizontalPadding;
 
   /// Whether to apply bottom safe area padding. Defaults to true.
@@ -49,6 +51,19 @@ class AppChatInput extends StatelessWidget {
   /// Optional send button tooltip.
   final String? sendTooltip;
 
+  /// Optional key attached to the inner [TextField].
+  final Key? inputKey;
+
+  /// Optional key attached to the send action button.
+  final Key? sendButtonKey;
+
+  /// Whether a message submission is currently in flight.
+  final bool isSending;
+
+  /// Keyboard action button behavior. Defaults to [TextInputAction.newline]
+  /// so pressing Enter inserts a newline and grows the input up to 4 lines.
+  final TextInputAction textInputAction;
+
   const AppChatInput({
     super.key,
     required this.controller,
@@ -64,10 +79,14 @@ class AppChatInput extends StatelessWidget {
     this.maxLength,
     this.stopTooltip,
     this.sendTooltip,
+    this.inputKey,
+    this.sendButtonKey,
+    this.isSending = false,
+    this.textInputAction = TextInputAction.newline,
   });
 
   void _submit() {
-    if (!enabled || isStreaming) return;
+    if (!enabled || isStreaming || isSending) return;
     final text = controller.text.trim();
     if (text.isNotEmpty) {
       onSend(text);
@@ -82,6 +101,7 @@ class AppChatInput extends StatelessWidget {
         AppResponsive.horizontalPadding(context, defaultPadding: 16.0);
 
     final showStop = isStreaming && onStop != null;
+    final isMultilineNewline = textInputAction == TextInputAction.newline;
 
     return Container(
       decoration: BoxDecoration(
@@ -103,58 +123,96 @@ class AppChatInput extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E2630) : Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(24),
+                    color: isDark
+                        ? const Color(0xFF1E2630)
+                        : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade300,
+                      color: isDark
+                          ? const Color(0xFF2C394A)
+                          : Colors.grey.shade300,
                     ),
                   ),
-                  child: TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    enabled: enabled,
-                    minLines: 1,
-                    maxLines: 4,
-                    maxLength: maxLength,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _submit(),
-                    style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
-                      fontSize: 14,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: hintText,
-                      hintStyle: TextStyle(
-                        color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
+                  child: Align(
+                    alignment: Alignment.center,
+                    heightFactor: 1.0,
+                    child: TextField(
+                      key: inputKey,
+                      controller: controller,
+                      focusNode: focusNode,
+                      enabled: enabled,
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: maxLength,
+                      keyboardType: isMultilineNewline
+                          ? TextInputType.multiline
+                          : TextInputType.text,
+                      textInputAction: textInputAction,
+                      textAlignVertical: TextAlignVertical.center,
+                      onSubmitted: isMultilineNewline ? null : (_) => _submit(),
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black87,
                         fontSize: 14,
+                        height: 1.35,
                       ),
-                      border: InputBorder.none,
-                      isDense: true,
-                      counterText: '',
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: InputDecoration(
+                        hintText: hintText,
+                        hintStyle: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontSize: 14,
+                          height: 1.35,
+                        ),
+                        border: InputBorder.none,
+                        isDense: true,
+                        counterText: '',
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 11),
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: showStop
-                    ? (isDark ? Colors.red.shade400 : Colors.red.shade600)
-                    : brandColor,
-                child: IconButton(
-                  padding: EdgeInsets.zero,
-                  tooltip: showStop ? stopTooltip : sendTooltip,
-                  icon: Icon(
-                    showStop ? Icons.stop_rounded : Icons.send_rounded,
-                    color: Colors.white,
-                    size: showStop ? 20 : 18,
-                  ),
-                  onPressed: showStop
-                      ? onStop
-                      : (enabled ? _submit : null),
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: Material(
+                  color: showStop
+                      ? (isDark ? Colors.red.shade400 : Colors.red.shade600)
+                      : brandColor,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: isSending
+                      ? const Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )
+                      : IconButton(
+                          key: sendButtonKey,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 44,
+                            height: 44,
+                          ),
+                          padding: EdgeInsets.zero,
+                          tooltip: showStop ? stopTooltip : sendTooltip,
+                          icon: Icon(
+                            showStop ? Icons.stop_rounded : Icons.send_rounded,
+                            color: Colors.white,
+                            size: showStop ? 20 : 19,
+                          ),
+                          onPressed: showStop
+                              ? onStop
+                              : (enabled ? _submit : null),
+                        ),
                 ),
               ),
             ],

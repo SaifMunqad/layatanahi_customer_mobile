@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:layatanahi_mobile/components/app_card.dart';
+import 'package:layatanahi_mobile/components/app_chat_input.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
-import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/messages/chat_message_bubble.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
+import 'package:layatanahi_mobile/services/customer_support_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
-/// Conversation detail screen for a single customer support ticket.
+/// Conversation detail screen for a single customer support ticket
+/// (`GET /api/v1/customer/tickets/{ticketId}`).
+///
+/// Mirrors the normal chat window (`BranchChatPage`) layout and bottom
+/// `AppChatInput`, clearly indicating that messages are sent to Layatanahi
+/// Support.
 class TicketThreadScreen extends StatefulWidget {
   /// Unique ticket identifier on the server.
   final int ticketId;
 
-  /// Initial ticket payload passed from the ticket inbox.
+  /// Initial ticket payload passed from the ticket inbox or creation flow.
   final Map<String, dynamic> initialTicket;
 
   /// Primary brand accent color.
@@ -20,7 +29,7 @@ class TicketThreadScreen extends StatefulWidget {
     super.key,
     required this.ticketId,
     required this.initialTicket,
-    required this.brandColor,
+    this.brandColor = Colors.cyan,
   });
 
   @override
@@ -29,206 +38,444 @@ class TicketThreadScreen extends StatefulWidget {
 
 class _TicketThreadScreenState extends State<TicketThreadScreen> {
   final TextEditingController _replyController = TextEditingController();
-  late Map<String, dynamic> _ticket;
-  List<Map<String, dynamic>> _messages = [];
+  final ScrollController _scrollController = ScrollController();
+
+  late SupportTicket _ticket;
+  List<SupportTicketMessage> _messages = [];
   bool _isLoading = true;
   bool _sending = false;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _ticket = widget.initialTicket;
+    _ticket = SupportTicket.fromJson({
+      'id': widget.ticketId,
+      ...widget.initialTicket,
+    });
+    _messages = List<SupportTicketMessage>.from(_ticket.messages);
+    AppController.instance.addListener(_onAppSettingsChanged);
     _loadThread();
   }
 
   @override
   void dispose() {
+    AppController.instance.removeListener(_onAppSettingsChanged);
     _replyController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadThread() async {
-    setState(() => _isLoading = true);
-    final res = await ApiService.instance.get(
-      '/v1/customer/support-tickets/${widget.ticketId}',
-    );
-    if (!mounted) {
-      return;
+  void _onAppSettingsChanged() {
+    if (mounted) {
+      setState(() {});
     }
-    if (res.isSuccess && res.data is Map) {
-      final root = res.data as Map;
-      final data = root['data'] is Map ? root['data'] as Map : root;
-      _ticket = data.map((k, v) => MapEntry(k.toString(), v));
-      final rawMsgs = (_ticket['messages'] ??
-          _ticket['replies'] ??
-          root['messages']) as List?;
-      _messages = (rawMsgs ?? const [])
-          .whereType<Map>()
-          .map((e) => e.map((k, v) => MapEntry(k.toString(), v)))
-          .toList();
-    }
-    setState(() => _isLoading = false);
   }
 
-  Future<void> _sendReply() async {
-    final text = _replyController.text.trim();
-    if (text.isEmpty || _sending) {
+  Future<void> _loadThread() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final result = await CustomerSupportService.instance.fetchTicketDetail(
+      widget.ticketId,
+    );
+    if (!mounted) return;
+
+    if (result.success && result.ticket != null) {
+      setState(() {
+        _ticket = result.ticket!;
+        _messages = List<SupportTicketMessage>.from(result.ticket!.messages);
+        _isLoading = false;
+      });
+      _scrollToBottom();
+    } else {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = result.success ? null : result.message;
+      });
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    });
+  }
+
+  Future<void> _sendReply(String rawText) async {
+    final text = rawText.trim();
+    if (text.isEmpty || _sending || !_ticket.canReply) {
       return;
     }
+
     final l10n = AppLocalizations.of(context);
     setState(() => _sending = true);
 
-    var res = await ApiService.instance.post(
-      '/v1/customer/support-tickets/${widget.ticketId}/reply',
-      body: {'message': text},
+    final result = await CustomerSupportService.instance.replyToTicket(
+      widget.ticketId,
+      message: text,
     );
-    if (!res.isSuccess && res.statusCode == 404) {
-      res = await ApiService.instance.post(
-        '/v1/customer/support-tickets/${widget.ticketId}/replies',
-        body: {'message': text},
-      );
-    }
 
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     setState(() => _sending = false);
-    if (res.isSuccess) {
+
+    if (result.success) {
       _replyController.clear();
       AppToast.success(
-        l10n?.pagesCustomerSupportTicketsReplySent ?? 'Reply sent.',
+        l10n?.pagesCustomerSupportTicketsReplySent ?? 'Your reply was sent.',
       );
-      await _loadThread();
-    } else {
-      AppToast.error(res.message ?? 'Could not send reply.');
+
+      final appended =
+          result.replyMessage ??
+          SupportTicketMessage(
+            userId: AppController.instance.currentUserId ?? _ticket.userId,
+            message: text,
+            createdAt: DateTime.now().toIso8601String(),
+            isStaffFlag: false,
+          );
+
+      final currentStatus = _ticket.status.toLowerCase();
+      var nextStatus = _ticket.status;
+      if (result.updatedStatus != null && result.updatedStatus!.isNotEmpty) {
+        nextStatus = result.updatedStatus!;
+      } else if (currentStatus == 'resolved' ||
+          currentStatus == 'waiting_on_customer') {
+        nextStatus = 'open';
+      }
+
+      setState(() {
+        _messages = [..._messages, appended];
+        _ticket = _ticket.copyWith(
+          status: nextStatus,
+          messagesCount: _messages.length,
+          messages: _messages,
+        );
+      });
+      _scrollToBottom();
+      return;
+    }
+
+    if (result.statusCode == 403) {
+      setState(() {
+        _ticket = _ticket.copyWith(status: 'closed', canReply: false);
+      });
+      AppToast.error(
+        result.message ?? 'This ticket is closed and cannot receive replies.',
+      );
+      return;
+    }
+
+    AppToast.error(result.message ?? 'Could not send reply.');
+  }
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'open':
+        return widget.brandColor;
+      case 'in_progress':
+        return Colors.blue;
+      case 'waiting_on_customer':
+        return Colors.orange;
+      case 'resolved':
+        return Colors.green;
+      case 'closed':
+        return Colors.grey;
+      default:
+        return widget.brandColor;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final subject =
-        _ticket['subject']?.toString() ?? 'Ticket #${widget.ticketId}';
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final currentUserId = AppController.instance.currentUserId;
+    final statusLabel = CustomerSupportService.instance.localizedTicketStatus(
+      _ticket.status,
+      l10n,
+    );
+    final badgeColor = _statusColor(_ticket.status);
+    final maxReplyLen =
+        CustomerSupportService.instance.helpConfig?.ticketMessageMaxLength ??
+        10000;
+    final hPadding = AppResponsive.horizontalPadding(
+      context,
+      defaultPadding: 16.0,
+    );
 
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text(subject, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _loadThread,
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        if ((_ticket['message'] ?? _ticket['description']) !=
-                            null)
-                          AppCard(
-                            padding: const EdgeInsets.all(14),
-                            child: Text(
-                              (_ticket['message'] ?? _ticket['description'])
-                                  .toString(),
-                            ),
-                          ),
-                        const SizedBox(height: 12),
-                        for (final msg in _messages) ...[
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: (msg['is_staff'] == true ||
-                                      msg['sender_type'] == 'staff')
-                                  ? widget.brandColor.withValues(alpha: 0.1)
-                                  : (isDark
-                                      ? const Color(0xFF1B232D)
-                                      : Colors.grey.shade100),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  (msg['sender_name'] ??
-                                          ((msg['is_staff'] == true)
-                                              ? (l10n?.pagesCustomerSupportTicketsSupportTeam ??
-                                                  'Support Team')
-                                              : 'You'))
-                                      .toString(),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: widget.brandColor,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  (msg['message'] ?? msg['body'] ?? '')
-                                      .toString(),
-                                ),
-                                if (msg['created_at'] != null) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    msg['created_at'].toString(),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.grey.shade500,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+        backgroundColor: theme.scaffoldBackgroundColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(
+            Directionality.of(context) == TextDirection.rtl
+                ? Icons.arrow_forward_rounded
+                : Icons.arrow_back_rounded,
+            color: isDark ? Colors.white : Colors.black87,
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: Row(
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: widget.brandColor.withValues(alpha: 0.15),
+              child: Icon(
+                Icons.support_agent_rounded,
+                color: widget.brandColor,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _replyController,
-                      minLines: 1,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: l10n?.pagesCustomerSupportTicketsReply ??
-                            'Write a reply...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _ticket.subject,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF1B232D),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 14,
+                        color: Colors.green,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _sending ? null : _sendReply,
-                    child: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            l10n?.pagesCustomerSupportTicketsSendReply ?? 'Send',
-                          ),
+                  Text(
+                    '${l10n?.pagesCustomerSupportTicketsSupportTeam ?? 'Layatanahi Support'} • ${_ticket.reference}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: widget.brandColor,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
             ),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 12),
+            child: Center(
+              child: Container(
+                key: const ValueKey('ticket_thread_status_badge'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: TextStyle(
+                    color: badgeColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // Subtle support indicator matching the normal chat top strip
+            Padding(
+              padding: EdgeInsets.fromLTRB(hPadding, 4, hPadding, 6),
+              child: Container(
+                key: const ValueKey('ticket_support_notice_banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: widget.brandColor.withValues(
+                    alpha: isDark ? 0.12 : 0.08,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: widget.brandColor.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.headset_mic_outlined,
+                      size: 14,
+                      color: widget.brandColor,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Messages are sent directly to Layatanahi Support',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isDark
+                              ? Colors.grey.shade200
+                              : const Color(0xFF1B232D),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Messages
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : RefreshIndicator(
+                      color: widget.brandColor,
+                      onRefresh: _loadThread,
+                      child: ListView(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: AppResponsive.padding(
+                          context,
+                          vertical: 12.0,
+                          defaultHorizontal: 16.0,
+                        ),
+                        children: [
+                          if (_errorMessage != null && _messages.isEmpty)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(_errorMessage!),
+                            ),
+                          if (_ticket.initialMessage != null &&
+                              _messages.isEmpty)
+                            ChatMessageBubble(
+                              isUser: true,
+                              message: _ticket.initialMessage!,
+                              time: AppDateFormatter.formatDateTime(
+                                _ticket.updatedAt,
+                                locale: Localizations.maybeLocaleOf(context),
+                              ),
+                              brandColor: widget.brandColor,
+                            ),
+                          for (final msg in _messages)
+                            Builder(
+                              builder: (context) {
+                                final isCustomer = msg.isFromCustomer(
+                                  currentUserId: currentUserId,
+                                  ticketOwnerUserId: _ticket.userId,
+                                );
+                                return ChatMessageBubble(
+                                  isUser: isCustomer,
+                                  message: msg.message,
+                                  time: AppDateFormatter.formatDateTime(
+                                    msg.createdAt,
+                                    locale: Localizations.maybeLocaleOf(context),
+                                  ),
+                                  brandColor: widget.brandColor,
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+
+            // Unified Bottom Chat Input (or closed banner) sitting flush at bottom zero
+            if (_ticket.canReply)
+              AppChatInput(
+                inputKey: const ValueKey('ticket_reply_field'),
+                sendButtonKey: const ValueKey('ticket_send_reply_button'),
+                controller: _replyController,
+                hintText: l10n?.pagesCustomerSupportTicketsReply ??
+                    'Message Layatanahi Support...',
+                brandColor: widget.brandColor,
+                enabled: !_sending,
+                isSending: _sending,
+                maxLength: maxReplyLen,
+                onSend: _sendReply,
+              )
+            else
+              Container(
+                key: const ValueKey('ticket_closed_banner'),
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: theme.scaffoldBackgroundColor,
+                  border: Border(
+                    top: BorderSide(
+                      color: isDark
+                          ? const Color(0xFF2C394A)
+                          : Colors.grey.shade200,
+                    ),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 18,
+                          color: isDark
+                              ? Colors.grey.shade400
+                              : Colors.grey.shade700,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'This ticket is closed',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.grey.shade300
+                                : Colors.grey.shade800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

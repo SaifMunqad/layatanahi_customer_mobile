@@ -30,6 +30,9 @@ class BusinessBranch {
   /// Whether the branch is currently open.
   final bool isOpenNow;
 
+  /// Whether this branch is marked as the primary/main branch.
+  final bool isMain;
+
   /// Services offered at this branch.
   final List<String> services;
 
@@ -45,6 +48,7 @@ class BusinessBranch {
     this.managerName,
     this.email,
     this.isOpenNow = true,
+    this.isMain = false,
     this.services = const [
       'In-Store Pickup',
       'Official Warranty',
@@ -122,6 +126,11 @@ class BusinessBranch {
             map['isOpenNow'] == true ||
             map['isOpenNow'] == 1);
 
+    final isMainBranch = map['is_main'] == true ||
+        map['is_main'] == 1 ||
+        map['isMain'] == true ||
+        map['isMain'] == 1;
+
     final effectiveAddress = rawAddress.isNotEmpty
         ? rawAddress
         : (fallbackAddress.isNotEmpty
@@ -142,6 +151,7 @@ class BusinessBranch {
               ?.toString(),
       email: map['email']?.toString(),
       isOpenNow: isOpen,
+      isMain: isMainBranch,
       services: parsedServices,
     );
   }
@@ -159,6 +169,7 @@ class BusinessBranch {
       'manager_name': managerName,
       'email': email,
       'is_open': isOpenNow,
+      'is_main': isMain,
       'services': services,
     };
   }

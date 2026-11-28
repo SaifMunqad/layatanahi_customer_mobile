@@ -1,3 +1,5 @@
+import 'package:layatanahi_mobile/services/api/api_models.dart';
+
 /// Product category displayed in home grids and search results.
 class CategoryItem {
   /// Unique category identifier.
@@ -24,13 +26,14 @@ class CategoryItem {
   factory CategoryItem.fromServerJson(Map<String, dynamic> json) {
     final countVal =
         json['items_count'] ?? json['products_count'] ?? json['count'];
+    final rawImage = json['image']?.toString() ??
+        json['imageUrl']?.toString() ??
+        json['image_url']?.toString();
     return CategoryItem(
       id: (json['id'] ?? '').toString(),
       title: (json['name'] ?? json['title'] ?? 'Category').toString(),
       count: countVal != null ? '$countVal items' : 'Explore items',
-      imageUrl: json['image']?.toString() ??
-          json['imageUrl']?.toString() ??
-          json['image_url']?.toString(),
+      imageUrl: ApiConfig.resolveImageUrl(rawImage),
     );
   }
 
@@ -40,7 +43,7 @@ class CategoryItem {
       id: (map['id'] ?? '').toString(),
       title: (map['title'] ?? map['name'] ?? 'Category').toString(),
       count: (map['count'] ?? 'Explore items').toString(),
-      imageUrl: map['image_url']?.toString(),
+      imageUrl: ApiConfig.resolveImageUrl(map['image_url']?.toString()),
     );
   }
 

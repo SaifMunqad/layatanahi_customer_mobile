@@ -18,10 +18,6 @@ import UserNotifications
     UNUserNotificationCenter.current().delegate = self
     Messaging.messaging().delegate = self
 
-    UNUserNotificationCenter.current().requestAuthorization(
-      options: [.alert, .badge, .sound]
-    ) { _, _ in }
-
     application.registerForRemoteNotifications()
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

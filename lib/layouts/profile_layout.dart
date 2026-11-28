@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/account_auth_tile.dart';
-import 'package:layatanahi_mobile/components/app_dialogs.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
 import 'package:layatanahi_mobile/layouts/auth_guard.dart';
+import 'package:layatanahi_mobile/layouts/customer_support_tickets_page.dart';
 import 'package:layatanahi_mobile/layouts/edit_profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
 import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
@@ -15,6 +15,8 @@ import 'package:layatanahi_mobile/layouts/profile/profile_header_card.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/layouts/shipment_info_page.dart';
+import 'package:layatanahi_mobile/layouts/support/contact_us_page.dart';
+import 'package:layatanahi_mobile/layouts/support/help_faq_page.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/system_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
@@ -81,11 +83,12 @@ class _ProfileLayoutState extends State<ProfileLayout> {
 
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          appBar: Navigator.canPop(context)
-              ? AppBar(
-                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                  elevation: 0,
-                  leading: IconButton(
+          appBar: AppBar(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            elevation: 0,
+            automaticallyImplyLeading: false,
+            leading: Navigator.canPop(context)
+                ? IconButton(
                     icon: Icon(
                       Directionality.of(context) == TextDirection.rtl
                           ? Icons.arrow_forward_rounded
@@ -93,18 +96,34 @@ class _ProfileLayoutState extends State<ProfileLayout> {
                       color: isDark ? Colors.white : Colors.black87,
                     ),
                     onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  title: Text(
-                    l10n?.navProfile ?? 'Profile',
-                    style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black87,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  centerTitle: true,
-                )
-              : null,
+                  )
+                : null,
+            title: Text(
+              l10n?.navProfile ?? 'Profile',
+              style: TextStyle(
+                color: isDark ? Colors.white : Colors.black87,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+            centerTitle: true,
+            actions: [
+              IconButton(
+                key: const ValueKey('profile_support_tickets_button'),
+                icon: Icon(
+                  Icons.headset_mic_outlined,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
+                tooltip:
+                    l10n?.pagesCustomerSupportTicketsTitle ??
+                    'My support tickets',
+                onPressed: () => pushSignedIn<void>(
+                  context,
+                  CustomerSupportTicketsPage(brandColor: brandColor),
+                ),
+              ),
+            ],
+          ),
           body: SafeArea(
             child: RefreshIndicator(
               onRefresh: _onRefresh,
@@ -275,13 +294,28 @@ class _ProfileLayoutState extends State<ProfileLayout> {
                     subtitle: l10n?.helpSubtitle ??
                         'FAQs, contact us, and privacy policy',
                     brandColor: brandColor,
-                    onTap: () => showAppInfoDialog(
-                      context,
-                      title: l10n?.supportAndHelp ?? 'Help & Support',
-                      message: l10n?.supportDialogMessage ??
-                          'Need assistance? Reach out to support@layatanahi.com for 24/7 help.',
-                      brandColor: brandColor,
-                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        RtlSlideRoute(
+                          page: HelpFaqPage(brandColor: brandColor),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  AppMenuTile(
+                    icon: Icons.mail_outline_rounded,
+                    title: l10n?.pagesCustomerContact ?? 'Contact Us',
+                    subtitle: l10n?.customerContactFormDescription ??
+                        'Fill out this form to contact our support team',
+                    brandColor: brandColor,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        RtlSlideRoute(
+                          page: ContactUsPage(brandColor: brandColor),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
                   SwitchAccountTile(brandColor: brandColor),

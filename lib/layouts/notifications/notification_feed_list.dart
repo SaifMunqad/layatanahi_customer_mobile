@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/layouts/notifications/notification_card.dart';
 import 'package:layatanahi_mobile/layouts/notifications/notification_filter_and_empty.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/customer_notification_i18n.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 
@@ -129,7 +130,15 @@ class NotificationFeedList extends StatelessWidget {
                     title: title,
                     body: body,
                     sectionLabel: sectionLabel,
-                    timestamp: item.createdAt ?? '',
+                    timestamp:
+                        (item.createdAt != null &&
+                            item.createdAt!.trim().isNotEmpty)
+                        ? AppDateFormatter.formatDateTime(
+                            item.createdAt,
+                            locale: locale,
+                            relativeIfRecent: true,
+                          )
+                        : '',
                     icon: notificationIconForCategory(
                       item.category,
                       item.section,

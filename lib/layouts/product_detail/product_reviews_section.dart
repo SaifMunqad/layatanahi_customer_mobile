@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
 /// Customer review section displaying skeleton placeholders, live reviews, or empty state.
@@ -100,8 +101,12 @@ class ProductReviewsSection extends StatelessWidget {
             final comment =
                 rev['review']?.toString() ?? rev['comment']?.toString() ?? '';
             final dateStr = rev['created_at']?.toString() ?? '';
-            final formattedDate = dateStr.isNotEmpty && dateStr.length >= 10
-                ? dateStr.substring(0, 10)
+            final formattedDate = dateStr.trim().isNotEmpty
+                ? AppDateFormatter.formatDateTime(
+                    dateStr,
+                    locale: Localizations.maybeLocaleOf(context),
+                    includeTime: false,
+                  )
                 : 'Recent';
 
             return Padding(

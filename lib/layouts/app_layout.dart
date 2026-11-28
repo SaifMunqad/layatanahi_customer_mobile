@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widget_previews.dart';
@@ -11,6 +15,7 @@ import 'package:layatanahi_mobile/layouts/discover_layout.dart';
 import 'package:layatanahi_mobile/layouts/home_layout.dart';
 import 'package:layatanahi_mobile/layouts/message_layout.dart';
 import 'package:layatanahi_mobile/layouts/notification_layout.dart';
+import 'package:layatanahi_mobile/layouts/notifications/notification_permission_prompt.dart';
 import 'package:layatanahi_mobile/layouts/profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/services/customer_deep_link_router.dart';
@@ -55,12 +60,36 @@ class _AppLayoutState extends State<AppLayout> {
   int _currentIndex = 0;
   final GlobalKey _pagesKey = GlobalKey();
   final FocusNode _discoverSearchFocusNode = FocusNode();
+  bool _wasLoggedIn = false;
+  String? _lastLoggedInUserKey;
+  bool _checkingSoftAsk = false;
 
   static const Color brandColor = Colors.cyan;
+
+  String? _activeUserKey() {
+    if (!AppController.instance.isLoggedIn) return null;
+    final uid = AppController.instance.currentUserId;
+    if (uid != null) return 'uid_$uid';
+    final username = AppController.instance.userProfile.username.trim();
+    if (username.isNotEmpty) return 'uname_$username';
+    return 'signed_in';
+  }
+
+  bool get _isFlutterTest {
+    if (kIsWeb) return false;
+    try {
+      return Platform.environment.containsKey('FLUTTER_TEST');
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _wasLoggedIn = AppController.instance.isLoggedIn;
+    _lastLoggedInUserKey = _activeUserKey();
+    AppController.instance.addListener(_onAppControllerChanged);
     CustomerDeepLinkRouter.instance.registerInboxSwitcher(() {
       if (mounted && _currentIndex != 3) {
         setState(() => _currentIndex = 3);
@@ -68,14 +97,59 @@ class _AppLayoutState extends State<AppLayout> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       CustomerDeepLinkRouter.instance.flushPendingNavigation();
+      if (_wasLoggedIn) {
+        unawaited(_maybeOfferNotificationSoftAsk());
+      }
     });
   }
 
   @override
   void dispose() {
+    AppController.instance.removeListener(_onAppControllerChanged);
     CustomerDeepLinkRouter.instance.registerInboxSwitcher(null);
     _discoverSearchFocusNode.dispose();
     super.dispose();
+  }
+
+  void _onAppControllerChanged() {
+    final nowLoggedIn = AppController.instance.isLoggedIn;
+    final currentKey = _activeUserKey();
+    final sessionChanged =
+        nowLoggedIn != _wasLoggedIn ||
+        (nowLoggedIn && currentKey != _lastLoggedInUserKey);
+    _wasLoggedIn = nowLoggedIn;
+    _lastLoggedInUserKey = currentKey;
+    if (sessionChanged && nowLoggedIn && mounted) {
+      unawaited(_maybeOfferNotificationSoftAsk());
+    }
+  }
+
+  Future<void> _maybeOfferNotificationSoftAsk() async {
+    if (!mounted || !AppController.instance.isLoggedIn || _checkingSoftAsk) {
+      return;
+    }
+    _checkingSoftAsk = true;
+    try {
+      final shouldShow = await CustomerNotificationService.instance
+          .shouldShowPostLoginNotificationPrompt();
+      if (!shouldShow || !mounted || !AppController.instance.isLoggedIn) {
+        return;
+      }
+      if (!_isFlutterTest) {
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+      } else {
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      if (!mounted || !AppController.instance.isLoggedIn) {
+        return;
+      }
+      await showNotificationPermissionSoftAskSheet(
+        context,
+        brandColor: brandColor,
+      );
+    } finally {
+      _checkingSoftAsk = false;
+    }
   }
 
   Future<void> _onBottomNavTapped(int index) async {

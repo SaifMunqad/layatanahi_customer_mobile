@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/services/api/api_models.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 
 /// Drop-in cached image widget that reads directly from the user's device
@@ -68,7 +69,7 @@ class _AppCachedImageState extends State<AppCachedImage> {
 
   void _loadImage({required bool canSetState}) {
     final token = ++_loadToken;
-    final url = widget.imageUrl?.trim();
+    final url = ApiConfig.resolveImageUrl(widget.imageUrl);
     if (url == null || url.isEmpty) {
       if (canSetState) {
         setState(() {

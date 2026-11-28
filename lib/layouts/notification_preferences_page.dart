@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/notifications/notification_permission_prompt.dart';
 import 'package:layatanahi_mobile/services/customer_notification_i18n.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
@@ -26,16 +29,41 @@ class CustomerNotificationPreferencesPage extends StatefulWidget {
 }
 
 class _CustomerNotificationPreferencesPageState
-    extends State<CustomerNotificationPreferencesPage> {
+    extends State<CustomerNotificationPreferencesPage>
+    with WidgetsBindingObserver {
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _hasNotificationPermission = true;
   String? _errorMessage;
   List<CustomerNotificationPreferenceItem> _preferences = [];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refreshPermissionStatus());
     _loadPreferences();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshPermissionStatus());
+    }
+  }
+
+  Future<void> _refreshPermissionStatus() async {
+    if (!AppController.instance.isLoggedIn) return;
+    final granted =
+        await CustomerNotificationService.instance.hasNotificationPermission();
+    if (!mounted || granted == _hasNotificationPermission) return;
+    setState(() => _hasNotificationPermission = granted);
   }
 
   Future<void> _loadPreferences() async {
@@ -139,6 +167,14 @@ class _CustomerNotificationPreferencesPageState
               : ListView(
                   padding: EdgeInsets.fromLTRB(hPadding, 12, hPadding, 32),
                   children: [
+                    if (AppController.instance.isLoggedIn &&
+                        !_hasNotificationPermission) ...[
+                      NotificationPermissionBanner(
+                        brandColor: widget.brandColor,
+                        onPermissionUpdated: _refreshPermissionStatus,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     if (_errorMessage != null)
                       Container(
                         margin: const EdgeInsets.only(bottom: 12),

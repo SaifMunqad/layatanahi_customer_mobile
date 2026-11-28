@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/business_logo_avatar.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/models/business_item.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
@@ -63,14 +64,11 @@ class BusinessBranchCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  CircleAvatar(
+                  BusinessLogoAvatar(
+                    business: business,
+                    brandColor: brandColor,
                     radius: 18,
-                    backgroundColor: brandColor.withValues(alpha: 0.12),
-                    child: Icon(
-                      business?.icon ?? Icons.storefront_rounded,
-                      size: 20,
-                      color: brandColor,
-                    ),
+                    iconSize: 20,
                   ),
                   const SizedBox(width: 10),
                   Expanded(

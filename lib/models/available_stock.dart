@@ -1,5 +1,6 @@
 import 'package:layatanahi_mobile/models/catalog_helpers.dart';
 import 'package:layatanahi_mobile/models/product.dart';
+import 'package:layatanahi_mobile/services/api/api_models.dart';
 
 /// Seller or branch stock lot that offers a given product variant.
 class AvailableStock {
@@ -75,10 +76,12 @@ class AvailableStock {
       storeSlug: firstNonEmptyCatalogString(
         json['store_slug'] ?? json['business_slug'],
       ),
-      storeLogo: firstNonEmptyCatalogString(
-        json['store_logo'] ??
-            json['business_image'] ??
-            json['seller_avatar_url'],
+      storeLogo: ApiConfig.resolveImageUrl(
+        firstNonEmptyCatalogString(
+          json['store_logo'] ??
+              json['business_image'] ??
+              json['seller_avatar_url'],
+        ),
       ),
       branchName: firstNonEmptyCatalogString(
         json['branch_name'] ??
@@ -90,8 +93,10 @@ class AvailableStock {
       availableQuantity:
           parseCatalogInt(json['available_quantity'] ?? json['quantity'] ?? 0) ??
           0,
-      imageUrl: firstNonEmptyCatalogString(
-        json['image_path'] ?? json['image'] ?? json['image_url'],
+      imageUrl: ApiConfig.resolveImageUrl(
+        firstNonEmptyCatalogString(
+          json['image_path'] ?? json['image'] ?? json['image_url'],
+        ),
       ),
     );
   }

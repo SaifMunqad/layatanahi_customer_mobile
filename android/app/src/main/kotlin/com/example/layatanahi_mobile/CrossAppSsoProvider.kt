@@ -31,7 +31,7 @@ internal object CrossAppSsoVault {
     private const val KEY_BASE_URL = "base_url"
     private const val KEY_ACTIVE_ID = "active_account_id"
     private const val KEY_ACCOUNTS_ENC = "accounts_payload_enc"
-    private const val KEY_ACCOUNTS_PLAIN = "accounts_payload_plain"
+    private const val KEY_ACCOUNTS_LEGACY_PLAIN = "accounts_payload_plain"
     private const val KEYSTORE_ALIAS = "layatanahi_sso_vault_aes_key"
     private const val GCM_TAG_BITS = 128
 
@@ -78,11 +78,10 @@ internal object CrossAppSsoVault {
         val encrypted = encryptIfSupported(rawJson)
         if (encrypted != null) {
             editor.putString(KEY_ACCOUNTS_ENC, encrypted)
-            editor.remove(KEY_ACCOUNTS_PLAIN)
         } else {
-            editor.putString(KEY_ACCOUNTS_PLAIN, rawJson)
             editor.remove(KEY_ACCOUNTS_ENC)
         }
+        editor.remove(KEY_ACCOUNTS_LEGACY_PLAIN)
         editor.apply()
     }
 
@@ -152,11 +151,14 @@ internal object CrossAppSsoVault {
 
     private fun readRawAccountsArray(context: Context): JSONArray {
         val p = prefs(context)
+        if (p.contains(KEY_ACCOUNTS_LEGACY_PLAIN)) {
+            p.edit().remove(KEY_ACCOUNTS_LEGACY_PLAIN).apply()
+        }
         val enc = p.getString(KEY_ACCOUNTS_ENC, null)
         val rawJson = if (!enc.isNullOrBlank()) {
             decryptIfSupported(enc)
         } else {
-            p.getString(KEY_ACCOUNTS_PLAIN, null)
+            null
         }
         if (rawJson.isNullOrBlank()) return JSONArray()
         return try {

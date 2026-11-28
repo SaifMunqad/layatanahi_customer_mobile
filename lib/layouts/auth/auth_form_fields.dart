@@ -4,7 +4,9 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth/auth_form_controllers.dart';
 import 'package:layatanahi_mobile/layouts/auth/auth_register_fields.dart';
+import 'package:layatanahi_mobile/layouts/profile/privacy_policy_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
 
 /// Authentication form content supporting both Sign In and Registration modes,
@@ -329,7 +331,68 @@ class AuthFormContent extends StatelessWidget {
                       ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            Center(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  TextButton(
+                    key: const ValueKey('auth_privacy_policy_link'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => ExternalLauncherService.openWebsite(
+                      context,
+                      PrivacyPolicyPage.privacyPolicyUrl,
+                      title: l10n?.footerLegalPrivacy ?? 'Privacy Policy',
+                      brandColor: brandColor,
+                    ),
+                    child: Text(
+                      l10n?.footerLegalPrivacy ?? 'Privacy Policy',
+                      style: TextStyle(fontSize: 12, color: brandColor),
+                    ),
+                  ),
+                  Text(
+                    '•',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? Colors.grey.shade500
+                          : Colors.grey.shade600,
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('auth_terms_link'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => ExternalLauncherService.openWebsite(
+                      context,
+                      PrivacyPolicyPage.termsOfServiceUrl,
+                      title: l10n?.footerLegalTerms ?? 'Terms of Service',
+                      brandColor: brandColor,
+                    ),
+                    child: Text(
+                      l10n?.footerLegalTerms ?? 'Terms of Service',
+                      style: TextStyle(fontSize: 12, color: brandColor),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
           ],
         ),
       ),

@@ -2,17 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
-import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
+import 'package:layatanahi_mobile/models/product_query_params.dart';
+import 'package:layatanahi_mobile/services/product_listing_controller.dart';
 import 'package:layatanahi_mobile/widgets/cart_bottom_sheet.dart';
-import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
+import 'package:layatanahi_mobile/widgets/catalog_listing_widgets.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
-import 'package:layatanahi_mobile/services/app_data_manager.dart';
 
-/// Dedicated page displaying products belonging exclusively to a chosen [CategoryItem].
+/// Dedicated page displaying paginated products belonging to a chosen
+/// [CategoryItem] via `GET /api/v1/customer/products?category_id={id}`.
 class CategoryProductsPage extends StatefulWidget {
+  /// Selected category whose products are displayed.
   final CategoryItem category;
+
+  /// Primary brand accent color.
   final Color brandColor;
 
+  /// Creates a [CategoryProductsPage].
   const CategoryProductsPage({
     super.key,
     required this.category,
@@ -25,20 +30,78 @@ class CategoryProductsPage extends StatefulWidget {
 
 class _CategoryProductsPageState extends State<CategoryProductsPage> {
   final GlobalKey _cartKey = GlobalKey();
+  final ScrollController _scrollController = ScrollController();
+  late ProductListingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = _createController();
+    _scrollController.addListener(_onScroll);
+    _controller.loadInitial();
+  }
+
+  @override
+  void didUpdateWidget(covariant CategoryProductsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.category.id != widget.category.id ||
+        oldWidget.category.title != widget.category.title) {
+      final numericId = int.tryParse(widget.category.id.trim());
+      _controller.setScope(
+        categoryId: numericId,
+        clearCategoryId: numericId == null,
+        useLocalFallback: numericId == null,
+        localScopeFilter: _localFilter,
+      );
+    }
+  }
+
+  ProductListingController _createController() {
+    final numericId = int.tryParse(widget.category.id.trim());
+    return ProductListingController(
+      initialQuery: ProductQueryParams(
+        categoryId: numericId,
+        page: 1,
+        perPage: 20,
+      ),
+      useLocalFallback: numericId == null,
+      localScopeFilter: _localFilter,
+    );
+  }
+
+  List<Product> _localFilter(List<Product> all) {
+    final catTitle = widget.category.title.toLowerCase().trim();
+    if (catTitle.isEmpty) return all;
+    return all.where((p) {
+      final pCat = p.category.toLowerCase().trim();
+      return pCat.isNotEmpty &&
+          (pCat == catTitle ||
+              pCat.contains(catTitle) ||
+              catTitle.contains(pCat));
+    }).toList();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 280) {
+      _controller.loadMore();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? const Color(0xFF10151C) : const Color(0xFFF7F9FB);
-
-    // Filter products matching this category (strictly live server products)
-    final matchingProducts = AppDataManager.instance.products.where((p) {
-      final pCat = p.category.toLowerCase().trim();
-      final catTitle = widget.category.title.toLowerCase().trim();
-      return pCat == catTitle ||
-          pCat.contains(catTitle) ||
-          catTitle.contains(pCat);
-    }).toList();
+    final scaffoldBg =
+        isDark ? const Color(0xFF10151C) : const Color(0xFFF7F9FB);
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -80,156 +143,33 @@ class _CategoryProductsPageState extends State<CategoryProductsPage> {
           const SizedBox(width: 8),
         ],
       ),
-      body: Stack(
-        children: [
-          if (matchingProducts.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      size: 64,
-                      color: isDark ? Colors.grey.shade600 : Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No products in ${widget.category.title} yet',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Check back soon or explore other categories.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            ListView(
-              padding: AppResponsive.padding(context, defaultHorizontal: 12.0)
-                  .copyWith(bottom: 120),
-              children: [
-                // Category banner header
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1B232D) : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark ? const Color(0xFF2C394A) : Colors.grey.shade200,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        'Showing ${matchingProducts.length} items',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        'All prices in AFN',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: widget.brandColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Responsive Grid
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isLandscape = AppResponsive.isLandscape(context);
-                    final isTablet = AppResponsive.isTablet(context);
-
-                    final int crossAxisCount = switch ((isTablet, isLandscape)) {
-                      (true, true)   => 4,
-                      (true, false)  => 3,
-                      (false, true)  => 3,
-                      (false, false) => 2,
-                    };
-
-                    const spacing = 8.0;
-                    final totalSpacing = spacing * (crossAxisCount - 1);
-                    final itemWidth =
-                        (constraints.maxWidth - totalSpacing) / crossAxisCount;
-                    final itemHeight = itemWidth + 196.0;
-                    final childAspectRatio = itemWidth / itemHeight;
-
-                    return ListenableBuilder(
-                      listenable: AppController.instance,
-                      builder: (context, _) {
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: crossAxisCount,
-                            crossAxisSpacing: spacing,
-                            mainAxisSpacing: spacing,
-                            childAspectRatio: childAspectRatio,
-                          ),
-                          itemCount: matchingProducts.length,
-                          itemBuilder: (context, index) {
-                            final product = matchingProducts[index];
-                            final isInCart =
-                                AppController.instance.isInCart(product.id);
-
-                            return ProductCard(
-                              product: product,
-                              brandColor: widget.brandColor,
-                              isInCart: isInCart,
-                              onViewProduct: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ProductDetailPage(
-                                      product: product,
-                                      brandColor: widget.brandColor,
-                                    ),
-                                  ),
-                                );
-                              },
-                              onAddToCart: (btnCtx) {
-                                final inCart =
-                                    AppController.instance.isInCart(product.id);
-                                if (!inCart) {
-                                  AppController.instance.addProductToCart(product);
-                                  flyProductToCart(
-                                    context: btnCtx,
-                                    product: product,
-                                    brandColor: widget.brandColor,
-                                    targetKey: _cartKey,
-                                  );
-                                } else {
-                                  AppController.instance
-                                      .removeProductFromCart(product.id);
-                                }
-                              },
-                            );
-                          },
-                        );
-                      },
-                    );
-                  },
-                ),
-              ],
+      body: RefreshIndicator(
+        color: widget.brandColor,
+        onRefresh: _controller.refresh,
+        child: ListView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: AppResponsive.padding(context, defaultHorizontal: 12.0)
+              .copyWith(top: 10, bottom: 120),
+          children: [
+            CatalogSearchAndFilterBar(
+              controller: _controller,
+              brandColor: widget.brandColor,
+              searchHint: 'Search in ${widget.category.title}...',
+              showCategoryFilter: false,
             ),
-        ],
+            const SizedBox(height: 12),
+            CatalogListingBody(
+              controller: _controller,
+              brandColor: widget.brandColor,
+              cartKey: _cartKey,
+              showCategoryFilter: false,
+              emptyTitle: 'No products in ${widget.category.title} yet',
+              emptySubtitle:
+                  'Check back soon or adjust your search and filters.',
+            ),
+          ],
+        ),
       ),
     );
   }

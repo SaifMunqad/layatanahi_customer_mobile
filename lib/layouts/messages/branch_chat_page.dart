@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_chat_input.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/layouts/messages/business_branch_thread.dart';
+import 'package:layatanahi_mobile/layouts/messages/chat_message_bubble.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 
 /// Full-featured chat screen communicating with a specific verified business branch.
 class BranchChatPage extends StatefulWidget {
@@ -66,9 +68,15 @@ class _BranchChatPageState extends State<BranchChatPage> {
       return;
     }
 
+    final nowStr = AppDateFormatter.formatDateTime(
+      DateTime.now(),
+      locale: Localizations.maybeLocaleOf(context),
+      relativeIfRecent: true,
+    );
+
     _textController.clear();
     setState(() {
-      _messages.add((text: query, isUser: true, time: 'Just now'));
+      _messages.add((text: query, isUser: true, time: nowStr));
     });
     _scrollToBottom();
 
@@ -77,12 +85,17 @@ class _BranchChatPageState extends State<BranchChatPage> {
       if (!mounted) {
         return;
       }
+      final replyStr = AppDateFormatter.formatDateTime(
+        DateTime.now(),
+        locale: Localizations.maybeLocaleOf(context),
+        relativeIfRecent: true,
+      );
       setState(() {
         _messages.add((
           text:
               'Thank you for reaching out to ${widget.thread.branchLocation}. A branch staff member will prepare your item details shortly.',
           isUser: false,
-          time: 'Just now',
+          time: replyStr,
         ));
       });
       _scrollToBottom();
@@ -229,73 +242,11 @@ class _BranchChatPageState extends State<BranchChatPage> {
                 itemCount: _messages.length,
                 itemBuilder: (context, index) {
                   final m = _messages[index];
-                  final isUser = m.isUser;
-
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6.0),
-                    child: Row(
-                      mainAxisAlignment: isUser
-                          ? MainAxisAlignment.end
-                          : MainAxisAlignment.start,
-                      children: [
-                        Flexible(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isUser
-                                  ? widget.brandColor
-                                  : (isDark
-                                      ? const Color(0xFF1E2630)
-                                      : Colors.grey.shade100),
-                              borderRadius: BorderRadius.only(
-                                topLeft: const Radius.circular(16),
-                                topRight: const Radius.circular(16),
-                                bottomLeft: Radius.circular(isUser ? 16 : 4),
-                                bottomRight: Radius.circular(isUser ? 4 : 16),
-                              ),
-                              border: isUser
-                                  ? null
-                                  : Border.all(
-                                      color: isDark
-                                          ? const Color(0xFF2C394A)
-                                          : Colors.grey.shade300,
-                                    ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: isUser
-                                  ? CrossAxisAlignment.end
-                                  : CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  m.text,
-                                  style: TextStyle(
-                                    color: isUser
-                                        ? Colors.white
-                                        : (isDark
-                                            ? Colors.grey.shade200
-                                            : const Color(0xFF1B232D)),
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  m.time,
-                                  style: TextStyle(
-                                    color: isUser
-                                        ? Colors.white.withValues(alpha: 0.8)
-                                        : Colors.grey.shade500,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  return ChatMessageBubble(
+                    isUser: m.isUser,
+                    message: m.text,
+                    time: m.time,
+                    brandColor: widget.brandColor,
                   );
                 },
               ),

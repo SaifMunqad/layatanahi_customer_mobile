@@ -306,6 +306,7 @@ class AiChatBottomComposer extends StatelessWidget {
               maxLength: AiChatService.maxMessageLength,
               sendTooltip: l10n?.pagesCustomerChatbotSendMessage ?? 'Send',
               stopTooltip: l10n?.pagesCustomerChatbotStopRecording ?? 'Stop',
+              textInputAction: TextInputAction.send,
               bottomSafeArea: !isNavShowing,
             ),
             AnimatedContainer(

@@ -24,20 +24,37 @@ class ApiConfig {
   static String get baseUrl => '$serverOrigin/api';
 
   /// Resolves an image or asset URL returned by the backend (supports both
-  /// absolute `https://...` URLs and root-relative paths like `/images/login.jpg`).
+  /// absolute `https://...` URLs and relative paths like `photos/2025/...` or
+  /// `/images/login.jpg`).
   static String resolvePublicUrl(String rawUrl) {
     final trimmed = rawUrl.trim();
-    if (trimmed.isEmpty) {
+    if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') {
       return '';
     }
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    if (trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('data:') ||
+        trimmed.startsWith('file://')) {
       return trimmed;
     }
-    if (trimmed.startsWith('//')) {
+    if (trimmed.startsWith('//') && !trimmed.startsWith('///')) {
       return 'https:$trimmed';
     }
-    final cleanPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
-    return '$serverOrigin$cleanPath';
+    final cleanPath = trimmed.replaceFirst(RegExp(r'^/+'), '');
+    if (cleanPath.isEmpty) {
+      return '';
+    }
+    return '$serverOrigin/$cleanPath';
+  }
+
+  /// Resolves an optional image path/URL into a full URL, returning `null` if
+  /// [rawUrl] is `null` or empty.
+  static String? resolveImageUrl(String? rawUrl) {
+    if (rawUrl == null) {
+      return null;
+    }
+    final resolved = resolvePublicUrl(rawUrl);
+    return resolved.isEmpty ? null : resolved;
   }
 }
 

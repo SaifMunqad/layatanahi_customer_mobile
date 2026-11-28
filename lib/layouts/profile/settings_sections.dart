@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:layatanahi_mobile/components/app_dialogs.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
@@ -8,6 +7,7 @@ import 'package:layatanahi_mobile/layouts/language_page.dart';
 import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
 import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
 import 'package:layatanahi_mobile/layouts/notification_preferences_page.dart';
+import 'package:layatanahi_mobile/layouts/profile/privacy_policy_page.dart';
 import 'package:layatanahi_mobile/layouts/profile/settings_calendar_sheet.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
@@ -147,19 +147,19 @@ class SettingsPreferenceSections extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: AppMenuTile(
+            key: const ValueKey('settings_privacy_tile'),
             icon: Icons.lock_outline_rounded,
             title: l10n?.privacy ?? 'Privacy',
             subtitle: l10n?.privacySubtitle ??
-                'Data permissions, Activity log, Analytics',
+                'Privacy policy, data practices & account deletion',
             brandColor: brandColor,
-            onTap: () => showAppInfoDialog(
-              context,
-              title: l10n?.privacy ?? 'Privacy',
-              message:
-                  'Privacy controls and policy details will be configured here soon.',
-              brandColor: brandColor,
-              actionText: l10n?.ok ?? 'OK',
-            ),
+            onTap: () {
+              Navigator.of(context).push(
+                RtlSlideRoute(
+                  page: PrivacyPolicyPage(brandColor: brandColor),
+                ),
+              );
+            },
           ),
         ),
         const SizedBox(height: 24),

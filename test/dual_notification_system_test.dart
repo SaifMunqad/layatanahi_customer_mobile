@@ -1,14 +1,17 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/app_layout.dart';
 import 'package:layatanahi_mobile/layouts/customer_join_requests_page.dart';
 import 'package:layatanahi_mobile/layouts/customer_support_tickets_page.dart';
 import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
+import 'package:layatanahi_mobile/layouts/notification_layout.dart';
 import 'package:layatanahi_mobile/layouts/notification_preferences_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/customer_deep_link_router.dart';
@@ -42,7 +45,7 @@ void main() {
   });
 
   tearDown(() async {
-    CustomerNotificationService.instance.clearSessionState();
+    CustomerNotificationService.instance.debugResetForTest();
     CustomerDeepLinkRouter.instance.registerInboxSwitcher(null);
     ApiService.instance.setClientForTesting(http.Client());
     await AppController.instance.debugResetAccountRegistry();
@@ -394,5 +397,244 @@ void main() {
       expect(prefs.first['category'], 'orders');
       expect(prefs.first['push_enabled'], isFalse);
     });
+  });
+
+  group('Post-Login Indirect Notification Permission Flow', () {
+    test('never requests OS notification permission when signed out', () async {
+      var osRequested = 0;
+      CustomerNotificationService.instance.debugHasPermissionOverride =
+          () async => false;
+      CustomerNotificationService.instance.debugRequestOsPermissionOverride =
+          () async {
+        osRequested++;
+        return true;
+      };
+
+      await CustomerNotificationService.instance.initialize();
+      expect(osRequested, 0);
+      expect(
+        await CustomerNotificationService.instance
+            .shouldShowPostLoginNotificationPrompt(),
+        isFalse,
+      );
+
+      final directResult = await CustomerNotificationService.instance
+          .requestOsNotificationPermission();
+      expect(directResult, isFalse);
+      expect(osRequested, 0);
+    });
+
+    testWidgets(
+      'AppLayout does not prompt guests, shows soft-ask after login, and only requests OS permission on user opt-in',
+      (tester) async {
+        var osRequested = 0;
+        var permissionGranted = false;
+
+        ApiService.instance.setClientForTesting(
+          MockClient((req) async => http.Response('{"success":true,"data":{}}', 200)),
+        );
+
+        CustomerNotificationService.instance.debugHasPermissionOverride =
+            () async => permissionGranted;
+        CustomerNotificationService.instance.debugRequestOsPermissionOverride =
+            () async {
+          osRequested++;
+          permissionGranted = true;
+          return true;
+        };
+
+        await tester.pumpWidget(_wrapWithNavApp(const AppLayout()));
+        await tester.pumpAndSettle();
+
+        // Guest user must never see the notification prompt or trigger OS request.
+        expect(find.byKey(const ValueKey('enable_notifications_soft_ask_btn')), findsNothing);
+        expect(osRequested, 0);
+
+        // User logs in -> soft-ask sheet appears first (OS dialog still NOT triggered directly).
+        AppController.instance.login(
+          email: 'buyer1@example.com',
+          username: 'buyer1',
+          userId: 101,
+          authToken: 'token-101',
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('enable_notifications_soft_ask_btn')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('not_now_notifications_soft_ask_btn')),
+          findsOneWidget,
+        );
+        expect(osRequested, 0);
+
+        // Tapping "Not Now" dismisses without requesting OS permission and remembers choice.
+        await tester.tap(
+          find.byKey(const ValueKey('not_now_notifications_soft_ask_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(osRequested, 0);
+        expect(
+          await CustomerNotificationService.instance
+              .shouldShowPostLoginNotificationPrompt(),
+          isFalse,
+        );
+
+        // Different account signs in -> soft-ask appears again; tapping Enable triggers OS prompt.
+        AppController.instance.login(
+          email: 'buyer2@example.com',
+          username: 'buyer2',
+          userId: 202,
+          authToken: 'token-202',
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('enable_notifications_soft_ask_btn')),
+          findsOneWidget,
+        );
+        expect(osRequested, 0);
+
+        await tester.tap(
+          find.byKey(const ValueKey('enable_notifications_soft_ask_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(osRequested, 1);
+        expect(permissionGranted, isTrue);
+        expect(
+          find.byKey(const ValueKey('enable_notifications_soft_ask_btn')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'soft-ask offers Open Device Settings when OS permission is denied/restricted',
+      (tester) async {
+        var openSettingsCalled = false;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+          const MethodChannel('com.layatanahi.app/notifications'),
+          (MethodCall call) async {
+            if (call.method == 'openSystemNotificationSettings') {
+              openSettingsCalled = true;
+              return true;
+            }
+            return null;
+          },
+        );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(
+            const MethodChannel('com.layatanahi.app/notifications'),
+            null,
+          );
+        });
+
+        ApiService.instance.setClientForTesting(
+          MockClient((req) async => http.Response('{"success":true,"data":{}}', 200)),
+        );
+
+        CustomerNotificationService.instance.debugHasPermissionOverride =
+            () async => false;
+        CustomerNotificationService.instance.debugRequestOsPermissionOverride =
+            () async => false;
+
+        await tester.pumpWidget(_wrapWithNavApp(const AppLayout()));
+        await tester.pumpAndSettle();
+
+        AppController.instance.login(
+          email: 'denied@example.com',
+          username: 'denied_user',
+          userId: 303,
+          authToken: 'token-303',
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('enable_notifications_soft_ask_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('open_notification_settings_soft_ask_btn')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('open_notification_settings_soft_ask_btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(openSettingsCalled, isTrue);
+      },
+    );
+
+    testWidgets(
+      'NotificationLayout shows opt-in banner only when logged in and OS permission is off',
+      (tester) async {
+        var permissionGranted = false;
+        var osRequested = 0;
+
+        ApiService.instance.setClientForTesting(
+          MockClient(
+            (req) async => http.Response(
+              jsonEncode({
+                'success': true,
+                'unreadCount': 0,
+                'data': {'notifications': []},
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
+          ),
+        );
+
+        CustomerNotificationService.instance.debugHasPermissionOverride =
+            () async => permissionGranted;
+        CustomerNotificationService.instance.debugRequestOsPermissionOverride =
+            () async {
+          osRequested++;
+          permissionGranted = true;
+          return true;
+        };
+
+        await tester.pumpWidget(_wrapWithNavApp(const NotificationLayout()));
+        await tester.pumpAndSettle();
+
+        // Guest does not see OS permission banner.
+        expect(
+          find.byKey(const ValueKey('notification_permission_banner')),
+          findsNothing,
+        );
+
+        // Log in -> banner appears inside NotificationLayout without popping OS prompt.
+        AppController.instance.login(
+          email: 'banner@example.com',
+          username: 'banner_user',
+          userId: 404,
+          authToken: 'token-404',
+        );
+        await tester.pumpAndSettle();
+
+        expect(osRequested, 0);
+        expect(
+          find.byKey(const ValueKey('notification_permission_banner')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('enable_notifications_banner_btn')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(osRequested, 1);
+        expect(
+          find.byKey(const ValueKey('notification_permission_banner')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

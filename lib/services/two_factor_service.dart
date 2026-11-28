@@ -232,4 +232,29 @@ class TwoFactorService {
     final res = await MobileAuthKit.security.revokeOtherDevices();
     return MobileAuthTransport.toApiResponse(res);
   }
+
+  /// Permanently deletes the authenticated customer account on the server.
+  ///
+  /// Tries `DELETE /v1/customer/account` first, then falls back to
+  /// `POST /v1/customer/account/delete` if the server uses POST routing.
+  Future<ApiResponse> deleteAccount({String? password}) async {
+    final cleanPassword = password?.trim();
+    final body = <String, dynamic>{
+      if (cleanPassword != null && cleanPassword.isNotEmpty)
+        'password': cleanPassword,
+      'confirmed': true,
+    };
+
+    var res = await ApiService.instance.delete(
+      '/v1/customer/account',
+      body: body,
+    );
+    if (res.statusCode == 404 || res.statusCode == 405) {
+      res = await ApiService.instance.post(
+        '/v1/customer/account/delete',
+        body: body,
+      );
+    }
+    return res;
+  }
 }

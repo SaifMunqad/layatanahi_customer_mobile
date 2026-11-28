@@ -1,6 +1,7 @@
 import 'package:layatanahi_mobile/models/available_stock.dart';
 import 'package:layatanahi_mobile/models/catalog_attributes.dart';
 import 'package:layatanahi_mobile/models/catalog_helpers.dart';
+import 'package:layatanahi_mobile/services/api/api_models.dart';
 
 /// Review summary embedded in a variant details payload.
 class VariantReviewSummary {
@@ -166,22 +167,31 @@ class VariantDetails {
     if (rawPhotos is List) {
       for (final item in rawPhotos) {
         if (item is Map) {
-          final url = firstNonEmptyCatalogString(
-            item['url'] ?? item['image_path'] ?? item['path'] ?? item['image'],
+          final url = ApiConfig.resolveImageUrl(
+            firstNonEmptyCatalogString(
+              item['url'] ??
+                  item['image_path'] ??
+                  item['path'] ??
+                  item['image'],
+            ),
           );
           if (url != null) photos.add(url);
         } else if (item != null) {
-          final url = firstNonEmptyCatalogString(item);
+          final url = ApiConfig.resolveImageUrl(
+            firstNonEmptyCatalogString(item),
+          );
           if (url != null) photos.add(url);
         }
       }
     }
     if (photos.isEmpty) {
-      final primary = firstNonEmptyCatalogString(
-        json['primary_photo'] ??
-            json['image_path'] ??
-            json['image'] ??
-            json['imageUrl'],
+      final primary = ApiConfig.resolveImageUrl(
+        firstNonEmptyCatalogString(
+          json['primary_photo'] ??
+              json['image_path'] ??
+              json['image'] ??
+              json['imageUrl'],
+        ),
       );
       if (primary != null) photos.add(primary);
     }

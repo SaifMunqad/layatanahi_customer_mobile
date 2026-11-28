@@ -22,15 +22,30 @@ fun resolveConfigValue(key: String): String {
         ).trim()
 }
 
+val keyProperties = Properties().apply {
+    val keyPropsFile = rootProject.file("key.properties")
+    if (keyPropsFile.exists()) {
+        keyPropsFile.inputStream().use { stream -> load(stream) }
+    }
+}
+
+val hasReleaseKeystore = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { key -> !keyProperties.getProperty(key).isNullOrBlank() }
+
 val facebookAppId = resolveConfigValue("FACEBOOK_APP_ID")
 val facebookClientToken = resolveConfigValue("FACEBOOK_CLIENT_TOKEN")
+val facebookAutoInitEnabled = (
+    facebookAppId.isNotEmpty() &&
+        facebookClientToken.isNotEmpty() &&
+        facebookAppId != "000000000000000"
+    ).toString()
 val fbLoginProtocolScheme =
     if (facebookAppId.isNotEmpty()) "fb$facebookAppId" else "fb000000000000000"
 val googleMapsApiKey = resolveConfigValue("GOOGLE_MAPS_API_KEY")
 
 android {
     namespace = "com.layatanahi.store"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(flutter.compileSdkVersion, 35)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -45,10 +60,8 @@ android {
 
     defaultConfig {
         applicationId = "com.layatanahi.store"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 23)
+        targetSdk = maxOf(flutter.targetSdkVersion, 35)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
@@ -56,13 +69,37 @@ android {
         resValue("string", "facebook_client_token", facebookClientToken)
         resValue("string", "fb_login_protocol_scheme", fbLoginProtocolScheme)
         manifestPlaceholders["googleMapsApiKey"] = googleMapsApiKey
+        manifestPlaceholders["facebookAutoInitEnabled"] = facebookAutoInitEnabled
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                keyAlias = keyProperties.getProperty("keyAlias").trim()
+                keyPassword = keyProperties.getProperty("keyPassword").trim()
+                storeFile = rootProject.file(keyProperties.getProperty("storeFile").trim())
+                storePassword = keyProperties.getProperty("storePassword").trim()
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.warn(
+                    "WARNING: android/key.properties not found; signing release build with debug key. " +
+                        "Configure android/key.properties before uploading to Google Play.",
+                )
+                signingConfig = signingConfigs.getByName("debug")
+            }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

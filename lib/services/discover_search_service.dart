@@ -160,9 +160,14 @@ class DiscoverSearchService {
 
   /// Fetches complete variant details including every seller/branch offering it.
   ///
-  /// Supports both base64 IDs (`MTE`) and numeric IDs (`11`), falling back to
-  /// legacy variant and product endpoints when necessary.
-  Future<VariantDetailsResult> fetchVariantDetails(String variantId) async {
+  /// Supports both base64 IDs (`MTE`) and numeric IDs (`11`). When
+  /// [preferProductVariantEndpoint] is `true` (used when tapping a variant card
+  /// returned by `scout_variants` on `/v1/customer/products`), calls
+  /// `/v1/customer/products/variant/{variant_id}` first.
+  Future<VariantDetailsResult> fetchVariantDetails(
+    String variantId, {
+    bool preferProductVariantEndpoint = false,
+  }) async {
     final identifier = variantId.trim();
     if (identifier.isEmpty) {
       return const VariantDetailsResult(
@@ -172,16 +177,25 @@ class DiscoverSearchService {
     }
 
     final encoded = Uri.encodeComponent(identifier);
-    var response = await _api.get('/v1/customer/variants/$encoded');
+    final endpoints = preferProductVariantEndpoint
+        ? [
+            '/v1/customer/products/variant/$encoded',
+            '/v1/customer/variants/$encoded',
+            '/v1/customer/products/$encoded',
+          ]
+        : [
+            '/v1/customer/variants/$encoded',
+            '/v1/customer/products/variant/$encoded',
+            '/v1/customer/products/$encoded',
+          ];
 
-    if (!response.isSuccess) {
-      response = await _api.get('/v1/customer/products/variant/$encoded');
-    }
-    if (!response.isSuccess) {
-      response = await _api.get('/v1/customer/products/$encoded');
+    ApiResponse? response;
+    for (final endpoint in endpoints) {
+      response = await _api.get(endpoint);
+      if (response.isSuccess) break;
     }
 
-    if (response.isSuccess && response.data is Map) {
+    if (response != null && response.isSuccess && response.data is Map) {
       return parseVariantDetailsPayload(
         Map<String, dynamic>.from(response.data as Map),
       );
@@ -189,7 +203,7 @@ class DiscoverSearchService {
 
     return VariantDetailsResult(
       success: false,
-      message: response.message ?? 'Unable to load variant details',
+      message: response?.message ?? 'Unable to load variant details',
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/security/security_account_flows.dart';
 import 'package:layatanahi_mobile/layouts/security/security_two_factor_flows.dart';
 import 'package:layatanahi_mobile/services/mobile_auth_adapter.dart';
@@ -227,6 +228,55 @@ Future<void> runDeletePasskeyAction(
   } catch (e) {
     if (context.mounted) {
       AppToast.error('Error removing passkey: $e');
+    }
+  } finally {
+    if (context.mounted) {
+      setActionLoading(false);
+    }
+  }
+}
+
+/// Confirms, requests server-side account deletion, and clears local session data.
+Future<void> runDeleteAccountAction(
+  BuildContext context, {
+  required Color brandColor,
+  required ValueChanged<bool> setActionLoading,
+  required VoidCallback onDeleted,
+}) async {
+  final password = await confirmDeleteAccountDialog(
+    context,
+    brandColor: brandColor,
+  );
+  if (password == null || !context.mounted) {
+    return;
+  }
+
+  setActionLoading(true);
+  try {
+    final res = await TwoFactorService.instance.deleteAccount(
+      password: password,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    if (res.isSuccess) {
+      await AppController.instance.completeAccountDeletionCleanup();
+      if (!context.mounted) {
+        return;
+      }
+      AppToast.success(
+        res.message ?? 'Your account has been permanently deleted.',
+      );
+      onDeleted();
+      return;
+    }
+    AppToast.error(
+      res.message ??
+          'Could not delete your account right now. Please try again or contact support.',
+    );
+  } catch (e) {
+    if (context.mounted) {
+      AppToast.error('Account deletion error: $e');
     }
   } finally {
     if (context.mounted) {

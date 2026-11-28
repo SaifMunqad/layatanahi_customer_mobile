@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/components/account_auth_tile.dart';
-import 'package:layatanahi_mobile/components/app_dialogs.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/layouts/auth_guard.dart';
+import 'package:layatanahi_mobile/layouts/customer_support_tickets_page.dart';
 import 'package:layatanahi_mobile/layouts/profile/settings_sections.dart';
 import 'package:layatanahi_mobile/widgets/app_segmented_tabs.dart';
 
@@ -72,15 +73,14 @@ class _SettingsLayoutState extends State<SettingsLayout> {
             centerTitle: false,
             actions: [
               IconButton(
+                key: const ValueKey('settings_support_tickets_button'),
                 icon: const Icon(Icons.headset_mic_outlined),
-                tooltip: l10n?.support ?? 'Support',
-                onPressed: () => showAppSupportDialog(
+                tooltip:
+                    l10n?.pagesCustomerSupportTicketsTitle ??
+                    'My support tickets',
+                onPressed: () => pushSignedIn<void>(
                   context,
-                  title: l10n?.supportAndHelp ?? 'Support & Help',
-                  message: l10n?.supportDialogMessage ??
-                      'Need help with Layatanahi? Reach out to our 24/7 support team or email us at support@layatanahi.com',
-                  brandColor: brandColor,
-                  closeText: l10n?.close ?? 'Close',
+                  const CustomerSupportTicketsPage(brandColor: brandColor),
                 ),
               ),
             ],

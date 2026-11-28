@@ -2,9 +2,9 @@ name: Flutter CI Checks
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, production, dev ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, production, dev ]
 
 jobs:
   test-and-analyze:

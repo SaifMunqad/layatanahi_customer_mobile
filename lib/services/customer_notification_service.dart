@@ -9,12 +9,14 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/customer_deep_link_router.dart';
 import 'package:layatanahi_mobile/services/customer_notification_i18n.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
 import 'package:layatanahi_mobile/services/notifications/customer_local_notifications_helper.dart';
 import 'package:layatanahi_mobile/services/notifications/customer_notification_models.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
+import 'package:layatanahi_mobile/services/system_notification_service.dart';
 
 export 'package:layatanahi_mobile/services/notifications/customer_notification_models.dart';
 
@@ -55,6 +57,24 @@ abstract class _CustomerNotificationServiceBase extends ChangeNotifier {
   http.StreamedResponse? _activeSseResponse;
   Timer? _sseReconnectTimer;
   bool _sseDesired = false;
+  final Set<String> _dismissedSoftAskUsers = <String>{};
+  bool _softAskInFlight = false;
+
+  /// Optional test override returning current OS notification permission status.
+  @visibleForTesting
+  Future<bool> Function()? debugHasPermissionOverride;
+
+  /// Optional test override simulating the OS permission prompt response.
+  @visibleForTesting
+  Future<bool> Function()? debugRequestOsPermissionOverride;
+
+  /// Whether the post-login notification soft-ask modal is currently visible.
+  bool get isSoftAskInFlight => _softAskInFlight;
+
+  /// Updates soft-ask modal visibility state to prevent duplicate sheets.
+  void setSoftAskInFlight(bool value) {
+    _softAskInFlight = value;
+  }
 
   /// Current unread notification badge count.
   int get unreadCount => _unreadCount;
@@ -167,6 +187,8 @@ class CustomerNotificationService extends _CustomerNotificationServiceBase
   @visibleForTesting
   void debugResetForTest() {
     stopForegroundStream();
+    _initialized = false;
+    _firebaseReady = false;
     _feed.clear();
     _unreadCount = 0;
     _isLoadingFeed = false;
@@ -175,6 +197,10 @@ class CustomerNotificationService extends _CustomerNotificationServiceBase
     _currentPage = 1;
     _currentFcmToken = null;
     _currentPushTokenId = null;
+    _dismissedSoftAskUsers.clear();
+    _softAskInFlight = false;
+    debugHasPermissionOverride = null;
+    debugRequestOsPermissionOverride = null;
     notifyListeners();
   }
 }

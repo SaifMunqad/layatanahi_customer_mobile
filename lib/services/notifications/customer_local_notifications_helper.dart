@@ -45,7 +45,6 @@ Future<void> initCustomerLocalNotifications({
           enableVibration: true,
         ),
       );
-      await androidImpl?.requestNotificationsPermission();
     }
 
     final launchDetails = await plugin.getNotificationAppLaunchDetails();
@@ -57,6 +56,26 @@ Future<void> initCustomerLocalNotifications({
     }
   } catch (e) {
     debugPrint('Customer local notification init skipped: $e');
+  }
+}
+
+/// Requests Android 13+ (`POST_NOTIFICATIONS`) runtime permission explicitly
+/// after an in-app pre-prompt consent check.
+Future<bool?> requestAndroidNotificationPermission(
+  FlutterLocalNotificationsPlugin plugin,
+) async {
+  if (!Platform.isAndroid) {
+    return null;
+  }
+  try {
+    final androidImpl = plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await androidImpl?.requestNotificationsPermission();
+  } catch (e) {
+    debugPrint('Android notification permission request skipped: $e');
+    return null;
   }
 }
 

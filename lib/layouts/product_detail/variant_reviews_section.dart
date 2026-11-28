@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/models/catalog.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 
 /// Customer review list displayed on [VariantDetails] pages.
 class VariantReviewsSection extends StatelessWidget {
@@ -51,8 +52,12 @@ class VariantReviewsSection extends StatelessWidget {
               ? (review['rating'] as num).toInt()
               : 5;
           final date = review['created_at']?.toString() ?? '';
-          final formattedDate = date.isNotEmpty && date.length >= 10
-              ? date.substring(0, 10)
+          final formattedDate = date.trim().isNotEmpty
+              ? AppDateFormatter.formatDateTime(
+                  date,
+                  locale: Localizations.maybeLocaleOf(context),
+                  includeTime: false,
+                )
               : 'Recent';
 
           return Padding(

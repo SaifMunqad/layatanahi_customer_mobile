@@ -8,6 +8,8 @@ import 'package:layatanahi_mobile/layouts/auth_guard.dart';
 import 'package:layatanahi_mobile/layouts/notification_preferences_page.dart';
 import 'package:layatanahi_mobile/layouts/notifications/notification_feed_list.dart';
 import 'package:layatanahi_mobile/layouts/notifications/notification_filter_and_empty.dart';
+import 'package:layatanahi_mobile/layouts/notifications/notification_permission_prompt.dart';
+import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/customer_deep_link_router.dart';
 import 'package:layatanahi_mobile/services/customer_notification_i18n.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
@@ -35,7 +37,8 @@ class NotificationLayout extends StatefulWidget {
   State<NotificationLayout> createState() => _NotificationLayoutState();
 }
 
-class _NotificationLayoutState extends State<NotificationLayout> {
+class _NotificationLayoutState extends State<NotificationLayout>
+    with WidgetsBindingObserver {
   static const List<String> _filters = [
     'all',
     ...CustomerNotificationI18n.customerCategories,
@@ -43,17 +46,24 @@ class _NotificationLayoutState extends State<NotificationLayout> {
 
   String _selectedFilter = 'all';
   bool _wasLoggedIn = false;
+  bool _hasNotificationPermission = true;
+  AppCalendarType _lastCalendarType = AppController.instance.calendarType;
+  Locale _lastLocale = AppController.instance.locale;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _wasLoggedIn = AppController.instance.isLoggedIn;
+    _lastCalendarType = AppController.instance.calendarType;
+    _lastLocale = AppController.instance.locale;
     AppController.instance.addListener(_onAuthChanged);
     if (_wasLoggedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !AppController.instance.isLoggedIn) {
           return;
         }
+        unawaited(_refreshPermissionStatus());
         unawaited(
           CustomerNotificationService.instance.fetchFeed(
             category: _selectedFilter == 'all' ? null : _selectedFilter,
@@ -65,23 +75,52 @@ class _NotificationLayoutState extends State<NotificationLayout> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AppController.instance.removeListener(_onAuthChanged);
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && AppController.instance.isLoggedIn) {
+      unawaited(_refreshPermissionStatus());
+    }
+  }
+
+  Future<void> _refreshPermissionStatus() async {
+    if (!AppController.instance.isLoggedIn) return;
+    final granted =
+        await CustomerNotificationService.instance.hasNotificationPermission();
+    if (!mounted || granted == _hasNotificationPermission) return;
+    setState(() => _hasNotificationPermission = granted);
+  }
+
   void _onAuthChanged() {
     final nowLoggedIn = AppController.instance.isLoggedIn;
+    final calendarType = AppController.instance.calendarType;
+    final locale = AppController.instance.locale;
+    final calendarOrLocaleChanged =
+        calendarType != _lastCalendarType || locale != _lastLocale;
+    _lastCalendarType = calendarType;
+    _lastLocale = locale;
+
     if (nowLoggedIn != _wasLoggedIn) {
       _wasLoggedIn = nowLoggedIn;
       if (nowLoggedIn && mounted) {
+        unawaited(_refreshPermissionStatus());
         unawaited(
           CustomerNotificationService.instance.fetchFeed(
             category: _selectedFilter == 'all' ? null : _selectedFilter,
           ),
         );
       } else if (mounted) {
-        setState(() {});
+        setState(() => _hasNotificationPermission = true);
       }
+      return;
+    }
+
+    if (calendarOrLocaleChanged && mounted) {
+      setState(() {});
     }
   }
 
@@ -234,6 +273,14 @@ class _NotificationLayoutState extends State<NotificationLayout> {
                   },
                 ),
                 const SizedBox(height: 6),
+                if (isLoggedIn && !_hasNotificationPermission)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(hPadding, 0, hPadding, 10),
+                    child: NotificationPermissionBanner(
+                      brandColor: widget.brandColor,
+                      onPermissionUpdated: _refreshPermissionStatus,
+                    ),
+                  ),
                 Expanded(
                   child: !isLoggedIn
                       ? NotificationSignedOutState(

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/models/product_json_helpers.dart';
+import 'package:layatanahi_mobile/services/api/api_models.dart';
 
 export 'package:layatanahi_mobile/models/cart_item.dart';
 
@@ -18,6 +19,9 @@ class Product {
 
   /// Name of the business selling this item.
   final String sellerBusiness;
+
+  /// Optional branch name fulfilling this item.
+  final String? branchName;
 
   /// Optional identifier of the selling business.
   final String? businessId;
@@ -73,6 +77,7 @@ class Product {
     required this.name,
     required this.model,
     required this.sellerBusiness,
+    this.branchName,
     this.businessId,
     this.brand = '',
     this.sellerAvatarUrl,
@@ -116,14 +121,18 @@ class Product {
         ? '${formatProductPriceValue(rawOldPrice)} $currency'
         : null;
 
-    final img = json['image_path']?.toString() ??
+    final rawImg = json['image_path']?.toString() ??
         json['image']?.toString() ??
         json['imageUrl']?.toString();
+    final resolvedImg = ApiConfig.resolveImageUrl(rawImg);
     var imgList = <String>[];
     if (json['images'] is List) {
-      imgList = (json['images'] as List).map((e) => e.toString()).toList();
-    } else if (img != null && img.isNotEmpty) {
-      imgList = [img];
+      imgList = (json['images'] as List)
+          .map((e) => ApiConfig.resolvePublicUrl(e.toString()))
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else if (resolvedImg != null && resolvedImg.isNotEmpty) {
+      imgList = [resolvedImg];
     }
 
     final stockIdVal = json['stock_id'] is num
@@ -149,6 +158,11 @@ class Product {
             nestedSeller?['business_id'] ??
             nestedSeller?['id'])
         ?.toString();
+    final resolvedBranchName = (json['business_branch_name'] ??
+            json['branch_name'] ??
+            nestedSeller?['branch_name'])
+        ?.toString()
+        .trim();
     final resolvedBusinessName = (json['business_name'] ??
             nestedBusiness?['name'] ??
             nestedBusiness?['business_name'] ??
@@ -164,6 +178,13 @@ class Product {
     final resolvedCategory =
         rawCategory.toLowerCase() == 'general' ? '' : rawCategory;
 
+    final rawSellerAvatar = (json['business_image'] ??
+            nestedBusiness?['image'] ??
+            nestedBusiness?['logo'] ??
+            nestedSeller?['image'] ??
+            json['sellerAvatarUrl'])
+        ?.toString();
+
     return Product(
       id: (json['id'] ?? json['stock_id'] ?? json['product_variant_id'] ?? '')
           .toString(),
@@ -176,19 +197,17 @@ class Product {
       sellerBusiness: resolvedBusinessName.isNotEmpty
           ? resolvedBusinessName
           : 'Layatanahi Store',
+      branchName: resolvedBranchName != null && resolvedBranchName.isNotEmpty
+          ? resolvedBranchName
+          : null,
       businessId: resolvedBusinessId != null && resolvedBusinessId.isNotEmpty
           ? resolvedBusinessId
           : null,
       brand: (json['brand_name'] ?? json['brand'] ?? '').toString(),
-      sellerAvatarUrl: (json['business_image'] ??
-              nestedBusiness?['image'] ??
-              nestedBusiness?['logo'] ??
-              nestedSeller?['image'] ??
-              json['sellerAvatarUrl'])
-          ?.toString(),
+      sellerAvatarUrl: ApiConfig.resolveImageUrl(rawSellerAvatar),
       price: priceStr,
       oldPrice: oldPriceStr,
-      imageUrl: img,
+      imageUrl: resolvedImg ?? (imgList.isNotEmpty ? imgList.first : null),
       images: imgList,
       category: resolvedCategory,
       description: (json['description'] ?? '').toString(),
@@ -213,6 +232,7 @@ class Product {
     String? name,
     String? model,
     String? sellerBusiness,
+    String? branchName,
     String? businessId,
     String? brand,
     String? sellerAvatarUrl,
@@ -235,6 +255,7 @@ class Product {
       name: name ?? this.name,
       model: model ?? this.model,
       sellerBusiness: sellerBusiness ?? this.sellerBusiness,
+      branchName: branchName ?? this.branchName,
       businessId: businessId ?? this.businessId,
       brand: brand ?? this.brand,
       sellerAvatarUrl: sellerAvatarUrl ?? this.sellerAvatarUrl,
@@ -260,6 +281,7 @@ class Product {
         'name': name,
         'model': model,
         'sellerBusiness': sellerBusiness,
+        'branchName': branchName,
         'businessId': businessId,
         'brand': brand,
         'sellerAvatarUrl': sellerAvatarUrl,
@@ -284,7 +306,10 @@ class Product {
       try {
         final decoded = jsonDecode(map['images_json'].toString());
         if (decoded is List) {
-          imgList = decoded.map((e) => e.toString()).toList();
+          imgList = decoded
+              .map((e) => ApiConfig.resolvePublicUrl(e.toString()))
+              .where((e) => e.isNotEmpty)
+              .toList();
         }
       } catch (_) {}
     }
@@ -305,12 +330,15 @@ class Product {
       name: (map['name'] ?? '').toString(),
       model: (map['model'] ?? '').toString(),
       sellerBusiness: (map['seller_business'] ?? '').toString(),
+      branchName: map['branch_name']?.toString(),
       businessId: map['business_id']?.toString(),
       brand: (map['brand'] ?? '').toString(),
-      sellerAvatarUrl: map['seller_avatar_url']?.toString(),
+      sellerAvatarUrl: ApiConfig.resolveImageUrl(
+        map['seller_avatar_url']?.toString(),
+      ),
       price: (map['price'] ?? '0 AFN').toString(),
       oldPrice: map['old_price']?.toString(),
-      imageUrl: map['image_url']?.toString(),
+      imageUrl: ApiConfig.resolveImageUrl(map['image_url']?.toString()),
       images: imgList,
       category: rawCat.toLowerCase() == 'general' ? '' : rawCat,
       description: (map['description'] ?? '').toString(),

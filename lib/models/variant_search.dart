@@ -1,5 +1,6 @@
 import 'package:layatanahi_mobile/models/catalog_attributes.dart';
 import 'package:layatanahi_mobile/models/catalog_helpers.dart';
+import 'package:layatanahi_mobile/services/api/api_models.dart';
 
 /// Aggregated search result for a single product variant.
 ///
@@ -110,6 +111,26 @@ class VariantSearchResult {
       json['attributes'] ?? json['specifications'] ?? json['attributes_map'],
     );
 
+    var rawPhoto = firstNonEmptyCatalogString(
+      json['primary_photo'] ??
+          json['image_path'] ??
+          json['image'] ??
+          json['imageUrl'] ??
+          json['image_url'],
+    );
+    if (rawPhoto == null && json['images'] is List) {
+      for (final item in json['images'] as List) {
+        if (item is Map) {
+          rawPhoto = firstNonEmptyCatalogString(
+            item['url'] ?? item['image_path'] ?? item['path'] ?? item['image'],
+          );
+        } else {
+          rawPhoto = firstNonEmptyCatalogString(item);
+        }
+        if (rawPhoto != null) break;
+      }
+    }
+
     return VariantSearchResult(
       id: id,
       rawId: rawId ?? decodeCatalogId(id),
@@ -127,13 +148,7 @@ class VariantSearchResult {
           : (json['brand_name'] != null
                 ? CatalogBrand.fromJson(json['brand_name'])
                 : null),
-      primaryPhoto: firstNonEmptyCatalogString(
-        json['primary_photo'] ??
-            json['image_path'] ??
-            json['image'] ??
-            json['imageUrl'] ??
-            json['image_url'],
-      ),
+      primaryPhoto: ApiConfig.resolveImageUrl(rawPhoto),
       startingPrice: price ?? 0,
       maxPrice: maxPrice,
       currency: (json['currency'] ?? json['currency_code'] ?? 'AFN').toString(),

@@ -295,13 +295,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MessageLayout), findsOneWidget);
       expect(find.text('Messages'), findsOneWidget);
-      expect(find.textContaining('Shar-e-Naw Branch'), findsOneWidget);
-
-      // Tap on a business branch thread to open branch chat
-      await tester.tap(find.textContaining('Shar-e-Naw Branch').first);
-      await tester.pumpAndSettle();
-      expect(find.byType(BranchChatPage), findsOneWidget);
-      expect(find.textContaining('Kabul Tech Hub'), findsAtLeastNWidgets(1));
+      expect(
+        find.byKey(const ValueKey('messages_support_center_card')),
+        findsOneWidget,
+      );
+      expect(find.text('Under Development • Coming Soon'), findsNothing);
     });
 
     testWidgets('AI page: AI response is directly on page without avatars, and opening keyboard hides navigation', (tester) async {

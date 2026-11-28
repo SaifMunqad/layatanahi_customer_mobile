@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/business_card.dart';
+import 'package:layatanahi_mobile/components/business_logo_avatar.dart';
 
 /// Header card showing a business logo, verification badge, category, address,
 /// and overview description.
@@ -40,10 +41,11 @@ class BusinessProfileHeaderCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
+              BusinessLogoAvatar(
+                business: business,
+                brandColor: brandColor,
                 radius: 32,
-                backgroundColor: brandColor.withValues(alpha: 0.15),
-                child: Icon(business.icon, color: brandColor, size: 34),
+                iconSize: 34,
               ),
               const SizedBox(width: 14),
               Expanded(

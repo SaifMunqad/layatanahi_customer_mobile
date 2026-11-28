@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
+import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/services/passkey_service.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/brand_logos.dart';
@@ -244,4 +245,133 @@ Future<ApiResponse> submitConnectFacebook(String? customToken) {
   return ConnectedAccountService.instance.connectFacebook(
     token: (customToken != null && customToken.isNotEmpty) ? customToken : null,
   );
+}
+
+/// Opens the public web account-deletion request page in an in-app browser.
+Future<void> openWebAccountDeletionPage(
+  BuildContext context, {
+  required Color brandColor,
+}) {
+  return ExternalLauncherService.openWebsite(
+    context,
+    '${ApiConfig.serverOrigin}/account/delete',
+    title: 'Delete Account',
+    brandColor: brandColor,
+  );
+}
+
+/// Prompts the user to acknowledge permanent deletion and optionally enter
+/// their account password before deleting their Layatanahi account.
+///
+/// Returns `null` if cancelled, or the entered password (possibly empty for
+/// passwordless/social accounts) if confirmed.
+Future<String?> confirmDeleteAccountDialog(
+  BuildContext context, {
+  required Color brandColor,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => _DeleteAccountConfirmDialog(brandColor: brandColor),
+  );
+}
+
+class _DeleteAccountConfirmDialog extends StatefulWidget {
+  final Color brandColor;
+
+  const _DeleteAccountConfirmDialog({required this.brandColor});
+
+  @override
+  State<_DeleteAccountConfirmDialog> createState() =>
+      _DeleteAccountConfirmDialogState();
+}
+
+class _DeleteAccountConfirmDialogState
+    extends State<_DeleteAccountConfirmDialog> {
+  final TextEditingController _passwordCtrl = TextEditingController();
+  bool _acknowledged = false;
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      icon: const Icon(
+        Icons.warning_amber_rounded,
+        color: Colors.redAccent,
+        size: 34,
+      ),
+      title: const Text('Delete Account'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'This action is permanent and will remove your Layatanahi profile, saved delivery addresses, passkeys, and active sessions. Completed order invoices required by law may be retained in anonymized form.',
+              style: TextStyle(fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('delete_account_password_field'),
+              controller: _passwordCtrl,
+              obscureText: _obscurePassword,
+              decoration: InputDecoration(
+                labelText: 'Password (if set)',
+                hintText: 'Leave blank for Google/Facebook-only accounts',
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () {
+                    setState(() => _obscurePassword = !_obscurePassword);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            CheckboxListTile(
+              key: const ValueKey('delete_account_acknowledge_checkbox'),
+              value: _acknowledged,
+              activeColor: Colors.redAccent,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text(
+                'I understand that deleting my account permanently removes all my account data.',
+                style: TextStyle(fontSize: 12.5),
+              ),
+              onChanged: (val) => setState(() => _acknowledged = val ?? false),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctxOrContext(context)).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          key: const ValueKey('delete_account_confirm_button'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.redAccent,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _acknowledged
+              ? () => Navigator.of(context).pop(_passwordCtrl.text.trim())
+              : null,
+          child: const Text('Delete Account'),
+        ),
+      ],
+    );
+  }
+
+  BuildContext ctxOrContext(BuildContext context) => context;
 }

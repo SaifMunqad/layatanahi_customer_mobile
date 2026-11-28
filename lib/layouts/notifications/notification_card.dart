@@ -132,13 +132,18 @@ class NotificationCard extends StatelessWidget {
                       const SizedBox(width: 6),
                     ],
                     if (timestamp.isNotEmpty)
-                      Text(
-                        timestamp,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: isDark
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade600,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 145),
+                        child: Text(
+                          timestamp,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark
+                                ? Colors.grey.shade400
+                                : Colors.grey.shade600,
+                          ),
                         ),
                       ),
                   ],

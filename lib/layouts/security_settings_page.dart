@@ -302,6 +302,36 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     onRevokeDevice: _revokeDeviceSession,
                     onRevokeOtherSessions: _revokeOtherSessions,
                   ),
+                  const SizedBox(height: 24),
+                  SectionHeader(
+                    title: 'Account Deletion',
+                    subtitle: 'Permanently close your Layatanahi account',
+                    isCategoryDivider: true,
+                    brandColor: Colors.redAccent,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AppMenuTile(
+                      key: const ValueKey('security_delete_account_tile'),
+                      icon: Icons.delete_forever_outlined,
+                      title: 'Delete Account',
+                      subtitle:
+                          'Permanently delete your account and associated data',
+                      brandColor: Colors.redAccent,
+                      onTap: () => runDeleteAccountAction(
+                        context,
+                        brandColor: brandColor,
+                        setActionLoading: _setActionLoading,
+                        onDeleted: () {
+                          if (mounted && Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 32),
                 ],
               ),

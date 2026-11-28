@@ -217,6 +217,7 @@ class ApiService {
   /// Sends a DELETE request.
   Future<ApiResponse> delete(
     String endpoint, {
+    dynamic body,
     Map<String, String>? headers,
     bool includeAuth = true,
     Duration timeout = const Duration(seconds: 15),
@@ -224,10 +225,12 @@ class ApiService {
     return _executeRequest(
       'DELETE',
       endpoint,
+      body: body,
       headers: headers,
       includeAuth: includeAuth,
       timeout: timeout,
-      send: (uri, reqHeaders, _) => _client.delete(uri, headers: reqHeaders),
+      send: (uri, reqHeaders, payload) =>
+          _client.delete(uri, headers: reqHeaders, body: payload),
     );
   }
 

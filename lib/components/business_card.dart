@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/business_logo_avatar.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/models/business_item.dart';
 
@@ -50,10 +51,11 @@ class BusinessCard extends StatelessWidget {
               Stack(
                 alignment: Alignment.bottomRight,
                 children: [
-                  CircleAvatar(
+                  BusinessLogoAvatar(
+                    business: business,
+                    brandColor: brandColor,
                     radius: 28,
-                    backgroundColor: brandColor.withValues(alpha: 0.14),
-                    child: Icon(business.icon, color: brandColor, size: 28),
+                    iconSize: 28,
                   ),
                   if (business.isVerified)
                     Container(

@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
-import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/customer_support_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Displays a dialog for creating a new customer support ticket.
 ///
-/// Returns `true` if the ticket was created successfully.
-Future<bool> showCreateSupportTicketDialog(BuildContext context) async {
+/// Returns the created [SupportTicket] if creation succeeded, or `null` when
+/// cancelled.
+Future<SupportTicket?> showCreateSupportTicketDialog(
+  BuildContext context,
+) async {
   final l10n = AppLocalizations.of(context);
   final subjectCtrl = TextEditingController();
   final messageCtrl = TextEditingController();
   var submitting = false;
-  var created = false;
+  SupportTicket? created;
+  final maxMessageLen =
+      CustomerSupportService.instance.helpConfig?.ticketMessageMaxLength ??
+      10000;
 
   await showDialog<void>(
     context: context,
@@ -19,13 +25,14 @@ Future<bool> showCreateSupportTicketDialog(BuildContext context) async {
       builder: (ctx, setDialogState) => AlertDialog(
         title: Text(
           l10n?.pagesCustomerSupportTicketsCreateTitle ??
-              'Create Support Ticket',
+              'Create a support ticket',
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: subjectCtrl,
+              maxLength: 255,
               decoration: InputDecoration(
                 labelText:
                     l10n?.pagesCustomerSupportTicketsSubject ?? 'Subject',
@@ -36,9 +43,11 @@ Future<bool> showCreateSupportTicketDialog(BuildContext context) async {
             TextField(
               controller: messageCtrl,
               maxLines: 4,
+              maxLength: maxMessageLen,
               decoration: InputDecoration(
                 labelText:
-                    l10n?.pagesCustomerSupportTicketsMessage ?? 'Message',
+                    l10n?.pagesCustomerSupportTicketsMessage ??
+                    'Describe your issue',
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -59,19 +68,17 @@ Future<bool> showCreateSupportTicketDialog(BuildContext context) async {
                       return;
                     }
                     setDialogState(() => submitting = true);
-                    final res = await ApiService.instance.post(
-                      '/v1/customer/support-tickets',
-                      body: {'subject': subject, 'message': message},
-                    );
+                    final res = await CustomerSupportService.instance
+                        .createTicket(subject: subject, message: message);
                     if (!ctx.mounted) {
                       return;
                     }
-                    if (res.isSuccess) {
-                      created = true;
+                    if (res.success) {
+                      created = res.ticket;
                       Navigator.of(ctx).pop();
                       AppToast.success(
                         l10n?.pagesCustomerSupportTicketsCreated ??
-                            'Support ticket created.',
+                            'Your support ticket was created.',
                       );
                     } else {
                       setDialogState(() => submitting = false);
@@ -83,7 +90,8 @@ Future<bool> showCreateSupportTicketDialog(BuildContext context) async {
             child: Text(
               submitting
                   ? (l10n?.pagesCustomerSupportTicketsSending ?? 'Sending...')
-                  : (l10n?.pagesCustomerSupportTicketsSubmit ?? 'Submit'),
+                  : (l10n?.pagesCustomerSupportTicketsSubmit ??
+                      'Submit ticket'),
             ),
           ),
         ],

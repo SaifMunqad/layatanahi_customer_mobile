@@ -22,21 +22,36 @@ class ProductLiveDetailsResult {
 
 /// Fetches live product specifications, gallery photos, and reviews for [current].
 ///
-/// Accepts either solid integer stock IDs or base64-encoded stock identifiers.
-/// Returns `null` if the request fails or no stock identifier is available.
+/// Calls `GET /v1/customer/products/view/{stock_id}` (falling back to
+/// `/v1/customer/products/{id}` if needed). Returns `null` if no stock
+/// identifier is available or the request fails.
 Future<ProductLiveDetailsResult?> fetchProductLiveDetails(
   Product current,
 ) async {
-  final identifier = current.encodedStockId?.isNotEmpty == true
+  final viewIdentifier = current.stockId?.toString() ??
+      (current.encodedStockId?.isNotEmpty == true
+          ? current.encodedStockId
+          : null);
+  final fallbackIdentifier = current.encodedStockId?.isNotEmpty == true
       ? current.encodedStockId!
       : current.stockId?.toString();
 
-  if (identifier == null || identifier.isEmpty) return null;
+  if (viewIdentifier == null &&
+      (fallbackIdentifier == null || fallbackIdentifier.isEmpty)) {
+    return null;
+  }
 
   try {
-    final res = await ApiService.instance.get(
-      '/v1/customer/products/$identifier',
+    final encodedView = Uri.encodeComponent(viewIdentifier ?? fallbackIdentifier!);
+    var res = await ApiService.instance.get(
+      '/v1/customer/products/view/$encodedView',
     );
+    if (!res.isSuccess && fallbackIdentifier != null && fallbackIdentifier.isNotEmpty) {
+      final encodedFallback = Uri.encodeComponent(fallbackIdentifier);
+      res = await ApiService.instance.get(
+        '/v1/customer/products/$encodedFallback',
+      );
+    }
     if (!res.isSuccess || res.data is! Map) return null;
 
     final data = res.data['data'] as Map<String, dynamic>? ?? {};
@@ -56,20 +71,41 @@ Future<ProductLiveDetailsResult?> fetchProductLiveDetails(
 
     var liveImages = <String>[];
     if (data['images'] is List) {
-      liveImages = (data['images'] as List).map((e) => e.toString()).toList();
+      liveImages = (data['images'] as List)
+          .map((e) => ApiConfig.resolvePublicUrl(e.toString()))
+          .where((e) => e.isNotEmpty)
+          .toList();
     } else if (stock['images'] is List) {
-      liveImages = (stock['images'] as List).map((e) => e.toString()).toList();
+      liveImages = (stock['images'] as List)
+          .map((e) => ApiConfig.resolvePublicUrl(e.toString()))
+          .where((e) => e.isNotEmpty)
+          .toList();
     }
+
+    final sellerSource = data['seller_source'] is Map
+        ? Map<String, dynamic>.from(data['seller_source'] as Map)
+        : null;
 
     Product updated = current;
     if (stock.isNotEmpty) {
-      final liveProd = Product.fromServerJson(stock);
+      final liveProd = Product.fromServerJson({
+        ...stock,
+        if (sellerSource != null) ...{
+          'business_id': stock['business_id'] ?? sellerSource['business_id'],
+          'business_name':
+              stock['business_name'] ?? sellerSource['business_name'],
+          'business_image':
+              stock['business_image'] ?? sellerSource['business_image'],
+        },
+      });
       updated = current.copyWith(
         name: liveProd.name.isNotEmpty ? liveProd.name : null,
         model: liveProd.model.isNotEmpty ? liveProd.model : null,
         sellerBusiness: liveProd.sellerBusiness.isNotEmpty
             ? liveProd.sellerBusiness
             : null,
+        branchName: liveProd.branchName,
+        businessId: liveProd.businessId,
         brand: liveProd.brand.isNotEmpty ? liveProd.brand : null,
         sellerAvatarUrl: liveProd.sellerAvatarUrl,
         price: liveProd.price.isNotEmpty ? liveProd.price : null,
@@ -216,14 +252,8 @@ List<Product> _productsFromResponse(dynamic value) {
   }).toList();
 }
 
-String? _relatedImageUrl(String? path) {
-  if (path == null || path.isEmpty) return null;
-  final uri = Uri.tryParse(path);
-  if (uri?.hasScheme == true) return path;
-  final base = Uri.parse(ApiConfig.baseUrl);
-  final origin = '${base.scheme}://${base.authority}';
-  return '$origin${path.startsWith('/') ? path : '/$path'}';
-}
+String? _relatedImageUrl(String? path) =>
+    ApiConfig.resolveImageUrl(path);
 
 /// Partitions cached [sourceProducts] into similar, other, and fallback seller lists.
 ({List<Product> similar, List<Product> other, List<Product> sellerFallback})

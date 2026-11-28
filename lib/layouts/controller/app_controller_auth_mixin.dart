@@ -59,6 +59,11 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
   }) {
     final previousUserId = _userProfile.username;
     _isLoggedIn = true;
+    if (userId != null) {
+      _currentUserId = userId;
+    } else if (previousUserId != username) {
+      _currentUserId = null;
+    }
     if (authToken != null && authToken.trim().isNotEmpty) {
       _authToken = authToken.trim();
       unawaited(SecureTokenStorage.instance.writeToken(_authToken!));
@@ -238,6 +243,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
   Future<void> _activateSavedAccount(SavedAccountSession active) async {
     _isLoggedIn = true;
     _authToken = active.token;
+    _currentUserId = active.userId;
     _clearAddressesState();
     final resolved = await _session.applySavedAccount(active);
     _userProfile = resolved.profile;
@@ -277,6 +283,18 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     await _resetToGuestSession();
   }
 
+  /// Clears local credentials, SQLite session data, and push registration
+  /// immediately after server-side account deletion succeeds.
+  Future<void> completeAccountDeletionCleanup() async {
+    final activeId = _session.registry.state.activeAccount?.accountId;
+    if (activeId != null) {
+      await logoutAccount(activeId, revokeRemote: false);
+      return;
+    }
+    await _session.registry.removeAll(recordManualSignOut: true);
+    await _resetToGuestSession();
+  }
+
   /// Signs the active user out (switching to another saved account if present).
   Future<void> logout() async {
     final activeId = _session.registry.state.activeAccount?.accountId;
@@ -308,6 +326,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
   void _applyGuestMemoryReset() {
     _isLoggedIn = false;
     _authToken = null;
+    _currentUserId = null;
     _clearAddressesState();
     _userProfile = _AppControllerBase._emptyProfile();
     _clearCartState();

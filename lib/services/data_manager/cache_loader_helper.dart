@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/brand_card.dart';
 import 'package:layatanahi_mobile/components/business_card.dart';
+import 'package:layatanahi_mobile/services/api/api_models.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 /// Maps a cached brand SQLite row [b] into a [BrandItem].
@@ -73,8 +74,8 @@ BusinessItem businessFromDbRow(Map<String, dynamic> b) {
     address: address,
     city: 'Kabul',
     icon: Icons.storefront_rounded,
-    logoUrl: b['avatar_url']?.toString(),
-    coverUrl: b['cover_url']?.toString(),
+    logoUrl: ApiConfig.resolveImageUrl(b['avatar_url']?.toString()),
+    coverUrl: ApiConfig.resolveImageUrl(b['cover_url']?.toString()),
     website: b['website']?.toString() ?? '',
     phone: phone,
     whatsapp: whatsapp,
