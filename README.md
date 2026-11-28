@@ -80,14 +80,14 @@ API requests use the signed-in user's session token stored locally on the device
 
 API endpoints are selected at build time with `--dart-define-from-file`:
 
-- `config/dev.json`: localhost development (host/Linux or with `adb reverse`)
-- `config/dev-phone.json`: development from a phone on the same network (`http://192.168.100.145`)
+- `config/local.json`: local LAN development (copy from `config/local.json.example`, e.g., `http://192.168.1.122`; git-ignored)
+- `config/dev.json`: staging / QA testing (`https://test.layatanahi.store`)
 - `config/production.json`: production (`https://layatanahi.store`)
 
 ```sh
-flutter run --dart-define-from-file=config/dev.json
-flutter run --dart-define-from-file=config/dev-phone.json
-flutter build apk --release --dart-define-from-file=config/production.json
+flutter run --dart-define-from-file=config/local.json
+flutter build apk --release --dart-define-from-file=config/dev.json
+flutter build appbundle --release --dart-define-from-file=config/production.json
 ```
 
 Keep secrets out of these files: values passed through `--dart-define` are embedded in the application and can be extracted.
@@ -247,9 +247,15 @@ The app connects to a **Laravel** backend with the following key endpoints:
 
 The API base URL is selected at build time via `config/*.json` (`API_BASE_URL` and `APP_ENV`), defaulting to `https://layatanahi.store/api` when no define file is provided:
 
-- **Host / Localhost**: `--dart-define-from-file=config/dev.json` (`http://127.0.0.1:8000`)
-- **Phone on LAN**: `--dart-define-from-file=config/dev-phone.json` (`http://192.168.100.145`)
-- **Production**: `--dart-define-from-file=config/production.json` (`https://layatanahi.store`)
+- **Local (`master` / `feature/*`)**: `--dart-define-from-file=config/local.json` (copy `config/local.json.example` and set your LAN IP, e.g., `http://192.168.1.122`)
+- **Dev / Staging (`dev` branch)**: `--dart-define-from-file=config/dev.json` (`https://test.layatanahi.store`)
+- **Production (`production` branch)**: `--dart-define-from-file=config/production.json` (`https://layatanahi.store`)
+
+### Branch Promotion Workflow
+
+1. `feature/*` → test locally against `config/local.json` (`192.168.1.122`) → merge into `master`.
+2. PR `master` → `dev` → build and verify against `https://test.layatanahi.store`.
+3. PR `dev` → `production` → build Play Store `.aab` with `config/production.json` (`https://layatanahi.store`).
 
 ---
 
@@ -260,7 +266,7 @@ The API base URL is selected at build time via `config/*.json` (`API_BASE_URL` a
 - **Flutter SDK** >= 3.12.1
 - **Dart SDK** >= 3.12.1
 - **Android SDK** for Android builds
-- **Laravel backend** running on `127.0.0.1:8000` (for local API development)
+- **Laravel backend** running locally (for local API development)
 
 ### Installation
 
@@ -272,17 +278,18 @@ cd layatanahi_mobile
 # Install dependencies
 flutter pub get
 
-# Run the app (dev)
-flutter run --dart-define-from-file=config/dev.json
+# Set up local config (git-ignored) and run against your local server
+cp config/local.json.example config/local.json
+flutter run --dart-define-from-file=config/local.json
 ```
 
 ### Running on Android Emulator or USB Device
 
-For local API connectivity via `config/dev.json`, set up port forwarding:
+For local API connectivity with `127.0.0.1:8000`, set up port forwarding and point `config/local.json` to `http://127.0.0.1:8000`:
 
 ```bash
 adb reverse tcp:8000 tcp:8000
-flutter run --dart-define-from-file=config/dev.json
+flutter run --dart-define-from-file=config/local.json
 ```
 
 ---

@@ -1,4 +1,4 @@
 {
-  "APP_ENV": "development",
-  "API_BASE_URL": "http://127.0.0.1"
+  "APP_ENV": "staging",
+  "API_BASE_URL": "https://test.layatanahi.store"
 }

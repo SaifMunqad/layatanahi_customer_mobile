@@ -46,3 +46,6 @@ app.*.map.json
 
 # Local AI agent skills and tooling
 .agents/
+
+# Local developer environment overrides (LAN IP, etc.)
+config/local.json
