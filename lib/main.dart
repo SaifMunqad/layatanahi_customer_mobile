@@ -4,16 +4,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:google_maps_flutter_android/google_maps_flutter_android.dart';
+import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platform_interface.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
 import 'package:layatanahi_mobile/services/app_log_service.dart';
+import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
-/// Fallback for Cupertino localizations when targeting languages without
-/// out-of-the-box Cupertino translations (e.g., Pashto).
+/// Provides fallback Cupertino localizations for locales without built-in
+/// Cupertino translations (such as Pashto).
 class FallbackCupertinoLocalizationsDelegate
     extends LocalizationsDelegate<CupertinoLocalizations> {
+  /// Creates a fallback Cupertino localizations delegate.
   const FallbackCupertinoLocalizationsDelegate();
 
   @override
@@ -24,13 +28,25 @@ class FallbackCupertinoLocalizationsDelegate
       DefaultCupertinoLocalizations.load(locale);
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate<CupertinoLocalizations> old) => false;
+  bool shouldReload(
+    covariant LocalizationsDelegate<CupertinoLocalizations> old,
+  ) =>
+      false;
 }
 
+/// Initializes Flutter bindings, error reporting, background data hydration,
+/// and starts the application.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Global Flutter framework error hook
+  // Force Hybrid Composition on Android for Google Maps so native MapView
+  // renders reliably on devices where TextureView produces blank frames.
+  final mapsImplementation = GoogleMapsFlutterPlatform.instance;
+  if (mapsImplementation is GoogleMapsFlutterAndroid) {
+    mapsImplementation.useAndroidViewSurface = true;
+  }
+
+  // Global Flutter framework error hook.
   FlutterError.onError = (FlutterErrorDetails details) {
     AppLogService.instance.logError(
       details.exceptionAsString(),
@@ -42,7 +58,7 @@ void main() {
     FlutterError.presentError(details);
   };
 
-  // Global unhandled asynchronous error hook
+  // Global unhandled asynchronous error hook.
   PlatformDispatcher.instance.onError = (error, stack) {
     AppLogService.instance.logError(
       error.toString(),
@@ -53,18 +69,22 @@ void main() {
     return true;
   };
 
-  // Initialize logging, local storage, and cached data in the background so
-  // the first UI frame opens immediately with zero blocking splash delay.
+  // Initialize logging and cached state in the background so the first frame
+  // opens immediately without a blocking splash delay.
   unawaited(AppLogService.instance.init().catchError((_) {}));
   unawaited(AppController.instance.startBackgroundHydration());
+  unawaited(CustomerNotificationService.instance.initialize().catchError((_) {}));
 
   runApp(const MyApp());
 }
 
+/// Renders an IDE preview of the root [MyApp] widget.
 @Preview(name: 'App Preview')
 Widget previewMyApp() => const MyApp();
 
+/// Root application widget configuring theme, localization, and shell navigation.
 class MyApp extends StatefulWidget {
+  /// Creates the root application widget.
   const MyApp({super.key});
 
   @override
@@ -119,7 +139,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             );
           },
           title: 'Layatanahi',
-          onGenerateTitle: (context) => AppLocalizations.of(context)?.appTitle ?? 'Layatanahi',
+          onGenerateTitle: (context) =>
+              AppLocalizations.of(context)?.appTitle ?? 'Layatanahi',
           debugShowCheckedModeBanner: false,
           themeMode: themeMode,
           theme: ThemeData(
@@ -148,99 +169,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           home: const AppLayout(),
         );
       },
-    );
-  }
-}
-
-@Preview(name: 'Home Page Preview')
-Widget previewHomePage() {
-  return const MaterialApp(
-    home: MyHomePage(title: 'Flutter Demo Home Page'),
-  );
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
     );
   }
 }

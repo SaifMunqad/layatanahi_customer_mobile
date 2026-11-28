@@ -13,6 +13,8 @@ import 'package:layatanahi_mobile/layouts/message_layout.dart';
 import 'package:layatanahi_mobile/layouts/notification_layout.dart';
 import 'package:layatanahi_mobile/layouts/profile_layout.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
+import 'package:layatanahi_mobile/services/customer_deep_link_router.dart';
+import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
 
 /// Main Application Shell Layout.
@@ -57,7 +59,21 @@ class _AppLayoutState extends State<AppLayout> {
   static const Color brandColor = Colors.cyan;
 
   @override
+  void initState() {
+    super.initState();
+    CustomerDeepLinkRouter.instance.registerInboxSwitcher(() {
+      if (mounted && _currentIndex != 3) {
+        setState(() => _currentIndex = 3);
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      CustomerDeepLinkRouter.instance.flushPendingNavigation();
+    });
+  }
+
+  @override
   void dispose() {
+    CustomerDeepLinkRouter.instance.registerInboxSwitcher(null);
     _discoverSearchFocusNode.dispose();
     super.dispose();
   }
@@ -105,34 +121,41 @@ class _AppLayoutState extends State<AppLayout> {
       });
     }
 
-    // 5 primary navigations: Home, Discover, AI, Notification, Message (business branches)
-    final navItems = [
-      NavItem(
-        label: l10n?.navHome ?? 'Home',
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home_rounded,
-      ),
-      NavItem(
-        label: l10n?.navDiscover ?? 'Discover',
-        icon: Icons.explore_outlined,
-        activeIcon: Icons.explore_rounded,
-      ),
-      NavItem(
-        label: l10n?.navAi ?? 'AI',
-        icon: Icons.auto_awesome_outlined,
-        activeIcon: Icons.auto_awesome,
-      ),
-      NavItem(
-        label: l10n?.navNotification ?? 'Notification',
-        icon: Icons.notifications_none_rounded,
-        activeIcon: Icons.notifications_rounded,
-      ),
-      NavItem(
-        label: l10n?.navMessage ?? 'Messages',
-        icon: Icons.chat_bubble_outline_rounded,
-        activeIcon: Icons.chat_bubble_rounded,
-      ),
-    ];
+    return ListenableBuilder(
+      listenable: CustomerNotificationService.instance,
+      builder: (context, _) {
+        final unreadNotifs =
+            CustomerNotificationService.instance.unreadCount;
+
+        // 5 primary navigations: Home, Discover, AI, Notification, Message (business branches)
+        final navItems = [
+          NavItem(
+            label: l10n?.navHome ?? 'Home',
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
+          ),
+          NavItem(
+            label: l10n?.navDiscover ?? 'Discover',
+            icon: Icons.explore_outlined,
+            activeIcon: Icons.explore_rounded,
+          ),
+          NavItem(
+            label: l10n?.navAi ?? 'AI',
+            icon: Icons.auto_awesome_outlined,
+            activeIcon: Icons.auto_awesome,
+          ),
+          NavItem(
+            label: l10n?.navNotification ?? 'Notification',
+            icon: Icons.notifications_none_rounded,
+            activeIcon: Icons.notifications_rounded,
+            badgeCount: unreadNotifs,
+          ),
+          NavItem(
+            label: l10n?.navMessage ?? 'Messages',
+            icon: Icons.chat_bubble_outline_rounded,
+            activeIcon: Icons.chat_bubble_rounded,
+          ),
+        ];
 
     final pages = IndexedStack(
       key: _pagesKey,
@@ -242,6 +265,8 @@ class _AppLayoutState extends State<AppLayout> {
         ),
         ),
       ),
+        );
+      },
     );
   }
 }
