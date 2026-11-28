@@ -1,31 +1,17 @@
 import 'dart:async';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
-import 'package:layatanahi_mobile/layouts/image_cropper_dialog.dart';
+import 'package:layatanahi_mobile/layouts/profile/profile_avatar_editor.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
-/// Full Profile Edit Screen.
-///
-/// Features:
-/// - Avatar photo with interactive options:
-///   * Tap opens picker bottom sheet with preset avatars or custom sample photo
-///   * Automatically detects non-square images and opens [ImageCropperDialog]
-///     to let user pan, zoom, rotate, and crop into a square
-/// - Editable fields:
-///   * First Name
-///   * Last Name
-///   * Username
-///   * Phone Number
-///   * Email Address
-/// - Direction-aware navigation arrow
-/// - Real-time saving to [AppController]
+/// Full Profile Edit Screen allowing photo cropping and profile field updates.
 class EditProfileLayout extends StatefulWidget {
+  /// Creates an [EditProfileLayout].
   const EditProfileLayout({super.key});
 
   @override
@@ -67,101 +53,15 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
     super.dispose();
   }
 
-  /// Generates a test non-square image (width: 800, height: 450, 16:9) to test crop view.
-  Future<Uint8List> _generateNonSquareSampleImage() async {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 800, 450));
-
-    // Paint vibrant landscape gradient
-    const gradient = LinearGradient(
-      colors: [Color(0xFF00838F), Color(0xFF00E5FF), Color(0xFF004D40)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    );
-    final paint = Paint()
-      ..shader = gradient.createShader(const Rect.fromLTWH(0, 0, 800, 450));
-    canvas.drawRect(const Rect.fromLTWH(0, 0, 800, 450), paint);
-
-    // Draw central graphics
-    final circlePaint = Paint()..color = Colors.white.withValues(alpha: 0.25);
-    canvas.drawCircle(const Offset(400, 225), 140, circlePaint);
-
-    final picture = recorder.endRecording();
-    final img = await picture.toImage(800, 450);
-    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
-    return byteData!.buffer.asUint8List();
-  }
-
-  Future<void> _pickOrCropPhoto() async {
-    final l10n = AppLocalizations.of(context);
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                  child: Text(
-                    l10n?.profilePhotoOptions ?? 'Profile Photo Options',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0x2600BCD4),
-                    child: Icon(Icons.crop_rotate_rounded, color: brandColor),
-                  ),
-                  title: Text(l10n?.choosePhotoAndCrop ?? 'Choose Photo & Open Crop View'),
-                  subtitle: Text(
-                    l10n?.choosePhotoAndCropSubtitle ??
-                        'Pan, zoom, and crop non-square photo into square',
-                  ),
-                  onTap: () async {
-                    Navigator.of(ctx).pop();
-                    final rawBytes = await _generateNonSquareSampleImage();
-
-                    if (!mounted) return;
-                    final cropped = await Navigator.of(context).push<Uint8List>(
-                      MaterialPageRoute(
-                        builder: (context) => ImageCropperDialog(rawImageBytes: rawBytes),
-                      ),
-                    );
-
-                    if (cropped != null && mounted) {
-                      setState(() {
-                        _avatarBytes = cropped;
-                      });
-                      AppController.instance.updateAvatar(cropped);
-                    }
-                  },
-                ),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0x2600BCD4),
-                    child: Icon(Icons.palette_outlined, color: brandColor),
-                  ),
-                  title: Text(l10n?.usePresetAvatar ?? 'Use Preset Avatar'),
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    setState(() {
-                      _avatarBytes = null;
-                    });
-                    AppController.instance.updateAvatar(null);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
+  void _pickOrCropPhoto() {
+    showProfilePhotoOptionsSheet(
+      context,
+      brandColor: brandColor,
+      onAvatarPicked: (bytes) {
+        setState(() {
+          _avatarBytes = bytes;
+        });
+        AppController.instance.updateAvatar(bytes);
       },
     );
   }
@@ -193,7 +93,9 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
       );
       Navigator.of(context).pop();
 
-      AppToast.success(l10n?.profileUpdatedSuccess ?? 'Profile updated successfully!');
+      AppToast.success(
+        l10n?.profileUpdatedSuccess ?? 'Profile updated successfully!',
+      );
     }
   }
 
@@ -236,62 +138,12 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 10),
-
-                // Interactive Avatar with Crop trigger
-                Center(
-                  child: Stack(
-                    alignment: Alignment.bottomRight,
-                    children: [
-                      GestureDetector(
-                        onTap: _pickOrCropPhoto,
-                        child: CircleAvatar(
-                          radius: 54,
-                          backgroundColor: brandColor.withValues(alpha: 0.15),
-                          backgroundImage: _avatarBytes != null
-                              ? MemoryImage(_avatarBytes!)
-                              : null,
-                          child: _avatarBytes == null
-                              ? const Icon(Icons.person, size: 60, color: brandColor)
-                              : null,
-                        ),
-                      ),
-                      Positioned(
-                        right: 2,
-                        bottom: 2,
-                        child: GestureDetector(
-                          onTap: _pickOrCropPhoto,
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: const BoxDecoration(
-                              color: brandColor,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black26,
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: _pickOrCropPhoto,
-                  icon: const Icon(Icons.crop, size: 16, color: brandColor),
-                  label: Text(
-                    l10n?.changeAndCropPhoto ?? 'Change & Crop Photo',
-                    style: const TextStyle(color: brandColor, fontWeight: FontWeight.bold),
-                  ),
+                ProfileEditAvatarPicker(
+                  avatarBytes: _avatarBytes,
+                  brandColor: brandColor,
+                  onTapPick: _pickOrCropPhoto,
                 ),
                 const SizedBox(height: 20),
-
-                // Form Fields
                 _buildTextField(
                   controller: _firstNameController,
                   label: l10n?.firstName ?? 'First Name',
@@ -301,7 +153,6 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-
                 _buildTextField(
                   controller: _lastNameController,
                   label: l10n?.lastName ?? 'Last Name',
@@ -311,7 +162,6 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-
                 _buildTextField(
                   controller: _usernameController,
                   label: l10n?.username ?? 'Username',
@@ -321,7 +171,6 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                       : null,
                 ),
                 const SizedBox(height: 16),
-
                 _buildTextField(
                   controller: _phoneController,
                   label: l10n?.phone ?? 'Phone Number',
@@ -329,7 +178,6 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                   keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: 16),
-
                 _buildTextField(
                   controller: _emailController,
                   label: l10n?.email ?? 'Email Address',
@@ -346,8 +194,6 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                   },
                 ),
                 const SizedBox(height: 32),
-
-                // Bottom Save Button
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -355,13 +201,18 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: brandColor,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       elevation: 2,
                     ),
                     onPressed: _saveProfile,
                     child: Text(
                       l10n?.saveChanges ?? 'Save Changes',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -413,9 +264,7 @@ class _EditProfileLayoutState extends State<EditProfileLayout> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Preview for EditProfileLayout
-// ---------------------------------------------------------------------------
+/// Interactive preview for [EditProfileLayout].
 @Preview(name: 'Edit Profile Preview')
 Widget previewEditProfileLayout() {
   return MaterialApp(
