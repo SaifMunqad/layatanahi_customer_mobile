@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.VibrationEffect
@@ -98,17 +99,36 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
+            val customerChannel = NotificationChannel(
+                "layatanahi_customer_general",
+                "Layatanahi Notifications",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Customer orders, deliveries, payments, support, and account notifications"
+                setSound(defaultSoundUri, audioAttributes)
+                enableVibration(true)
+                enableLights(true)
+            }
+            manager.createNotificationChannel(customerChannel)
+
+            val alertsChannel = NotificationChannel(
                 "layatanahi_alerts",
                 "Layatanahi Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Order updates, deals, messages, and security notices"
+                setSound(defaultSoundUri, audioAttributes)
                 enableVibration(true)
                 enableLights(true)
             }
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(channel)
+            manager.createNotificationChannel(alertsChannel)
         }
     }
 

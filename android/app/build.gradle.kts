@@ -26,6 +26,7 @@ val facebookAppId = resolveConfigValue("FACEBOOK_APP_ID")
 val facebookClientToken = resolveConfigValue("FACEBOOK_CLIENT_TOKEN")
 val fbLoginProtocolScheme =
     if (facebookAppId.isNotEmpty()) "fb$facebookAppId" else "fb000000000000000"
+val googleMapsApiKey = resolveConfigValue("GOOGLE_MAPS_API_KEY")
 
 android {
     namespace = "com.layatanahi.store"
@@ -35,6 +36,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -53,6 +55,7 @@ android {
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "facebook_client_token", facebookClientToken)
         resValue("string", "fb_login_protocol_scheme", fbLoginProtocolScheme)
+        manifestPlaceholders["googleMapsApiKey"] = googleMapsApiKey
     }
 
     buildTypes {
@@ -75,7 +78,12 @@ flutter {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
