@@ -1,0 +1,120 @@
+/// Environment configuration and URL helpers for the Layatanahi backend API.
+class ApiConfig {
+  /// Build environment selected via `--dart-define-from-file`.
+  static const String environment = String.fromEnvironment(
+    'APP_ENV',
+    defaultValue: 'production',
+  );
+
+  static const String _rawBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://layatanahi.store',
+  );
+
+  /// Server origin (without the trailing `/api` prefix).
+  static String get serverOrigin {
+    final cleaned = _rawBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleaned.endsWith('/api')) {
+      return cleaned.substring(0, cleaned.length - 4);
+    }
+    return cleaned;
+  }
+
+  /// API base URL.
+  static String get baseUrl => '$serverOrigin/api';
+
+  /// Resolves an image or asset URL returned by the backend (supports both
+  /// absolute `https://...` URLs and root-relative paths like `/images/login.jpg`).
+  static String resolvePublicUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) {
+      return '';
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('//')) {
+      return 'https:$trimmed';
+    }
+    final cleanPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    return '$serverOrigin$cleanPath';
+  }
+}
+
+/// Standardized API response wrapper returned by `ApiService` REST calls.
+class ApiResponse {
+  /// HTTP status code returned by the server (or synthetic code `0` / `408` / `500`).
+  final int statusCode;
+
+  /// Decoded JSON payload or raw response body string.
+  final dynamic data;
+
+  /// Human-readable status or error message extracted from the response.
+  final String? message;
+
+  /// Whether [statusCode] indicates an HTTP `2xx` success response.
+  final bool isSuccess;
+
+  /// Creates an [ApiResponse].
+  const ApiResponse({
+    required this.statusCode,
+    required this.isSuccess,
+    this.data,
+    this.message,
+  });
+
+  /// Creates a successful [ApiResponse].
+  factory ApiResponse.success(int statusCode, dynamic data, [String? message]) {
+    return ApiResponse(
+      statusCode: statusCode,
+      isSuccess: true,
+      data: data,
+      message: message,
+    );
+  }
+
+  /// Creates an error [ApiResponse].
+  factory ApiResponse.error(int statusCode, String message, [dynamic data]) {
+    return ApiResponse(
+      statusCode: statusCode,
+      isSuccess: false,
+      message: message,
+      data: data,
+    );
+  }
+
+  @override
+  String toString() =>
+      'ApiResponse(status: $statusCode, success: $isSuccess, message: $message)';
+}
+
+/// Diagnostic connectivity health check result.
+class HealthCheckResult {
+  /// Whether the target endpoint responded within the timeout.
+  final bool isReachable;
+
+  /// Returned HTTP status code (`0` when unreachable).
+  final int statusCode;
+
+  /// Measured round-trip latency in milliseconds.
+  final int latencyMs;
+
+  /// Full resolved URL that was probed.
+  final String targetUrl;
+
+  /// Summary diagnostic message.
+  final String message;
+
+  /// Creates a [HealthCheckResult].
+  const HealthCheckResult({
+    required this.isReachable,
+    required this.statusCode,
+    required this.latencyMs,
+    required this.targetUrl,
+    required this.message,
+  });
+
+  @override
+  String toString() =>
+      'HealthCheck(reachable: $isReachable, code: $statusCode, ${latencyMs}ms, target: $targetUrl, msg: "$message")';
+}

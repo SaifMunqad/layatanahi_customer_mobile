@@ -1,119 +1,31 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
+import 'package:layatanahi_mobile/services/logging/log_entry_model.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Severity levels for application logs.
-enum LogLevel {
-  debug,
-  info,
-  warning,
-  error,
-  network,
-  critical,
-}
-
-/// A structured log entry capturing runtime errors, exceptions, and diagnostics.
-class LogEntry {
-  final String id;
-  final DateTime timestamp;
-  final LogLevel level;
-  final String tag;
-  final String message;
-  final String? error;
-  final String? stackTrace;
-  final Map<String, dynamic>? extra;
-
-  const LogEntry({
-    required this.id,
-    required this.timestamp,
-    required this.level,
-    required this.tag,
-    required this.message,
-    this.error,
-    this.stackTrace,
-    this.extra,
-  });
-
-  String get levelName => level.name.toUpperCase();
-
-  String toFormattedString() {
-    final buffer = StringBuffer();
-    final timeStr = timestamp.toIso8601String();
-    buffer.writeln('[$timeStr] [$levelName] [$tag] $message');
-    if (error != null && error!.isNotEmpty) {
-      buffer.writeln('  Error: $error');
-    }
-    if (extra != null && extra!.isNotEmpty) {
-      buffer.writeln('  Context: ${jsonEncode(extra)}');
-    }
-    if (stackTrace != null && stackTrace!.isNotEmpty) {
-      buffer.writeln('  Stack:');
-      final lines = stackTrace!.split('\n').take(12);
-      for (final line in lines) {
-        buffer.writeln('    $line');
-      }
-    }
-    return buffer.toString();
-  }
-
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'timestamp': timestamp.toIso8601String(),
-      'level': level.name,
-      'tag': tag,
-      'message': message,
-      'error': error,
-      'stackTrace': stackTrace,
-      'extra': extra,
-    };
-  }
-
-  factory LogEntry.fromMap(Map<String, dynamic> map) {
-    LogLevel level = LogLevel.info;
-    final lvlStr = map['level']?.toString().toLowerCase();
-    for (final l in LogLevel.values) {
-      if (l.name.toLowerCase() == lvlStr) {
-        level = l;
-        break;
-      }
-    }
-
-    DateTime ts;
-    try {
-      ts = DateTime.parse(map['timestamp']?.toString() ?? '');
-    } catch (_) {
-      ts = DateTime.now();
-    }
-
-    return LogEntry(
-      id: map['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      timestamp: ts,
-      level: level,
-      tag: map['tag']?.toString() ?? 'App',
-      message: map['message']?.toString() ?? '',
-      error: map['error']?.toString(),
-      stackTrace: map['stackTrace']?.toString(),
-      extra: map['extra'] is Map ? Map<String, dynamic>.from(map['extra'] as Map) : null,
-    );
-  }
-}
+export 'package:layatanahi_mobile/services/logging/log_entry_model.dart';
 
 /// Persistent error logging service for Layatanahi Mobile.
 ///
 /// Features:
 /// - Captures Flutter framework errors, unhandled async errors, network failures,
 ///   database exceptions, and business logic errors.
-/// - Stores logs persistently into dedicated `.log` files on device storage.
-/// - Keeps an in-memory ring-buffer of recent logs for instant UI rendering.
-/// - Extends [ChangeNotifier] so UI screens (e.g. LogFilesPage) update live.
+/// - Persists JSON-lines logs into dedicated `.log` files on device storage.
+/// - Maintains an in-memory ring-buffer of recent logs for instant UI rendering.
+/// - Extends [ChangeNotifier] so diagnostic screens update reactively.
 class AppLogService extends ChangeNotifier {
   AppLogService._();
+
+  /// Shared singleton diagnostic logging service.
   static final AppLogService instance = AppLogService._();
 
+  /// Primary on-disk log filename.
   static const String logFileName = 'app_errors.log';
+
+  /// Maximum entries retained in the in-memory ring buffer.
   static const int maxInMemoryEntries = 500;
 
   final List<LogEntry> _entries = [];
@@ -122,15 +34,31 @@ class AppLogService extends ChangeNotifier {
   bool _initialized = false;
   Directory? _logsDirectory;
 
+  /// Unmodifiable snapshot of recent log entries (newest first).
   List<LogEntry> get entries => List.unmodifiable(_entries);
-  int get errorCount => _entries.where((e) => e.level == LogLevel.error || e.level == LogLevel.critical).length;
-  int get networkErrorCount => _entries.where((e) => e.level == LogLevel.network).length;
+
+  /// Count of [LogLevel.error] and [LogLevel.critical] entries in memory.
+  int get errorCount => _entries
+      .where(
+        (e) => e.level == LogLevel.error || e.level == LogLevel.critical,
+      )
+      .length;
+
+  /// Count of [LogLevel.network] failure entries in memory.
+  int get networkErrorCount =>
+      _entries.where((e) => e.level == LogLevel.network).length;
+
+  /// Directory where `.log` files are stored, if initialized.
   Directory? get logsDirectory => _logsDirectory;
+
+  /// Active append-mode log file on disk, if initialized.
   File? get activeLogFile => _activeLogFile;
 
-  /// Initializes log storage and loads historical entries.
+  /// Initializes log storage and loads historical entries from disk.
   Future<void> init() async {
-    if (_initialized) return;
+    if (_initialized) {
+      return;
+    }
     _initialized = true;
 
     try {
@@ -152,12 +80,10 @@ class AppLogService extends ChangeNotifier {
         final file = File('${logsDir.path}/$logFileName');
         _activeLogFile = file;
 
-        // Read existing entries from file if it exists
         if (await file.exists()) {
           await _loadHistoricalLogs(file);
         }
 
-        // Open sink in append mode
         _fileSink = file.openWrite(mode: FileMode.append);
       }
     } catch (e) {
@@ -171,7 +97,9 @@ class AppLogService extends ChangeNotifier {
       final loaded = <LogEntry>[];
       for (final line in lines) {
         final trimmed = line.trim();
-        if (trimmed.isEmpty) continue;
+        if (trimmed.isEmpty) {
+          continue;
+        }
         try {
           if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
             final map = jsonDecode(trimmed) as Map<String, dynamic>;
@@ -224,7 +152,9 @@ class AppLogService extends ChangeNotifier {
       'status_code': ?statusCode,
       'duration_ms': ?duration?.inMilliseconds,
       if (responseBody != null && responseBody.isNotEmpty)
-        'response_preview': responseBody.length > 500 ? responseBody.substring(0, 500) : responseBody,
+        'response_preview': responseBody.length > 500
+            ? responseBody.substring(0, 500)
+            : responseBody,
       ...?extra,
     };
 
@@ -259,12 +189,7 @@ class AppLogService extends ChangeNotifier {
     String tag = 'Info',
     Map<String, dynamic>? extra,
   }) {
-    _record(
-      level: LogLevel.info,
-      tag: tag,
-      message: message,
-      extra: extra,
-    );
+    _record(level: LogLevel.info, tag: tag, message: message, extra: extra);
   }
 
   void _record({
@@ -291,15 +216,14 @@ class AppLogService extends ChangeNotifier {
       _entries.removeLast();
     }
 
-    // Persist to disk
     _writeToFile(entry);
-
-    // Notify listeners so UI updates
     notifyListeners();
 
     if (kDebugMode) {
       debugPrint('[${entry.levelName}] [${entry.tag}] ${entry.message}');
-      if (entry.error != null) debugPrint('  Error: ${entry.error}');
+      if (entry.error != null) {
+        debugPrint('  Error: ${entry.error}');
+      }
     }
   }
 
@@ -332,7 +256,7 @@ class AppLogService extends ChangeNotifier {
     return list;
   }
 
-  /// Reads the text content of a log file.
+  /// Reads the text content of [file].
   Future<String> readLogFile(File file) async {
     try {
       if (await file.exists()) {
@@ -362,7 +286,7 @@ class AppLogService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Exports all current logs as a formatted readable string.
+  /// Exports all current logs as a formatted human-readable dump string.
   String exportFormattedLogs() {
     final buffer = StringBuffer();
     buffer.writeln('=== LAYATANAHI MOBILE LOG DUMP ===');
