@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:layatanahi_mobile/components/app_overlay_browser.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/checkout_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/services/payment_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -229,13 +230,20 @@ void main() {
       expect(AppController.instance.cartItems.isEmpty, isTrue);
     });
 
-    testWidgets('CheckoutPage with HesabPay opens overlay browser, verifies, and shows 30-min countdown', (tester) async {
+    testWidgets('CheckoutPage with HesabPay opens in-app browser popup, verifies on return, and shows 30-min countdown', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(() {
+        ExternalLauncherService.resetTestOverrides();
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
+
+      final launchedPayments = <(Uri, LaunchMode)>[];
+      ExternalLauncherService.launchUrlOverride = (uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
+        launchedPayments.add((uri, mode));
+        return true;
+      };
 
       const product = Product(
         id: '2',
@@ -328,21 +336,24 @@ void main() {
 
       expect(checkoutCalled, isTrue);
 
-      // AppOverlayBrowser should have been opened
-      expect(find.byType(AppOverlayBrowser), findsOneWidget);
-      expect(find.text('HesabPay Secure Checkout'), findsWidgets);
+      // HesabPay checkout link should open in the platform in-app browser popup
+      expect(launchedPayments.length, equals(1));
+      expect(
+        launchedPayments.first.$1.toString(),
+        equals('https://developers.hesab.com/checkout/test-session-123'),
+      );
+      expect(launchedPayments.first.$2, equals(LaunchMode.inAppBrowserView));
 
-      // User finishes payment and closes the inner browser
-      final iHavePaidBtn = find.text('I Have Paid • Verify Payment');
-      expect(iHavePaidBtn, findsOneWidget);
+      // Simulate user closing the browser popup and returning to the app
       await tester.runAsync(() async {
-        await tester.tap(iHavePaidBtn);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
         await Future.delayed(const Duration(milliseconds: 300));
       });
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Verification should have been called upon browser close
+      // Verification should have been called automatically upon return
       expect(verifyCalled, isTrue);
 
       // Order should be displayed as Unpaid (since mock returned is_paid: false) with 30-min countdown

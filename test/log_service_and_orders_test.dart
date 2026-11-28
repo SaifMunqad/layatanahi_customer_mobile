@@ -196,6 +196,42 @@ void main() {
       expect(address.phoneNumber, equals('0700112233'));
       expect(address.latitude, closeTo(34.5553, 0.0001));
       expect(address.longitude, closeTo(69.2075, 0.0001));
+      expect(address.hasCoordinates, isTrue);
+    });
+
+    test('Parses camelCase customerCity relationship and city_name fallback', () {
+      final camelCaseAddress = ShipmentAddress.fromApi({
+        'id': 25,
+        'address_one': 'Karte Char Street 2',
+        'delivery_instructions': 'Near mosque',
+        'is_default': false,
+        'customerCity': {
+          'id': 12,
+          'province_id': 1,
+          'code': 'KBL',
+          'name': 'کابل',
+          'city_name': 'Kabul',
+        },
+      });
+
+      expect(camelCaseAddress.id, equals('25'));
+      expect(camelCaseAddress.customerCityId, equals(12));
+      expect(camelCaseAddress.city, equals('کابل'));
+      expect(camelCaseAddress.streetAddress, equals('Karte Char Street 2'));
+      expect(camelCaseAddress.deliveryNotes, equals('Near mosque'));
+      expect(camelCaseAddress.hasCoordinates, isFalse);
+
+      final cityNameOnly = ShipmentAddress.fromApi({
+        'id': 26,
+        'customer_city_id': 14,
+        'address_one': 'Herat Center',
+        'customerCity': {
+          'id': 14,
+          'city_name': 'هرات',
+        },
+      });
+      expect(cityNameOnly.customerCityId, equals(14));
+      expect(cityNameOnly.city, equals('هرات'));
     });
 
     test('Verifies payload schema conforms strictly to API specifications without coordinates', () {

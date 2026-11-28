@@ -13,6 +13,7 @@ import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/home_layout.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
   @override
@@ -582,6 +583,246 @@ void main() {
 
       await tester.tap(find.text('WhatsApp Button'));
       await tester.pump();
+    });
+
+    testWidgets('ExternalLauncherService launches WhatsApp chat directly and opens dialer with typed number', (tester) async {
+      final launched = <(Uri, LaunchMode)>[];
+      addTearDown(ExternalLauncherService.resetTestOverrides);
+
+      ExternalLauncherService.launchUrlOverride = (uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
+        launched.add((uri, mode));
+        return true;
+      };
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          Builder(
+            builder: (context) {
+              return Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: () => ExternalLauncherService.makePhoneCall(context, '+93 700 123 456'),
+                    child: const Text('Call Direct'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => ExternalLauncherService.openWhatsApp(context, '0093 799 123 456', message: 'Hello Shop'),
+                    child: const Text('WhatsApp Direct'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Call Direct'));
+      await tester.pump();
+
+      await tester.tap(find.text('WhatsApp Direct'));
+      await tester.pump();
+
+      expect(launched.length, equals(2));
+      expect(launched[0].$1.toString(), equals('tel:+93700123456'));
+      expect(launched[0].$2, equals(LaunchMode.externalApplication));
+      expect(
+        launched[1].$1.toString(),
+        equals('whatsapp://send?phone=93799123456&text=Hello%20Shop'),
+      );
+      expect(launched[1].$2, equals(LaunchMode.externalApplication));
+    });
+
+    testWidgets('ExternalLauncherService falls back to wa.me when whatsapp scheme is unavailable', (tester) async {
+      final launched = <Uri>[];
+      addTearDown(ExternalLauncherService.resetTestOverrides);
+
+      ExternalLauncherService.canLaunchUrlOverride = (uri) async => uri.scheme == 'https';
+      ExternalLauncherService.launchUrlOverride = (uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
+        launched.add(uri);
+        return uri.scheme == 'https';
+      };
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          Builder(
+            builder: (context) {
+              return ElevatedButton(
+                onPressed: () => ExternalLauncherService.openWhatsApp(context, '+93 799 123 456'),
+                child: const Text('WhatsApp Fallback'),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('WhatsApp Fallback'));
+      await tester.pump();
+
+      expect(launched.length, equals(2));
+      expect(launched[0].toString(), equals('whatsapp://send?phone=93799123456'));
+      expect(launched[1].toString(), equals('https://wa.me/93799123456'));
+    });
+
+    testWidgets('BusinessDetailPage and BusinessBranchPage tap Phone and WhatsApp launch directly with fallback', (tester) async {
+      final launched = <Uri>[];
+      addTearDown(ExternalLauncherService.resetTestOverrides);
+
+      ExternalLauncherService.launchUrlOverride = (uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
+        launched.add(uri);
+        return true;
+      };
+
+      const testBusiness = BusinessItem(
+        id: 'biz-test-1',
+        name: 'Herat Digital',
+        category: 'Electronics',
+        address: 'Jada-e-Wilayat',
+        city: 'Herat',
+        icon: Icons.storefront_rounded,
+        website: 'https://heratdigital.af',
+        phone: '+93 701 112 233',
+        whatsapp: '',
+        description: 'Test business',
+        branches: [
+          BusinessBranch(
+            id: 'br-1',
+            name: 'City Center Branch',
+            address: 'Herat',
+            phone: '',
+            whatsapp: '',
+            workingHours: '9 AM - 6 PM',
+          ),
+        ],
+      );
+
+      // 1. Test BusinessDetailPage (whatsapp is empty -> falls back to business phone)
+      await tester.pumpWidget(
+        _buildTestApp(
+          const BusinessDetailPage(
+            business: testBusiness,
+            brandColor: Colors.teal,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Phone Number'));
+      await tester.pump();
+      await tester.tap(find.text('WhatsApp'));
+      await tester.pump();
+
+      expect(launched.length, equals(2));
+      expect(launched[0].toString(), equals('tel:+93701112233'));
+      expect(launched[1].toString(), equals('whatsapp://send?phone=93701112233'));
+
+      // 2. Test BusinessBranchPage (branch phone & whatsapp empty -> falls back to business phone)
+      launched.clear();
+      await tester.pumpWidget(
+        _buildTestApp(
+          BusinessBranchPage(
+            business: testBusiness,
+            branch: testBusiness.branches.first,
+            brandColor: Colors.teal,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Call Phone'));
+      await tester.pump();
+      await tester.tap(find.text('WhatsApp Chat'));
+      await tester.pump();
+
+      expect(launched.length, equals(2));
+      expect(launched[0].toString(), equals('tel:+93701112233'));
+      expect(launched[1].toString(), equals('whatsapp://send?phone=93701112233'));
+    });
+
+    testWidgets('BusinessDetailPage and BusinessBranchPage open Website in default in-app browser popup', (tester) async {
+      final launched = <(Uri, LaunchMode)>[];
+      addTearDown(ExternalLauncherService.resetTestOverrides);
+
+      ExternalLauncherService.launchUrlOverride = (uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
+        launched.add((uri, mode));
+        return true;
+      };
+
+      final testBusiness = BusinessItem.sampleBusinesses.first;
+      final testBranch = testBusiness.branches.first;
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          BusinessDetailPage(
+            business: testBusiness,
+            brandColor: Colors.teal,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Website'));
+      await tester.pump();
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          BusinessBranchPage(
+            business: testBusiness,
+            branch: testBranch,
+            brandColor: Colors.teal,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Website'));
+      await tester.pump();
+
+      expect(launched.length, equals(2));
+      expect(launched[0].$1.toString(), equals('https://www.kabultechhub.af'));
+      expect(launched[0].$2, equals(LaunchMode.inAppBrowserView));
+      expect(launched[1].$1.toString(), equals('https://www.kabultechhub.af'));
+      expect(launched[1].$2, equals(LaunchMode.inAppBrowserView));
+    });
+
+    testWidgets('ExternalLauncherService.openWebsite falls back to external browser and triggers onReturned on resume', (tester) async {
+      final modes = <LaunchMode>[];
+      var returnedCount = 0;
+      addTearDown(ExternalLauncherService.resetTestOverrides);
+
+      ExternalLauncherService.launchUrlOverride = (uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
+        modes.add(mode);
+        return mode == LaunchMode.externalApplication;
+      };
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          Builder(
+            builder: (context) {
+              return ElevatedButton(
+                onPressed: () => ExternalLauncherService.openWebsite(
+                  context,
+                  'layatanahi.store',
+                  onReturned: () {
+                    returnedCount++;
+                  },
+                ),
+                child: const Text('Open Site'),
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Site'));
+      await tester.pump();
+
+      expect(modes, equals([LaunchMode.inAppBrowserView, LaunchMode.externalApplication]));
+      expect(returnedCount, equals(0));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      expect(returnedCount, equals(1));
     });
   });
 }

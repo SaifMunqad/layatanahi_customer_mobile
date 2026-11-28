@@ -365,5 +365,256 @@ void main() {
       // Original default address was deleted, remaining address becomes new default
       expect(AppController.instance.shipmentAddresses.length, 1);
     });
+
+    testWidgets(
+      'ShipmentInfoPage loads localized public cities without auth header, creates address, edits changed fields only, and patches default',
+      (tester) async {
+        tester.view.physicalSize = const Size(420, 840);
+        tester.view.devicePixelRatio = 1.0;
+
+        final prevLocale = AppController.instance.locale;
+        AppController.instance.setLocale(const Locale('ps'));
+        AppController.instance.login(
+          email: 'customer@example.com',
+          username: 'customer',
+          authToken: 'secret-bearer-token',
+        );
+
+        addTearDown(() async {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+          AppController.instance.setLocale(prevLocale);
+          await AppController.instance.debugResetAccountRegistry();
+          AppController.instance.replaceShipmentAddresses(const []);
+          ApiService.instance.setClientForTesting(http.Client());
+        });
+
+        String? citiesAuthHeader;
+        String? citiesAcceptLang;
+        String? citiesLangId;
+        String? shipmentAuthHeader;
+        Map<String, dynamic>? lastPostBody;
+        Map<String, dynamic>? lastPutBody;
+        String? lastPutPath;
+        String? lastPatchPath;
+
+        final serverAddresses = <Map<String, dynamic>>[
+          {
+            'id': 10,
+            'customer_city_id': 12,
+            'address_one': 'Old Street 1',
+            'delivery_instructions': 'Call first',
+            'latitude': 34.52,
+            'longitude': 69.17,
+            'is_default': false,
+            'customerCity': {
+              'id': 12,
+              'province_id': 1,
+              'code': 'KBL',
+              'name': 'کابل',
+              'city_name': 'Kabul',
+            },
+          },
+        ];
+
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/cities')) {
+              citiesAuthHeader = request.headers['Authorization'];
+              citiesAcceptLang = request.headers['Accept-Language'];
+              citiesLangId = request.headers['X-App-Language'];
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': [
+                    {
+                      'id': 12,
+                      'province_id': 1,
+                      'code': 'KBL',
+                      'name': 'کابل',
+                      'city_name': 'Kabul',
+                    },
+                    {
+                      'id': 15,
+                      'province_id': 2,
+                      'code': 'HRT',
+                      'city_name': 'هرات',
+                    },
+                  ],
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/shipment-info')) {
+              shipmentAuthHeader = request.headers['Authorization'];
+              return http.Response(
+                jsonEncode({'success': true, 'data': serverAddresses}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'POST' &&
+                request.url.path.endsWith('/shipment-info')) {
+              lastPostBody =
+                  jsonDecode(request.body) as Map<String, dynamic>;
+              serverAddresses.add({
+                'id': 11,
+                'customer_city_id': lastPostBody!['customer_city_id'],
+                'address_one': lastPostBody!['address_one'],
+                'delivery_instructions': lastPostBody!['delivery_instructions'],
+                'is_default': lastPostBody!['is_default'] ?? false,
+                'customerCity': {
+                  'id': 12,
+                  'code': 'KBL',
+                  'name': 'کابل',
+                },
+              });
+              return http.Response(
+                jsonEncode({'success': true, 'data': serverAddresses.last}),
+                201,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'PUT' &&
+                request.url.path.contains('/shipment-info/')) {
+              lastPutPath = request.url.path;
+              lastPutBody = jsonDecode(request.body) as Map<String, dynamic>;
+              serverAddresses.first['address_one'] =
+                  lastPutBody!['address_one'] ??
+                      serverAddresses.first['address_one'];
+              return http.Response(
+                jsonEncode({'success': true, 'data': serverAddresses.first}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.method == 'PATCH' &&
+                request.url.path.endsWith('/shipment-info/10/default')) {
+              lastPatchPath = request.url.path;
+              serverAddresses.first['is_default'] = true;
+              return http.Response(
+                jsonEncode({'success': true, 'data': serverAddresses.first}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('{}', 404);
+          }),
+        );
+
+        await tester.pumpWidget(
+          createTestApp(
+            child: const ShipmentInfoPage(),
+            locale: const Locale('ps'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // /cities must be public (no Authorization header) and carry locale headers
+        expect(citiesAuthHeader, isNull);
+        expect(citiesAcceptLang, equals('ps'));
+        expect(citiesLangId, equals('3'));
+        expect(shipmentAuthHeader, equals('Bearer secret-bearer-token'));
+
+        // Address renders localized city name and map pin indicator
+        expect(find.text('کابل'), findsOneWidget);
+        expect(find.text('Old Street 1'), findsOneWidget);
+        expect(find.byIcon(Icons.pin_drop_outlined), findsOneWidget);
+
+        // 1. Set as default uses PATCH /v1/customer/shipment-info/{id}/default
+        await tester.tap(find.text('Set as Default'));
+        await tester.pumpAndSettle();
+        expect(lastPatchPath, endsWith('/v1/customer/shipment-info/10/default'));
+        expect(find.text('DEFAULT'), findsOneWidget);
+
+        // 2. Edit address sends PUT with ONLY changed fields
+        await tester.tap(find.byIcon(Icons.edit_outlined).first);
+        await tester.pumpAndSettle();
+
+        final streetField = find.widgetWithText(TextFormField, 'Old Street 1');
+        await tester.enterText(streetField, 'Updated Street 99');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save Changes'));
+        await tester.pumpAndSettle();
+
+        expect(lastPutPath, endsWith('/v1/customer/shipment-info/10'));
+        expect(lastPutBody, equals({'address_one': 'Updated Street 99'}));
+        expect(find.text('Updated Street 99'), findsOneWidget);
+
+        // Wait for success toast to clear before tapping top actions
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+
+        // 3. Add address submits POST with customer_city_id, address_one, delivery_instructions, is_default
+        await tester.tap(find.byTooltip('Add Address'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Street Address & District *'),
+          'Karte Parwan Building 5',
+        );
+        await tester.enterText(
+          find.widgetWithText(
+            TextFormField,
+            'Delivery Instructions (Optional)',
+          ),
+          'Leave at reception',
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Add Address'));
+        await tester.pumpAndSettle();
+
+        expect(lastPostBody, {
+          'customer_city_id': 12,
+          'address_one': 'Karte Parwan Building 5',
+          'delivery_instructions': 'Leave at reception',
+          'is_default': false,
+        });
+        expect(find.text('Karte Parwan Building 5'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'ShipmentInfoPage does not fall back to local hardcoded cities when /cities fails',
+      (tester) async {
+        AppController.instance.debugSetLoggedIn(true);
+        addTearDown(() {
+          AppController.instance.debugSetLoggedIn(false);
+          AppController.instance.replaceShipmentAddresses(const []);
+          ApiService.instance.setClientForTesting(http.Client());
+        });
+
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            if (request.url.path.endsWith('/cities')) {
+              return http.Response(
+                jsonEncode({'success': false, 'message': 'Cities unavailable'}),
+                500,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            if (request.url.path.endsWith('/shipment-info')) {
+              return http.Response(
+                jsonEncode({'success': true, 'data': []}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response('{}', 404);
+          }),
+        );
+
+        await tester.pumpWidget(createTestApp(child: const ShipmentInfoPage()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Add Address'));
+        await tester.pumpAndSettle();
+
+        // Modal should NOT open with hardcoded fallback cities like Kabul/Herat
+        expect(find.text('Add New Shipment Address'), findsNothing);
+        expect(find.text('Cities unavailable'), findsOneWidget);
+      },
+    );
   });
 }
