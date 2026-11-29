@@ -5,7 +5,6 @@ import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/layouts/business_detail_page.dart';
 import 'package:layatanahi_mobile/layouts/home/home_tab_pagination.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
-import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
@@ -84,7 +83,9 @@ class _HomeBusinessesTabViewState extends State<HomeBusinessesTabView>
       listenable: tabState,
       builder: (context, _) {
         final businesses = tabState.items;
-        final isLoading = tabState.isLoading && businesses.isEmpty;
+        final isLoading =
+            businesses.isEmpty &&
+            (tabState.isLoading || !tabState.hasAttemptedSync);
         final isLandscape = AppResponsive.isLandscape(context);
         final isTablet = AppResponsive.isTablet(context);
 
@@ -123,9 +124,9 @@ class _HomeBusinessesTabViewState extends State<HomeBusinessesTabView>
             padding: EdgeInsets.only(top: widget.extraTopPadding),
             child: NetworkErrorView(
               title: 'No Businesses Available',
-              message: tabState.error != null
-                  ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
-                  : 'No businesses were returned from the server.',
+              message:
+                  tabState.error ??
+                  'No businesses were returned from the server.',
               onRetry: () => dataManager.refreshBusinesses(),
               onRefresh: dataManager.refreshBusinesses,
               brandColor: widget.brandColor,

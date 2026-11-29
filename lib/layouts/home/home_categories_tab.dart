@@ -4,7 +4,6 @@ import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
 import 'package:layatanahi_mobile/layouts/home/home_tab_pagination.dart';
-import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
@@ -120,7 +119,9 @@ class _HomeCategoriesTabViewState extends State<HomeCategoriesTabView>
       listenable: tabState,
       builder: (context, _) {
         final categories = tabState.items;
-        final isLoading = tabState.isLoading && categories.isEmpty;
+        final isLoading =
+            categories.isEmpty &&
+            (tabState.isLoading || !tabState.hasAttemptedSync);
         final crossAxisCount =
             HomeCategoriesTabView.crossAxisCountFor(context);
 
@@ -155,9 +156,9 @@ class _HomeCategoriesTabViewState extends State<HomeCategoriesTabView>
             padding: EdgeInsets.only(top: widget.extraTopPadding),
             child: NetworkErrorView(
               title: 'No Categories Available',
-              message: tabState.error != null
-                  ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
-                  : 'No categories were returned from the server.',
+              message:
+                  tabState.error ??
+                  'No categories were returned from the server.',
               onRetry: () => dataManager.refreshCategories(),
               onRefresh: dataManager.refreshCategories,
               brandColor: widget.brandColor,

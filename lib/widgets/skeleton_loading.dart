@@ -244,7 +244,7 @@ class NetworkErrorView extends StatelessWidget {
   const NetworkErrorView({
     super.key,
     this.title = 'Unable to Load Data',
-    this.message = 'Please check your internet connection or custom API endpoint configuration.',
+    this.message = 'Please check your internet connection and try again.',
     required this.onRetry,
     this.onRefresh,
     this.brandColor = Colors.cyan,

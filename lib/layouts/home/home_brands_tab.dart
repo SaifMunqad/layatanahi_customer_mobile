@@ -5,7 +5,6 @@ import 'package:layatanahi_mobile/components/brand_card.dart';
 import 'package:layatanahi_mobile/layouts/brand_products_page.dart';
 import 'package:layatanahi_mobile/layouts/home/home_tab_pagination.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
-import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
@@ -83,7 +82,9 @@ class _HomeBrandsTabViewState extends State<HomeBrandsTabView>
       listenable: tabState,
       builder: (context, _) {
         final brands = tabState.items;
-        final isLoading = tabState.isLoading && brands.isEmpty;
+        final isLoading =
+            brands.isEmpty &&
+            (tabState.isLoading || !tabState.hasAttemptedSync);
         final isLandscape = AppResponsive.isLandscape(context);
         final isTablet = AppResponsive.isTablet(context);
 
@@ -122,9 +123,8 @@ class _HomeBrandsTabViewState extends State<HomeBrandsTabView>
             padding: EdgeInsets.only(top: widget.extraTopPadding),
             child: NetworkErrorView(
               title: 'No Brands Available',
-              message: tabState.error != null
-                  ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
-                  : 'No brands were returned from the server.',
+              message:
+                  tabState.error ?? 'No brands were returned from the server.',
               onRetry: () => dataManager.refreshBrands(),
               onRefresh: dataManager.refreshBrands,
               brandColor: widget.brandColor,

@@ -100,6 +100,8 @@ class _HomeLayoutState extends State<HomeLayout> with TickerProviderStateMixin {
       final dm = AppDataManager.instance;
       if (!dm.hasAttemptedSync && !dm.isLoading) {
         unawaited(dm.syncFromBackend());
+      } else {
+        _ensureTabLoaded(_tabController.index);
       }
     });
   }

@@ -20,6 +20,7 @@ import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
+import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
   @override
@@ -1176,6 +1177,75 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         expect(moveToBackgroundCalls, 1);
+      },
+    );
+
+    testWidgets(
+      'shows skeleton loading on initial cold start instead of No Products Available, and hides endpoint URLs on network failure',
+      (tester) async {
+        final completer = Completer<void>();
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            if (request.url.path.endsWith('/v1/customer/products')) {
+              await completer.future;
+              return http.Response(
+                jsonEncode({
+                  'data': [_productJson(42)],
+                  'meta': {
+                    'current_page': 1,
+                    'last_page': 1,
+                    'per_page': 10,
+                    'total': 1,
+                  },
+                }),
+                200,
+              );
+            }
+            return http.Response(
+              jsonEncode({'data': []}),
+              200,
+            );
+          }),
+        );
+
+        AppDataManager.instance.resetForTesting();
+
+        await tester.pumpWidget(_buildHomeTestApp());
+        // First frame before sync completes must show skeleton, NEVER No Products Available
+        expect(find.byType(ProductCardSkeleton), findsWidgets);
+        expect(find.text('No Products Available'), findsNothing);
+
+        await tester.pump();
+        expect(find.byType(ProductCardSkeleton), findsWidgets);
+        expect(find.text('No Products Available'), findsNothing);
+
+        completer.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Product Item 42'), findsOneWidget);
+
+        // Now verify failed refresh with empty state hides endpoint URL and shows clean error message
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            throw const SocketException('Network is unreachable');
+          }),
+        );
+
+        AppDataManager.instance.resetForTesting();
+        await AppDataManager.instance.refreshProducts();
+        await tester.pumpWidget(_buildHomeTestApp());
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 6));
+
+        expect(find.text('No Products Available'), findsOneWidget);
+        expect(
+          find.text(
+            'Failed to connect. Please check your internet connection and try again.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('layatanahi.store'), findsNothing);
+        expect(find.textContaining('https://'), findsNothing);
+        expect(find.textContaining('endpoint'), findsNothing);
       },
     );
   });

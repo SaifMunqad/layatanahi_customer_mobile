@@ -4,7 +4,6 @@ import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/home/home_tab_pagination.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
-import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/widgets/fly_to_cart_animation.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
@@ -84,7 +83,9 @@ class _HomeProductsTabViewState extends State<HomeProductsTabView>
       listenable: tabState,
       builder: (context, _) {
         final products = tabState.items;
-        final isLoading = tabState.isLoading && products.isEmpty;
+        final isLoading =
+            products.isEmpty &&
+            (tabState.isLoading || !tabState.hasAttemptedSync);
         final isLandscape = AppResponsive.isLandscape(context);
         final isTablet = AppResponsive.isTablet(context);
 
@@ -127,9 +128,8 @@ class _HomeProductsTabViewState extends State<HomeProductsTabView>
             padding: EdgeInsets.only(top: widget.extraTopPadding),
             child: NetworkErrorView(
               title: 'No Products Available',
-              message: tabState.error != null
-                  ? 'Could not connect to ${ApiConfig.baseUrl}. Please check your connection or endpoint settings.'
-                  : 'No products were returned from the server.',
+              message:
+                  tabState.error ?? 'No products were returned from the server.',
               onRetry: () => dataManager.refreshProducts(),
               onRefresh: dataManager.refreshProducts,
               brandColor: widget.brandColor,
