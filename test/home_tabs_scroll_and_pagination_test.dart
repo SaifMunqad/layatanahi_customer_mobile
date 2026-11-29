@@ -18,6 +18,7 @@ import 'package:layatanahi_mobile/layouts/splash_screen.dart';
 import 'package:layatanahi_mobile/main.dart' show MyApp;
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
+import 'package:layatanahi_mobile/widgets/app_bottom_nav_bar.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
@@ -1040,14 +1041,23 @@ void main() {
     );
 
     testWidgets(
-      'pressing Back at root AppLayout moves app to background instead of closing while preserving state',
+      'pressing Back from non-Home tabs goes to Home first, then closes app on Home',
       (tester) async {
+        tester.view.physicalSize = const Size(440, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
         int moveToBackgroundCalls = 0;
         AppLayout.debugMoveToBackgroundHandler = () async {
           moveToBackgroundCalls++;
           return true;
         };
         addTearDown(() => AppLayout.debugMoveToBackgroundHandler = null);
+
+        AppController.instance.setBottomNavVisible(true);
+        AppController.instance.debugSetLoggedIn(true);
+        addTearDown(() => AppController.instance.debugSetLoggedIn(false));
 
         AppDataManager.instance.setTestData(
           products: _makeProducts(4),
@@ -1059,19 +1069,113 @@ void main() {
         await tester.pumpWidget(const MyApp());
         await tester.pumpAndSettle();
 
-        // Switch to Discover tab before pressing Back
-        await tester.tap(find.byIcon(Icons.explore_outlined));
-        await tester.pumpAndSettle();
-        expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
+        Finder navIcon(IconData icon) => find.descendant(
+              of: find.byType(AppBottomNavBar),
+              matching: find.byIcon(icon),
+            );
 
-        // Simulate Android system back press at root AppLayout
+        // 1. From Discover -> Back goes to Home without closing
+        await tester.tap(navIcon(Icons.explore_outlined));
+        await tester.pumpAndSettle();
+        expect(navIcon(Icons.explore_rounded), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(moveToBackgroundCalls, 0);
+        expect(navIcon(Icons.home_rounded), findsOneWidget);
+
+        // 2. From AI -> Back goes to Home without closing
+        await tester.tap(navIcon(Icons.auto_awesome_outlined));
+        await tester.pumpAndSettle();
+        expect(navIcon(Icons.auto_awesome), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(moveToBackgroundCalls, 0);
+        expect(navIcon(Icons.home_rounded), findsOneWidget);
+
+        // 3. From Notification -> Back goes to Home without closing
+        await tester.tap(navIcon(Icons.notifications_none_rounded));
+        await tester.pumpAndSettle();
+        expect(navIcon(Icons.notifications_rounded), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(moveToBackgroundCalls, 0);
+        expect(navIcon(Icons.home_rounded), findsOneWidget);
+
+        // 4. From Messages -> Back goes to Home without closing
+        await tester.tap(navIcon(Icons.chat_bubble_outline_rounded));
+        await tester.pumpAndSettle();
+        expect(navIcon(Icons.chat_bubble_rounded), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(moveToBackgroundCalls, 0);
+        expect(navIcon(Icons.home_rounded), findsOneWidget);
+
+        // 5. Pressing Back while already on Home closes/backgrounds the app
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
 
         expect(moveToBackgroundCalls, 1);
-        // AppLayout stays mounted on Discover tab (ready to resume where user left off)
         expect(find.byType(AppLayout), findsOneWidget);
+        expect(navIcon(Icons.home_rounded), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'pressing Back pops pushed sub-page first, then returns to Home, then closes app',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2340);
+        tester.view.devicePixelRatio = 2.75;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        int moveToBackgroundCalls = 0;
+        AppLayout.debugMoveToBackgroundHandler = () async {
+          moveToBackgroundCalls++;
+          return true;
+        };
+        addTearDown(() => AppLayout.debugMoveToBackgroundHandler = null);
+
+        AppController.instance.setBottomNavVisible(true);
+        AppDataManager.instance.setTestData(
+          products: _makeProducts(4),
+          categories: _makeCategories(4),
+          businesses: _makeBusinesses(4),
+          brands: _makeBrands(4),
+        );
+
+        await tester.pumpWidget(const MyApp());
+        await tester.pumpAndSettle();
+
+        // Switch to Discover and open a category products page
+        await tester.tap(find.byIcon(Icons.explore_outlined));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(CategoryCard).first);
+        await tester.pumpAndSettle();
+
+        // 1st Back pops CategoryProductsPage back to Discover
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(moveToBackgroundCalls, 0);
         expect(find.byIcon(Icons.explore_rounded), findsOneWidget);
+
+        // 2nd Back goes from Discover to Home
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(moveToBackgroundCalls, 0);
+        expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+
+        // 3rd Back on Home closes/backgrounds the app
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(moveToBackgroundCalls, 1);
       },
     );
   });

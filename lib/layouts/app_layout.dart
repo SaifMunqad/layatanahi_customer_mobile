@@ -182,6 +182,21 @@ class _AppLayoutState extends State<AppLayout> {
     });
   }
 
+  Future<void> _handleRootBack() async {
+    if (_currentIndex != 0) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() {
+        _currentIndex = 0;
+      });
+      AppController.instance.setBottomNavVisible(true);
+      return;
+    }
+    final moved = await AppLayout.moveToBackground();
+    if (!moved && mounted) {
+      await SystemNavigator.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -258,13 +273,14 @@ class _AppLayoutState extends State<AppLayout> {
 
     // Unified Scaffold structure preserves the IndexedStack and all pages
     // without remounting or re-rendering state across orientation changes.
-    // Root PopScope keeps the Activity in RAM via moveTaskToBack(true) when
-    // pressing Back on the main shell so re-opening resumes from the exact state.
+    // Root PopScope first navigates back to the Home tab from any other shell
+    // destination, and on Home moves the Activity to background (or pops) so
+    // the app closes cleanly while preserving state.
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        AppLayout.moveToBackground();
+        unawaited(_handleRootBack());
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
