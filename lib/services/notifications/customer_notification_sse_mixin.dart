@@ -86,7 +86,13 @@ mixin _CustomerNotificationSseMixin on _CustomerNotificationServiceBase {
             _unreadCount += 1;
           }
         }
+        _triggerOrderPaymentSyncIfRelevant(
+          category: item.category,
+          type: item.section,
+          deepLink: notifMap['deep_link'],
+        );
       }
+      unawaited(_persistNotificationsCache());
       notifyListeners();
     } catch (_) {}
   }

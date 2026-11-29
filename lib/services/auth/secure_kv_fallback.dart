@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
 
 /// Shared tiered key-value persistence backend used by `SecureTokenStorage`.
 ///
-/// Stores entries across an in-memory cache, `FlutterSecureStorage`, and
-/// `AppDatabase` SQLite preferences as a headless/Linux fallback.
+/// Stores entries across an in-memory cache and `FlutterSecureStorage`
+/// (Android Keystore / EncryptedSharedPreferences, iOS Keychain, Linux libsecret),
+/// with memory-only isolation in `flutter test`.
 class SecureKvStore {
   static const Duration _ioTimeout = Duration(milliseconds: 500);
 
@@ -32,7 +32,7 @@ class SecureKvStore {
     return (val != null && val.isNotEmpty) ? val : null;
   }
 
-  /// Writes [value] into memory, platform secure storage, and SQLite fallback.
+  /// Writes [value] into memory and platform secure storage.
   Future<void> write(String key, String value, {bool trimValue = true}) async {
     final storedVal = trimValue ? value.trim() : value;
     _memoryStore[key] = storedVal;
@@ -42,14 +42,9 @@ class SecureKvStore {
     try {
       await _storage.write(key: key, value: storedVal).timeout(_ioTimeout);
     } catch (_) {}
-    try {
-      if (AppDatabase.instance.isOpen) {
-        await AppDatabase.instance.savePreference(key, storedVal);
-      }
-    } catch (_) {}
   }
 
-  /// Reads a non-empty entry for [key] from memory, secure storage, or SQLite.
+  /// Reads a non-empty entry for [key] from memory or secure storage.
   Future<String?> read(String key, {bool trimValue = true}) async {
     final inMemory = _memoryStore[key];
     if (inMemory != null && inMemory.trim().isNotEmpty) {
@@ -66,20 +61,10 @@ class SecureKvStore {
         return normalized;
       }
     } catch (_) {}
-    try {
-      if (AppDatabase.instance.isOpen) {
-        final dbValue = await AppDatabase.instance.getPreference(key);
-        if (dbValue != null && dbValue.trim().isNotEmpty) {
-          final normalized = trimValue ? dbValue.trim() : dbValue;
-          _memoryStore[key] = normalized;
-          return normalized;
-        }
-      }
-    } catch (_) {}
     return null;
   }
 
-  /// Deletes [key] from memory, secure storage, and SQLite preferences.
+  /// Deletes [key] from memory and secure storage.
   Future<void> delete(String key) async {
     _memoryStore.remove(key);
     if (isFlutterTest) {
@@ -87,11 +72,6 @@ class SecureKvStore {
     }
     try {
       await _storage.delete(key: key).timeout(_ioTimeout);
-    } catch (_) {}
-    try {
-      if (AppDatabase.instance.isOpen) {
-        await AppDatabase.instance.savePreference(key, '');
-      }
     } catch (_) {}
   }
 

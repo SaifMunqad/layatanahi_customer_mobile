@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/models/product.dart';
 import 'package:layatanahi_mobile/models/product_query_params.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
 import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/discover/discover_search_parsers.dart';
 
@@ -16,21 +20,39 @@ class CustomerCatalogRepository {
 
   ApiService _api = ApiService.instance;
   FilterOptionsData? _cachedFilterOptions;
+  String? _cachedLocale;
+  String? _filterOptionsEtag;
+  DateTime? _filterOptionsValidatedAt;
+  int _cacheGeneration = 0;
   Future<FilterOptionsData>? _inFlightFilterOptions;
+
+  String get _activeLocale {
+    final code = AppController.instance.locale.languageCode.trim().toLowerCase();
+    return code.isEmpty ? 'en' : code;
+  }
 
   /// Replaces the underlying [ApiService] instance in unit/widget tests.
   @visibleForTesting
   void setApiForTesting(ApiService api) {
     _api = api;
-    _cachedFilterOptions = null;
-    _inFlightFilterOptions = null;
+    clearFilterOptionsCache();
   }
 
-  /// Clears cached filter options between tests.
-  @visibleForTesting
+  /// Clears cached filter options in memory and on disk (if initialized).
   void clearFilterOptionsCache() {
+    _cacheGeneration++;
     _cachedFilterOptions = null;
+    _cachedLocale = null;
+    _filterOptionsEtag = null;
+    _filterOptionsValidatedAt = null;
     _inFlightFilterOptions = null;
+    if (AppCacheStore.instance.isInitialized) {
+      AppCacheStore.instance.deleteEntrySync(
+        scope: CacheScope.catalog,
+        key: AppCacheStore.keyFilterOptions,
+        locale: _activeLocale,
+      );
+    }
   }
 
   /// Fetches a page of customer products via `GET /api/v1/customer/products`.
@@ -107,22 +129,104 @@ class CustomerCatalogRepository {
   }
 
   /// Fetches category and brand filter options via
-  /// `GET /api/v1/customer/filter-options` and caches them for the session.
+  /// `GET /api/v1/customer/filter-options` using stale-while-revalidate and
+  /// 7-day offline persistence via [AppCacheStore].
   Future<FilterOptionsData> fetchFilterOptions({
     bool forceRefresh = false,
   }) async {
+    final locale = _activeLocale;
+    if (_cachedLocale != null && _cachedLocale != locale) {
+      _cachedFilterOptions = null;
+      _cachedLocale = null;
+      _filterOptionsEtag = null;
+      _filterOptionsValidatedAt = null;
+      _inFlightFilterOptions = null;
+    }
+
     if (!forceRefresh &&
         _cachedFilterOptions != null &&
-        !_cachedFilterOptions!.isEmpty) {
+        !_cachedFilterOptions!.isEmpty &&
+        _cachedLocale == locale) {
+      final validatedAt = _filterOptionsValidatedAt;
+      final isStale = validatedAt != null &&
+          AppCacheStore.instance.now.toUtc().difference(validatedAt) >
+              CachePolicy.filterOptions.softTtl;
+      if (isStale) {
+        unawaited(_refreshFilterOptionsFromNetwork(locale));
+      }
       return _cachedFilterOptions!;
     }
+
+    if (!forceRefresh && AppCacheStore.instance.isInitialized) {
+      try {
+        final cached = await AppCacheStore.instance.read(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyFilterOptions,
+          locale: locale,
+          policy: CachePolicy.filterOptions,
+        );
+        if (cached != null) {
+          final parsed = FilterOptionsData.fromJson(cached.envelope.data);
+          if (parsed != null && !parsed.isEmpty) {
+            _cachedFilterOptions = parsed;
+            _cachedLocale = locale;
+            _filterOptionsEtag = cached.envelope.etag;
+            _filterOptionsValidatedAt = cached.envelope.lastValidatedAt;
+            if (cached.freshness == CacheFreshness.staleUsable) {
+              unawaited(_refreshFilterOptionsFromNetwork(locale));
+            }
+            return parsed;
+          }
+        }
+      } catch (_) {}
+    }
+
+    return _refreshFilterOptionsFromNetwork(
+      locale,
+      forceRefresh: forceRefresh,
+    );
+  }
+
+  Future<FilterOptionsData> _refreshFilterOptionsFromNetwork(
+    String locale, {
+    bool forceRefresh = false,
+  }) {
     if (!forceRefresh && _inFlightFilterOptions != null) {
       return _inFlightFilterOptions!;
     }
 
+    final generation = _cacheGeneration;
+    final etagToSend =
+        (_cachedFilterOptions != null && _cachedLocale == locale)
+            ? _filterOptionsEtag
+            : null;
+
     final future = () async {
       try {
-        final response = await _api.get('/v1/customer/filter-options');
+        final response = await _api.get(
+          '/v1/customer/filter-options',
+          headers: (etagToSend != null && etagToSend.isNotEmpty)
+              ? {'If-None-Match': etagToSend}
+              : null,
+        );
+        if (generation != _cacheGeneration) {
+          return _cachedFilterOptions ?? const FilterOptionsData();
+        }
+        if (response.statusCode == 304 && _cachedFilterOptions != null) {
+          _filterOptionsValidatedAt = AppCacheStore.instance.now.toUtc();
+          if (response.etag != null && response.etag!.trim().isNotEmpty) {
+            _filterOptionsEtag = response.etag!.trim();
+          }
+          if (AppCacheStore.instance.isInitialized) {
+            await AppCacheStore.instance.touchValidation(
+              scope: CacheScope.catalog,
+              key: AppCacheStore.keyFilterOptions,
+              locale: locale,
+              etag: response.etag,
+            );
+          }
+          return _cachedFilterOptions!;
+        }
         if (!response.isSuccess || response.data is! Map) {
           return _cachedFilterOptions ?? const FilterOptionsData();
         }
@@ -139,6 +243,18 @@ class CustomerCatalogRepository {
         );
         if (!parsed.isEmpty) {
           _cachedFilterOptions = parsed;
+          _cachedLocale = locale;
+          _filterOptionsEtag = response.etag;
+          _filterOptionsValidatedAt = AppCacheStore.instance.now.toUtc();
+          if (AppCacheStore.instance.isInitialized) {
+            await AppCacheStore.instance.write(
+              scope: CacheScope.catalog,
+              key: AppCacheStore.keyFilterOptions,
+              locale: locale,
+              data: parsed.toJson(),
+              etag: response.etag,
+            );
+          }
         }
         return parsed;
       } catch (_) {

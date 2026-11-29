@@ -26,6 +26,9 @@ class ParsedPage<T> {
   /// Whether the server responded with `304 Not Modified`.
   final bool isNotModified;
 
+  /// Optional HTTP `ETag` returned by the server for conditional revalidation.
+  final String? etag;
+
   /// Creates a [ParsedPage].
   const ParsedPage({
     required this.items,
@@ -34,10 +37,11 @@ class ParsedPage<T> {
     required this.perPage,
     required this.total,
     this.isNotModified = false,
+    this.etag,
   });
 
   /// Sentinel instance representing an HTTP 304 Not Modified response.
-  const ParsedPage.notModified()
+  const ParsedPage.notModified({this.etag})
     : items = const [],
       currentPage = 1,
       lastPage = 1,
@@ -63,6 +67,7 @@ ParsedPage<T>? parsePaginatedPayload<T>(
   required int requestedPage,
   required T Function(Map<String, dynamic>) itemParser,
   String? alternateListKey,
+  String? etag,
 }) {
   if (body is List) {
     final items = body
@@ -75,6 +80,7 @@ ParsedPage<T>? parsePaginatedPayload<T>(
       lastPage: requestedPage,
       perPage: items.length,
       total: items.length,
+      etag: etag,
     );
   }
 
@@ -187,26 +193,77 @@ ParsedPage<T>? parsePaginatedPayload<T>(
     lastPage: lastPage,
     perPage: perPage,
     total: total,
+    etag: etag,
   );
 }
 
+/// Exception thrown when a paginated catalog tab request fails cleanly.
+class TabFetchException implements Exception {
+  /// Clean, user-safe error message (never includes endpoint URLs).
+  final String message;
+
+  /// Creates a [TabFetchException].
+  const TabFetchException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// Sanitizes an error string for user-facing display by removing URLs,
+/// endpoint paths, and internal configuration/DNS phrasing.
+String sanitizeUserErrorMessage(
+  String? raw, {
+  String fallback =
+      'Could not connect to server. Please check your internet connection and try again.',
+}) {
+  var text = (raw ?? '').trim();
+  if (text.isEmpty) {
+    return fallback;
+  }
+  if (text.startsWith('Exception:')) {
+    text = text.substring('Exception:'.length).trim();
+  }
+  // Never leak backend URLs, hosts, or internal endpoint/DNS configuration hints.
+  final lower = text.toLowerCase();
+  if (RegExp(r'https?://', caseSensitive: false).hasMatch(text) ||
+      lower.contains('endpoint') ||
+      lower.contains('dns') ||
+      lower.contains('socketexception') ||
+      lower.contains('clientexception')) {
+    return fallback;
+  }
+  return text;
+}
+
+Map<String, String>? _conditionalHeaders(int page, String? ifNoneMatch) {
+  if (page == 1 && ifNoneMatch != null && ifNoneMatch.trim().isNotEmpty) {
+    return {'If-None-Match': ifNoneMatch.trim()};
+  }
+  return null;
+}
+
 /// Fetches a page of customer products from `/v1/customer/products`.
-Future<ParsedPage<Product>?> fetchProductsPage(int page) async {
+Future<ParsedPage<Product>?> fetchProductsPage(
+  int page, {
+  String? ifNoneMatch,
+}) async {
   final res = await ApiService.instance.get(
     '/v1/customer/products',
     query: {'page': page},
+    headers: _conditionalHeaders(page, ifNoneMatch),
   );
   if (res.statusCode == 304) {
-    return const ParsedPage.notModified();
+    return ParsedPage.notModified(etag: res.etag);
   }
   if (!res.isSuccess || res.data == null) {
-    return null;
+    throw TabFetchException(sanitizeUserErrorMessage(res.message));
   }
   return parsePaginatedPayload<Product>(
     res.data,
     requestedPage: page,
     alternateListKey: 'products',
     itemParser: Product.fromServerJson,
+    etag: res.etag,
   );
 }
 
@@ -214,14 +271,16 @@ Future<ParsedPage<Product>?> fetchProductsPage(int page) async {
 /// fallback to `/v1/customer/home`.
 Future<ParsedPage<CategoryItem>?> fetchCategoriesPage(
   int page, {
+  String? ifNoneMatch,
   void Function(List<Map<String, dynamic>> banners)? onHomeBanners,
 }) async {
   final res = await ApiService.instance.get(
     '/v1/customer/categories',
     query: {'page': page},
+    headers: _conditionalHeaders(page, ifNoneMatch),
   );
   if (res.statusCode == 304) {
-    return const ParsedPage.notModified();
+    return ParsedPage.notModified(etag: res.etag);
   }
   if (res.isSuccess && res.data != null) {
     return parsePaginatedPayload<CategoryItem>(
@@ -229,13 +288,17 @@ Future<ParsedPage<CategoryItem>?> fetchCategoriesPage(
       requestedPage: page,
       alternateListKey: 'categories',
       itemParser: CategoryItem.fromServerJson,
+      etag: res.etag,
     );
   }
 
   if (page == 1 && (res.statusCode == 404 || res.statusCode == 405)) {
-    final homeRes = await ApiService.instance.get('/v1/customer/home');
+    final homeRes = await ApiService.instance.get(
+      '/v1/customer/home',
+      headers: _conditionalHeaders(page, ifNoneMatch),
+    );
     if (homeRes.statusCode == 304) {
-      return const ParsedPage.notModified();
+      return ParsedPage.notModified(etag: homeRes.etag);
     }
     if (homeRes.isSuccess && homeRes.data is Map) {
       final data = homeRes.data['data'] as Map<String, dynamic>? ?? {};
@@ -255,49 +318,66 @@ Future<ParsedPage<CategoryItem>?> fetchCategoriesPage(
           lastPage: 1,
           perPage: cats.length,
           total: cats.length,
+          etag: homeRes.etag,
         );
       }
     }
+    if (!homeRes.isSuccess) {
+      throw TabFetchException(sanitizeUserErrorMessage(homeRes.message));
+    }
+  }
+  if (!res.isSuccess) {
+    throw TabFetchException(sanitizeUserErrorMessage(res.message));
   }
   return null;
 }
 
 /// Fetches a page of verified businesses from `/v1/customer/businesses`.
-Future<ParsedPage<BusinessItem>?> fetchBusinessesPage(int page) async {
+Future<ParsedPage<BusinessItem>?> fetchBusinessesPage(
+  int page, {
+  String? ifNoneMatch,
+}) async {
   final res = await ApiService.instance.get(
     '/v1/customer/businesses',
     query: {'page': page},
+    headers: _conditionalHeaders(page, ifNoneMatch),
   );
   if (res.statusCode == 304) {
-    return const ParsedPage.notModified();
+    return ParsedPage.notModified(etag: res.etag);
   }
   if (!res.isSuccess || res.data == null) {
-    return null;
+    throw TabFetchException(sanitizeUserErrorMessage(res.message));
   }
   return parsePaginatedPayload<BusinessItem>(
     res.data,
     requestedPage: page,
     alternateListKey: 'businesses',
     itemParser: BusinessItem.fromServerJson,
+    etag: res.etag,
   );
 }
 
 /// Fetches a page of official brands from `/v1/customer/brands`.
-Future<ParsedPage<BrandItem>?> fetchBrandsPage(int page) async {
+Future<ParsedPage<BrandItem>?> fetchBrandsPage(
+  int page, {
+  String? ifNoneMatch,
+}) async {
   final res = await ApiService.instance.get(
     '/v1/customer/brands',
     query: {'page': page},
+    headers: _conditionalHeaders(page, ifNoneMatch),
   );
   if (res.statusCode == 304) {
-    return const ParsedPage.notModified();
+    return ParsedPage.notModified(etag: res.etag);
   }
   if (!res.isSuccess || res.data == null) {
-    return null;
+    throw TabFetchException(sanitizeUserErrorMessage(res.message));
   }
   return parsePaginatedPayload<BrandItem>(
     res.data,
     requestedPage: page,
     alternateListKey: 'brands',
     itemParser: BrandItem.fromServerJson,
+    etag: res.etag,
   );
 }

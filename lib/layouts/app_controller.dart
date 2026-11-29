@@ -12,9 +12,11 @@ import 'package:layatanahi_mobile/models/user_profile.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
+import 'package:layatanahi_mobile/services/customer_catalog_repository.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
@@ -42,9 +44,14 @@ abstract class _AppControllerBase extends ChangeNotifier {
     email: '',
   );
 
+  String get _cacheLocaleCode;
+  String get cacheUserId;
   void _clearCartState();
+  void _loadPersistedCartState({bool mergeGuest = false});
+  void _clearPersistedCartKey(String? userId);
   void _resetPrefsState();
   void _clearAddressesState();
+  Future<void> loadCachedShipmentAddresses();
   Future<void> _reloadPartitionData();
 }
 
@@ -67,6 +74,36 @@ class AppController extends _AppControllerBase
   bool _isManualLocale = false;
   AppCalendarType _calendarType = AppCalendarType.system;
   Future<void>? _startupHydrationFuture;
+
+  @override
+  String get _cacheLocaleCode {
+    final code = _locale.languageCode.trim().toLowerCase();
+    return code.isEmpty ? 'en' : code;
+  }
+
+  @override
+  String get cacheUserId {
+    if (!_isLoggedIn) {
+      return 'guest';
+    }
+    final acct = _session.activeAccountId?.trim() ?? '';
+    if (acct.isNotEmpty) {
+      return acct;
+    }
+    final uid = currentUserId;
+    if (uid != null && uid > 0) {
+      return 'uid_$uid';
+    }
+    final uname = _userProfile.username.trim();
+    if (uname.isNotEmpty) {
+      return uname;
+    }
+    final email = _userProfile.email.trim();
+    if (email.isNotEmpty) {
+      return email;
+    }
+    return 'guest';
+  }
 
   /// Active theme mode (`system`, `light`, or `dark`).
   ThemeMode get themeMode => _themeMode;
@@ -147,6 +184,12 @@ class AppController extends _AppControllerBase
     notifyListeners();
   }
 
+  void _invalidateLocaleDependentCaches() {
+    CustomerCatalogRepository.instance.clearFilterOptionsCache();
+    AiChatService.instance.clearCardCache();
+    AppDataManager.instance.resetCatalogForLocaleSwitch();
+  }
+
   /// Changes the app language manually and reloads partitioned cache data.
   void setLocale(Locale newLocale) {
     _isManualLocale = true;
@@ -154,8 +197,13 @@ class AppController extends _AppControllerBase
       return;
     }
     _locale = newLocale;
-    AppDatabase.instance.setSession(languageCode: newLocale.languageCode);
-    AppDatabase.instance.savePreference('app_language', newLocale.languageCode);
+    unawaited(
+      AppPreferencesStore.instance.setString(
+        AppPreferencesStore.keyAppLanguage,
+        newLocale.languageCode,
+      ),
+    );
+    _invalidateLocaleDependentCaches();
     _reloadPartitionData();
     if (_isLoggedIn) {
       unawaited(
@@ -171,7 +219,12 @@ class AppController extends _AppControllerBase
       return;
     }
     _calendarType = type;
-    AppDatabase.instance.savePreference('app_calendar_type', type.id);
+    unawaited(
+      AppPreferencesStore.instance.setString(
+        AppPreferencesStore.keyAppCalendarType,
+        type.id,
+      ),
+    );
     notifyListeners();
   }
 
@@ -179,9 +232,10 @@ class AppController extends _AppControllerBase
   Future<void> _reloadPartitionData() async {
     try {
       _clearAddressesState();
-      if (AppDatabase.instance.isOpen) {
-        await AppDatabase.instance.getUserSettings();
-        await AppDataManager.instance.loadFromLocalCache();
+      await AppDataManager.instance.loadFromLocalCache();
+      if (_isLoggedIn) {
+        await loadCachedShipmentAddresses();
+        await CustomerNotificationService.instance.loadCachedNotifications();
       }
       unawaited(AppDataManager.instance.syncFromBackend());
       notifyListeners();
@@ -196,6 +250,8 @@ class AppController extends _AppControllerBase
     final resolved = resolveDefaultLocale(newSystemLocale);
     if (_locale != resolved) {
       _locale = resolved;
+      _invalidateLocaleDependentCaches();
+      _reloadPartitionData();
       notifyListeners();
     }
   }
@@ -206,6 +262,8 @@ class AppController extends _AppControllerBase
     final resolved = resolveDefaultLocale();
     if (_locale != resolved) {
       _locale = resolved;
+      _invalidateLocaleDependentCaches();
+      _reloadPartitionData();
       notifyListeners();
     }
   }
@@ -213,13 +271,35 @@ class AppController extends _AppControllerBase
   /// Non-blocking startup hydration future started by `main()`, if any.
   Future<void>? get startupHydrationFuture => _startupHydrationFuture;
 
-  /// Starts local storage initialization and SQLite cache hydration in the
+  /// Starts local storage initialization and local JSON cache hydration in the
   /// background so the UI can open immediately on frame 1.
   Future<void> startBackgroundHydration() {
     return _startupHydrationFuture ??= _performStartupHydration();
   }
 
   Future<void> _performStartupHydration() async {
+    try {
+      await AppPreferencesStore.instance.init().timeout(
+        const Duration(seconds: 2),
+      );
+      final savedLang = AppPreferencesStore.instance.getString(
+        AppPreferencesStore.keyAppLanguage,
+      );
+      if (savedLang != null && savedLang.isNotEmpty) {
+        final resolved = AppLocaleHelper.fromSavedLanguageCode(savedLang);
+        if (resolved != _locale) {
+          _isManualLocale = true;
+          _locale = resolved;
+          notifyListeners();
+        }
+      }
+      await AppCacheStore.instance.init().timeout(const Duration(seconds: 2));
+      await AppDataManager.instance
+          .loadFromLocalCache(onlyIfEmpty: true)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Startup catalog cache load: $e');
+    }
     try {
       await initStorage().timeout(const Duration(seconds: 3));
     } catch (e) {
@@ -228,13 +308,14 @@ class AppController extends _AppControllerBase
     try {
       await AppDataManager.instance
           .loadFromLocalCache(onlyIfEmpty: true)
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 2));
     } catch (e) {
       debugPrint('Startup local cache load: $e');
     }
   }
 
-  /// Initializes the on-device SQLite database and photo cache storage.
+  /// Initializes preference storage, 7-day JSON cache, image cache, and
+  /// multi-account session state.
   Future<void> initStorage() async {
     final init = await initializeAppStorage(
       accountRegistry: _session.registry,
@@ -265,15 +346,19 @@ class AppController extends _AppControllerBase
         firstName: active.firstName,
         lastName: active.lastName,
       );
+      _loadPersistedCartState();
+      await loadCachedShipmentAddresses();
+      await CustomerNotificationService.instance.loadCachedNotifications();
       unawaited(_session.syncCrossAppVault());
       unawaited(refreshCrossAppHints());
       unawaited(
         CustomerNotificationService.instance.onAuthenticatedSessionActive(),
       );
     } else {
+      _clearAddressesState();
+      _loadPersistedCartState();
       unawaited(refreshCrossAppHints());
     }
-    _clearAddressesState();
     notifyListeners();
   }
 }

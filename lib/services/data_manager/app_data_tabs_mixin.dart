@@ -1,44 +1,49 @@
 part of '../app_data_manager.dart';
 
-/// Per-tab paginated fetch, refresh, deduplication, and SQLite persistence for
-/// [AppDataManager].
+/// Per-tab paginated fetch, ETag revalidation, deduplication, and 7-day
+/// [AppCacheStore] persistence for [AppDataManager].
 mixin _AppDataTabsMixin on _AppDataManagerBase {
   /// Refreshes page 1 of Home products and caches them on success.
   @override
   Future<bool> refreshProducts() => _refreshTab<Product>(
+    cacheKey: AppCacheStore.keyProducts,
     state: productsState,
     fetcher: fetchProductsPage,
-    onSuccessCache: (items) async {
+    onSuccessCache: (items, etag) async {
       _normalizeProductsBusinessNames();
-      if (AppDatabase.instance.isOpen) {
-        await AppDatabase.instance.cacheProducts(
-          items.map((p) => p.toMap()).toList(),
+      AppController.instance.reconcileCartWithProducts(items);
+      if (AppCacheStore.instance.isInitialized) {
+        await AppCacheStore.instance.write(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyProducts,
+          locale: _activeLocale,
+          data: items.map((p) => p.toMap()).toList(),
+          etag: etag,
         );
       }
     },
   );
 
-  /// Loads the next page of Home products and appends unique items.
+  /// Loads the next page of Home products and appends unique items in memory
+  /// without overwriting page-1 disk cache.
   Future<bool> loadMoreProducts() => _loadMoreTab<Product>(
     state: productsState,
-    fetcher: fetchProductsPage,
-    onSuccessCache: (items) async {
+    fetcher: (page) => fetchProductsPage(page),
+    onAfterAppend: (items) {
       _normalizeProductsBusinessNames();
-      if (AppDatabase.instance.isOpen) {
-        await AppDatabase.instance.cacheProducts(
-          items.map((p) => p.toMap()).toList(),
-        );
-      }
+      AppController.instance.reconcileCartWithProducts(items);
     },
   );
 
   /// Refreshes page 1 of Home categories and warms category icon cache.
   @override
   Future<bool> refreshCategories() => _refreshTab<CategoryItem>(
+    cacheKey: AppCacheStore.keyCategories,
     state: categoriesState,
-    fetcher: (page) => fetchCategoriesPage(
+    fetcher: (page, {ifNoneMatch}) => fetchCategoriesPage(
       page,
-      onHomeBanners: (banners) => _banners = banners,
+      ifNoneMatch: ifNoneMatch,
+      onHomeBanners: _handleHomeBanners,
     ),
     onSuccessCache: _cacheCategoriesAndImages,
   );
@@ -48,18 +53,46 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
     state: categoriesState,
     fetcher: (page) => fetchCategoriesPage(
       page,
-      onHomeBanners: (banners) => _banners = banners,
+      onHomeBanners: _handleHomeBanners,
     ),
-    onSuccessCache: _cacheCategoriesAndImages,
+    onAfterAppend: (items) {
+      for (final c in items) {
+        if (c.imageUrl != null && c.imageUrl!.isNotEmpty) {
+          unawaited(
+            AppImageCacheService.instance.getOrFetchImageFile(c.imageUrl!),
+          );
+        }
+      }
+    },
   );
 
-  Future<void> _cacheCategoriesAndImages(List<CategoryItem> items) async {
-    if (!AppDatabase.instance.isOpen) {
-      return;
+  void _handleHomeBanners(List<Map<String, dynamic>> banners) {
+    _banners = banners;
+    if (AppCacheStore.instance.isInitialized) {
+      unawaited(
+        AppCacheStore.instance.write(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyBanners,
+          locale: _activeLocale,
+          data: banners,
+        ),
+      );
     }
-    await AppDatabase.instance.cacheCategories(
-      items.map((c) => c.toDbMap()).toList(),
-    );
+  }
+
+  Future<void> _cacheCategoriesAndImages(
+    List<CategoryItem> items,
+    String? etag,
+  ) async {
+    if (AppCacheStore.instance.isInitialized) {
+      await AppCacheStore.instance.write(
+        scope: CacheScope.catalog,
+        key: AppCacheStore.keyCategories,
+        locale: _activeLocale,
+        data: items.map((c) => c.toJson()).toList(),
+        etag: etag,
+      );
+    }
     for (final c in items) {
       if (c.imageUrl != null && c.imageUrl!.isNotEmpty) {
         unawaited(
@@ -72,31 +105,26 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
   /// Refreshes page 1 of verified businesses and caches them on success.
   @override
   Future<bool> refreshBusinesses() => _refreshTab<BusinessItem>(
+    cacheKey: AppCacheStore.keyBusinesses,
     state: businessesState,
     fetcher: fetchBusinessesPage,
-    onSuccessCache: (items) async {
+    onSuccessCache: (items, etag) async {
       _normalizeProductsBusinessNames();
-      if (AppDatabase.instance.isOpen) {
-        await _persistBusinessesToCache(items);
-      }
+      await _persistBusinessesToCache(items, etag: etag);
     },
   );
 
   /// Loads the next page of verified businesses and appends unique entries.
   Future<bool> loadMoreBusinesses() => _loadMoreTab<BusinessItem>(
     state: businessesState,
-    fetcher: fetchBusinessesPage,
-    onSuccessCache: (items) async {
-      _normalizeProductsBusinessNames();
-      if (AppDatabase.instance.isOpen) {
-        await _persistBusinessesToCache(items);
-      }
-    },
+    fetcher: (page) => fetchBusinessesPage(page),
+    onAfterAppend: (_) => _normalizeProductsBusinessNames(),
   );
 
   /// Refreshes page 1 of official brands and caches them on success.
   @override
   Future<bool> refreshBrands() => _refreshTab<BrandItem>(
+    cacheKey: AppCacheStore.keyBrands,
     state: brandsState,
     fetcher: fetchBrandsPage,
     onSuccessCache: _cacheBrandsList,
@@ -105,33 +133,28 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
   /// Loads the next page of official brands and appends unique entries.
   Future<bool> loadMoreBrands() => _loadMoreTab<BrandItem>(
     state: brandsState,
-    fetcher: fetchBrandsPage,
-    onSuccessCache: _cacheBrandsList,
+    fetcher: (page) => fetchBrandsPage(page),
   );
 
-  Future<void> _cacheBrandsList(List<BrandItem> items) async {
-    if (!AppDatabase.instance.isOpen) {
+  Future<void> _cacheBrandsList(List<BrandItem> items, String? etag) async {
+    if (!AppCacheStore.instance.isInitialized) {
       return;
     }
-    await AppDatabase.instance.cacheBrands(
-      items
-          .map(
-            (b) => {
-              'id': b.id,
-              'name': b.name,
-              'category': b.tag,
-              'country': b.country,
-              'countryFlag': b.countryFlag,
-            },
-          )
-          .toList(),
+    await AppCacheStore.instance.write(
+      scope: CacheScope.catalog,
+      key: AppCacheStore.keyBrands,
+      locale: _activeLocale,
+      data: items.map(brandToCacheJson).toList(),
+      etag: etag,
     );
   }
 
   Future<bool> _refreshTab<T>({
+    required String cacheKey,
     required PaginatedTabState<T> state,
-    required Future<ParsedPage<T>?> Function(int page) fetcher,
-    Future<void> Function(List<T> items)? onSuccessCache,
+    required Future<ParsedPage<T>?> Function(int page, {String? ifNoneMatch})
+        fetcher,
+    Future<void> Function(List<T> items, String? etag)? onSuccessCache,
   }) {
     if (state._inFlightRefresh != null) {
       return state._inFlightRefresh!;
@@ -145,10 +168,12 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
     state._notify();
     notifyListeners();
 
+    final requestEtag = state._items.isNotEmpty ? _etags[cacheKey] : null;
+
     final future = () async {
       var success = false;
       try {
-        final parsed = await fetcher(1);
+        final parsed = await fetcher(1, ifNoneMatch: requestEtag);
         if (generation != state._generation) {
           return false;
         }
@@ -160,7 +185,35 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
           _lastSyncTime = state._lastSyncTime;
           _syncError = null;
 
-          if (!parsed.isNotModified) {
+          if (parsed.isNotModified) {
+            state._currentPage = math.max(1, state._currentPage);
+            _recordValidation(
+              cacheKey,
+              etag: parsed.etag ?? requestEtag,
+              freshness: CacheFreshness.fresh,
+            );
+            if (AppCacheStore.instance.isInitialized) {
+              try {
+                await AppCacheStore.instance.touchValidation(
+                  scope: CacheScope.catalog,
+                  key: cacheKey,
+                  locale: _activeLocale,
+                  etag: parsed.etag,
+                );
+              } catch (_) {}
+            }
+          } else {
+            if (parsed.etag != null && parsed.etag!.trim().isNotEmpty) {
+              _etags[cacheKey] = parsed.etag!.trim();
+            } else {
+              _etags.remove(cacheKey);
+            }
+            _recordValidation(
+              cacheKey,
+              etag: parsed.etag,
+              freshness: CacheFreshness.fresh,
+            );
+
             final deduped = _dedupeList(parsed.items, state.idSelector);
             final isUnchanged =
                 state._items.isNotEmpty &&
@@ -171,18 +224,29 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
             state._perPage = parsed.perPage;
             state._total = parsed.total;
 
-            if (!isUnchanged) {
+            if (isUnchanged) {
+              if (AppCacheStore.instance.isInitialized) {
+                try {
+                  await AppCacheStore.instance.touchValidation(
+                    scope: CacheScope.catalog,
+                    key: cacheKey,
+                    locale: _activeLocale,
+                    etag: parsed.etag,
+                  );
+                } catch (_) {}
+              }
+            } else {
               state._items = deduped;
               if (onSuccessCache != null) {
                 try {
-                  await onSuccessCache(state._items);
+                  await onSuccessCache(state._items, parsed.etag);
                 } catch (_) {}
               }
             }
           }
         } else {
           const msg =
-              'Could not connect to server. Check your network connection or DNS settings.';
+              'Could not connect to server. Please check your internet connection and try again.';
           state._error = msg;
           if (identical(state, productsState) || !_hasAttemptedSync) {
             _syncError = msg;
@@ -192,7 +256,7 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
         if (generation != state._generation) {
           return false;
         }
-        final msg = e.toString();
+        final msg = sanitizeUserErrorMessage(e.toString());
         state._error = msg;
         if (identical(state, productsState) || !_hasAttemptedSync) {
           _syncError = msg;
@@ -216,7 +280,7 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
   Future<bool> _loadMoreTab<T>({
     required PaginatedTabState<T> state,
     required Future<ParsedPage<T>?> Function(int page) fetcher,
-    Future<void> Function(List<T> items)? onSuccessCache,
+    void Function(List<T> items)? onAfterAppend,
   }) {
     if (!state.hasMore || state._isLoading) {
       return Future.value(false);
@@ -266,11 +330,7 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
             state._total = parsed.total;
             state._lastSyncTime = DateTime.now();
             _lastSyncTime = state._lastSyncTime;
-            if (onSuccessCache != null) {
-              try {
-                await onSuccessCache(state._items);
-              } catch (_) {}
-            }
+            onAfterAppend?.call(state._items);
           }
         }
       } catch (e) {

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/layouts/controller/app_locale_helper.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
+import 'package:layatanahi_mobile/services/cache/legacy_sqlite_migrator.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 
 /// Output produced when initializing persistent local storage at app startup.
@@ -17,8 +21,8 @@ class AppStorageInitResult {
   /// Restored active multi-account session, or `null` when signed out.
   final SavedAccountSession? activeAccount;
 
-  /// Whether a stale legacy SQLite session existed without a valid token and
-  /// was signed out.
+  /// Retained for compatibility; always `false` once SQLite session storage
+  /// is retired.
   final bool clearedStaleLegacySession;
 
   /// Creates an [AppStorageInitResult].
@@ -30,85 +34,50 @@ class AppStorageInitResult {
   });
 }
 
-/// Performs initial SQLite, image cache, preference, and multi-account registry
-/// hydration during application startup.
+/// Performs initial preference store, JSON cache, image cache, legacy cleanup,
+/// and multi-account registry hydration during application startup.
 Future<AppStorageInitResult?> initializeAppStorage({
   required SavedAccountRegistry accountRegistry,
   required Locale currentLocale,
 }) async {
   try {
-    await AppDatabase.instance.init();
+    await AppPreferencesStore.instance.init();
+    await AppCacheStore.instance.init();
     await AppImageCacheService.instance.init();
+    unawaited(
+      LegacySqliteMigrator.migrateAndCleanupIfNeeded().catchError((_) => false),
+    );
+    unawaited(AppCacheStore.instance.sweepExpired().catchError((_) => 0));
 
     Locale? resolvedLocale;
-    final savedLang = await AppDatabase.instance.getPreference('app_language');
+    final savedLang = AppPreferencesStore.instance.getString(
+      AppPreferencesStore.keyAppLanguage,
+    );
     if (savedLang != null && savedLang.isNotEmpty) {
       resolvedLocale = AppLocaleHelper.fromSavedLanguageCode(savedLang);
     }
 
     AppCalendarType? resolvedCalendar;
-    final savedCalendar = await AppDatabase.instance.getPreference(
-      'app_calendar_type',
+    final savedCalendar = AppPreferencesStore.instance.getString(
+      AppPreferencesStore.keyAppCalendarType,
     );
     if (savedCalendar != null && savedCalendar.isNotEmpty) {
       resolvedCalendar = AppCalendarTypeExtension.fromString(savedCalendar);
     }
 
-    final effectiveLocale = resolvedLocale ?? currentLocale;
-    AppDatabase.instance.setSession(languageCode: effectiveLocale.languageCode);
-
-    final activeSession = await AppDatabase.instance.getActiveUserSession();
     final secureToken = await SecureTokenStorage.instance.readToken();
-    final resolvedToken = (secureToken != null && secureToken.isNotEmpty)
-        ? secureToken
-        : activeSession?.authToken?.trim();
-
-    final registryState = await accountRegistry.load(
-      legacyToken: resolvedToken,
-      legacyHydrator: (tok) async {
-        if (activeSession == null) {
-          return null;
-        }
-        final parts = activeSession.userName.trim().split(RegExp(r'\s+'));
-        return SavedAccountSession(
-          accountId: SavedAccountSession.canonicalId(
-            email: activeSession.userEmail,
-            userName: activeSession.userId,
-          ),
-          email: activeSession.userEmail,
-          userName: activeSession.userId,
-          firstName: parts.isNotEmpty ? parts.first : '',
-          lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
-          phone: activeSession.userPhone,
-          avatarUrl: activeSession.avatarUrl,
-          token: tok,
-          scope: 'customer',
-          lastUsedAt: DateTime.fromMillisecondsSinceEpoch(
-            activeSession.updatedAt,
-          ),
-        );
-      },
-    );
+    final registryState = await accountRegistry.load(legacyToken: secureToken);
 
     final activeAccount = registryState.activeAccount;
-    var clearedLegacy = false;
     if (activeAccount != null) {
       await SecureTokenStorage.instance.writeToken(activeAccount.token);
-      final dbUserId = activeAccount.userName.trim().isNotEmpty
-          ? activeAccount.userName.trim()
-          : activeAccount.accountId;
-      AppDatabase.instance.setSession(userId: dbUserId);
-    } else if (activeSession != null) {
-      clearedLegacy = true;
-      await SecureTokenStorage.instance.deleteToken();
-      await AppDatabase.instance.signOutAllSessions();
     }
 
     return AppStorageInitResult(
       savedLocale: resolvedLocale,
       calendarType: resolvedCalendar,
       activeAccount: activeAccount,
-      clearedStaleLegacySession: clearedLegacy,
+      clearedStaleLegacySession: false,
     );
   } catch (_) {
     return null;

@@ -243,6 +243,9 @@ class FilterOptionItem {
     if (id == null || name.isEmpty) return null;
     return FilterOptionItem(id: id, name: name);
   }
+
+  /// Serializes this filter option to a JSON-compatible map.
+  Map<String, dynamic> toJson() => <String, dynamic>{'id': id, 'name': name};
 }
 
 /// Category and brand filter choices from `GET /api/v1/customer/filter-options`.
@@ -261,4 +264,24 @@ class FilterOptionsData {
 
   /// Whether both lists are empty.
   bool get isEmpty => categories.isEmpty && brands.isEmpty;
+
+  /// Serializes filter options to a JSON-compatible map.
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'categories': categories.map((c) => c.toJson()).toList(),
+        'brands': brands.map((b) => b.toJson()).toList(),
+      };
+
+  /// Reconstructs [FilterOptionsData] from decoded cache JSON, or `null`.
+  static FilterOptionsData? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final rawCats = raw['categories'];
+    final rawBrands = raw['brands'];
+    final categories = rawCats is List
+        ? rawCats.map(FilterOptionItem.fromJson).whereType<FilterOptionItem>().toList()
+        : const <FilterOptionItem>[];
+    final brands = rawBrands is List
+        ? rawBrands.map(FilterOptionItem.fromJson).whereType<FilterOptionItem>().toList()
+        : const <FilterOptionItem>[];
+    return FilterOptionsData(categories: categories, brands: brands);
+  }
 }

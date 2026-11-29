@@ -9,6 +9,7 @@ import 'package:google_maps_flutter_platform_interface/google_maps_flutter_platf
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/app_layout.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/app_log_service.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
@@ -109,6 +110,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     super.didChangeLocales(locales);
     if (locales != null && locales.isNotEmpty) {
       AppController.instance.handleSystemLocaleChanged(locales.first);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      unawaited(AppDataManager.instance.revalidateIfStale());
+      if (AppController.instance.isLoggedIn) {
+        unawaited(CustomerNotificationService.instance.fetchUnreadCount());
+      }
     }
   }
 

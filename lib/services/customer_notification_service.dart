@@ -9,7 +9,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/customer_deep_link_router.dart';
 import 'package:layatanahi_mobile/services/customer_notification_i18n.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
@@ -136,6 +138,40 @@ abstract class _CustomerNotificationServiceBase extends ChangeNotifier {
     }
   }
 
+  String get _activeLocale {
+    final code = AppController.instance.locale.languageCode.trim().toLowerCase();
+    return code.isEmpty ? 'en' : code;
+  }
+
+  String get _activeUserId => AppController.instance.cacheUserId;
+
+  void _triggerOrderPaymentSyncIfRelevant({
+    String? category,
+    String? type,
+    dynamic deepLink,
+  }) {
+    if (_isFlutterTest || !AppController.instance.isLoggedIn) {
+      return;
+    }
+    final cat = (category ?? '').toLowerCase();
+    final tp = (type ?? '').toLowerCase();
+    final dlStr = (deepLink ?? '').toString().toLowerCase();
+    final isOrderOrPayment =
+        cat.contains('order') ||
+        cat.contains('delivery') ||
+        cat.contains('payment') ||
+        tp.contains('order') ||
+        tp.contains('delivery') ||
+        tp.contains('payment') ||
+        dlStr.contains('order') ||
+        dlStr.contains('payment');
+    if (isOrderOrPayment) {
+      unawaited(AppDataManager.instance.syncUserData());
+    }
+  }
+
+  Future<void> _persistNotificationsCache();
+
   /// Syncs the unread counter from the backend.
   Future<int> fetchUnreadCount();
 
@@ -201,6 +237,14 @@ class CustomerNotificationService extends _CustomerNotificationServiceBase
     _softAskInFlight = false;
     debugHasPermissionOverride = null;
     debugRequestOsPermissionOverride = null;
+    if (AppCacheStore.instance.isInitialized) {
+      AppCacheStore.instance.deleteEntrySync(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyNotifications,
+        locale: _activeLocale,
+        userId: _activeUserId,
+      );
+    }
     notifyListeners();
   }
 }

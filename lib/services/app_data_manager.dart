@@ -8,9 +8,9 @@ import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 import 'package:layatanahi_mobile/services/app_log_service.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
 import 'package:layatanahi_mobile/services/data_manager/cache_loader_helper.dart';
 import 'package:layatanahi_mobile/services/data_manager/order_normalizer.dart';
 import 'package:layatanahi_mobile/services/data_manager/payment_normalizer.dart';
@@ -48,6 +48,10 @@ abstract class _AppDataManagerBase extends ChangeNotifier {
         '${b.id}|${b.name}|${b.tag}|${b.country}|${b.countryFlag}',
   );
 
+  final Map<String, String> _etags = <String, String>{};
+  final Map<String, CacheFreshness> _cacheFreshness = <String, CacheFreshness>{};
+  final Map<String, DateTime> _lastValidatedAt = <String, DateTime>{};
+
   List<Map<String, dynamic>> _banners = [];
   List<Map<String, dynamic>> _orders = [];
   int _ordersCurrentPage = 1;
@@ -68,12 +72,49 @@ abstract class _AppDataManagerBase extends ChangeNotifier {
   DateTime? _lastSyncTime;
   Future<bool>? _activeSyncFuture;
 
+  String get _activeLocale {
+    final code = AppController.instance.locale.languageCode.trim().toLowerCase();
+    return code.isEmpty ? 'en' : code;
+  }
+
+  String get _activeUserId => AppController.instance.cacheUserId;
+
+  bool _isCacheFresh(String cacheKey, CachePolicy policy) {
+    final validated = _lastValidatedAt[cacheKey];
+    if (validated == null) {
+      return false;
+    }
+    final age = AppCacheStore.instance.now.toUtc().difference(validated);
+    return !age.isNegative && age <= policy.softTtl;
+  }
+
+  void _recordValidation(
+    String cacheKey, {
+    String? etag,
+    CacheFreshness freshness = CacheFreshness.fresh,
+    DateTime? validatedAt,
+  }) {
+    _cacheFreshness[cacheKey] = freshness;
+    _lastValidatedAt[cacheKey] =
+        (validatedAt ?? AppCacheStore.instance.now).toUtc();
+    if (etag != null && etag.trim().isNotEmpty) {
+      _etags[cacheKey] = etag.trim();
+    }
+  }
+
   void _normalizeProductsBusinessNames();
-  Future<void> _persistBusinessesToCache(List<BusinessItem> list);
+  Future<void> _persistBusinessesToCache(
+    List<BusinessItem> list, {
+    String? etag,
+  });
+  Future<void> _persistOrdersToCache({String? etag});
+  Future<void> _persistPaymentsToCache({String? etag});
+  Future<bool> syncFromBackend({bool force = false});
   Future<bool> refreshProducts();
   Future<bool> refreshCategories();
   Future<bool> refreshBusinesses();
   Future<bool> refreshBrands();
+  Future<bool> syncShipmentInfo();
   Future<bool> pruneExpiredAndOrphanedPayments({bool notify = true});
   Future<List<Map<String, dynamic>>> fetchUserOrders({
     int page = 1,
@@ -94,7 +135,7 @@ abstract class _AppDataManagerBase extends ChangeNotifier {
 }
 
 /// Centralized manager for synchronizing, caching, and serving application data
-/// from the backend API and SQLite partitions.
+/// from the backend API and the 7-day offline [AppCacheStore].
 class AppDataManager extends _AppDataManagerBase
     with
         _AppDataTabsMixin,
@@ -205,10 +246,57 @@ class AppDataManager extends _AppDataManagerBase
   }
 
   @override
-  Future<void> _persistBusinessesToCache(List<BusinessItem> list) async {
-    await AppDatabase.instance.cacheBusinesses(
-      list.map(businessToCacheRow).toList(),
+  Future<void> _persistBusinessesToCache(
+    List<BusinessItem> list, {
+    String? etag,
+  }) async {
+    if (!AppCacheStore.instance.isInitialized) {
+      return;
+    }
+    await AppCacheStore.instance.write(
+      scope: CacheScope.catalog,
+      key: AppCacheStore.keyBusinesses,
+      locale: _activeLocale,
+      data: list.map(businessToCacheRow).toList(),
+      etag: etag ?? _etags[AppCacheStore.keyBusinesses],
     );
+  }
+
+  @override
+  Future<void> _persistOrdersToCache({String? etag}) async {
+    if (!AppCacheStore.instance.isInitialized ||
+        !AppController.instance.isLoggedIn) {
+      return;
+    }
+    await AppCacheStore.instance.write(
+      scope: CacheScope.user,
+      key: AppCacheStore.keyOrders,
+      locale: _activeLocale,
+      userId: _activeUserId,
+      data: _orders,
+      etag: etag ?? _etags[AppCacheStore.keyOrders],
+    );
+  }
+
+  @override
+  Future<void> _persistPaymentsToCache({String? etag}) async {
+    if (!AppCacheStore.instance.isInitialized ||
+        !AppController.instance.isLoggedIn) {
+      return;
+    }
+    await AppCacheStore.instance.write(
+      scope: CacheScope.user,
+      key: AppCacheStore.keyPayments,
+      locale: _activeLocale,
+      userId: _activeUserId,
+      data: _payments,
+      etag: etag ?? _etags[AppCacheStore.keyPayments],
+    );
+  }
+
+  /// Marks shipment address cache validation timestamp after external fetches.
+  void markAddressesValidated() {
+    _recordValidation(AppCacheStore.keyAddresses);
   }
 
   /// Injects synthetic catalog data for widget/integration testing.
@@ -248,6 +336,9 @@ class AppDataManager extends _AppDataManagerBase
     _syncError = null;
     _lastSyncTime = null;
     _banners = [];
+    _etags.clear();
+    _cacheFreshness.clear();
+    _lastValidatedAt.clear();
     _orders = [];
     _ordersCurrentPage = 1;
     _ordersLastPage = 1;
@@ -278,6 +369,24 @@ class AppDataManager extends _AppDataManagerBase
     notifyListeners();
   }
 
+  /// Clears catalog tab caches and ETag/freshness state when switching locale.
+  void resetCatalogForLocaleSwitch() {
+    _activeSyncFuture = null;
+    _isSyncingAll = false;
+    _hasAttemptedSync = false;
+    _syncError = null;
+    _lastSyncTime = null;
+    _banners = [];
+    _etags.clear();
+    _cacheFreshness.clear();
+    _lastValidatedAt.clear();
+    productsState._reset();
+    categoriesState._reset();
+    businessesState._reset();
+    brandsState._reset();
+    notifyListeners();
+  }
+
   /// Clears user-specific session data (orders and payments) on sign-out.
   void clearUserSessionData() {
     _orders = [];
@@ -289,6 +398,15 @@ class AppDataManager extends _AppDataManagerBase
     _paymentsCurrentPage = 1;
     _paymentsLastPage = 1;
     _paymentsTotal = 0;
+    for (final key in const [
+      AppCacheStore.keyOrders,
+      AppCacheStore.keyPayments,
+      AppCacheStore.keyAddresses,
+    ]) {
+      _etags.remove(key);
+      _cacheFreshness.remove(key);
+      _lastValidatedAt.remove(key);
+    }
     notifyListeners();
   }
 
@@ -300,8 +418,25 @@ class AppDataManager extends _AppDataManagerBase
           (product.stockId != null && p.stockId == product.stockId),
     );
     productsState._notify();
-    if (AppDatabase.instance.isOpen) {
-      await AppDatabase.instance.clearCachedProduct(product.id);
+    _etags.remove(AppCacheStore.keyProducts);
+    _cacheFreshness.remove(AppCacheStore.keyProducts);
+    _lastValidatedAt.remove(AppCacheStore.keyProducts);
+
+    if (AppCacheStore.instance.isInitialized) {
+      if (productsState._items.isEmpty) {
+        await AppCacheStore.instance.deleteEntry(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyProducts,
+          locale: _activeLocale,
+        );
+      } else {
+        await AppCacheStore.instance.write(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyProducts,
+          locale: _activeLocale,
+          data: productsState._items.map((p) => p.toMap()).toList(),
+        );
+      }
     }
     for (final img in product.allImages) {
       await AppImageCacheService.instance.evictUrl(img);
@@ -309,8 +444,8 @@ class AppDataManager extends _AppDataManagerBase
     notifyListeners();
   }
 
-  /// Clears all cached products from memory, SQLite, and image disk cache, then
-  /// refreshes page 1.
+  /// Clears all cached products from memory, disk cache, and image disk cache,
+  /// then refreshes page 1.
   Future<void> clearProductsCache() async {
     productsState._generation++;
     productsState._items.clear();
@@ -318,11 +453,47 @@ class AppDataManager extends _AppDataManagerBase
     productsState._lastPage = 1;
     productsState._hasAttemptedSync = false;
     productsState._notify();
-    if (AppDatabase.instance.isOpen) {
-      await AppDatabase.instance.clearCachedProducts();
+    _etags.remove(AppCacheStore.keyProducts);
+    _cacheFreshness.remove(AppCacheStore.keyProducts);
+    _lastValidatedAt.remove(AppCacheStore.keyProducts);
+
+    if (AppCacheStore.instance.isInitialized) {
+      await AppCacheStore.instance.deleteEntry(
+        scope: CacheScope.catalog,
+        key: AppCacheStore.keyProducts,
+        locale: _activeLocale,
+      );
     }
     await AppImageCacheService.instance.clearAll();
     notifyListeners();
     await refreshProducts();
+  }
+
+  /// Clears all local catalog, user, and image caches and triggers a fresh sync.
+  Future<void> clearAllCaches() async {
+    _etags.clear();
+    _cacheFreshness.clear();
+    _lastValidatedAt.clear();
+    productsState._reset();
+    categoriesState._reset();
+    businessesState._reset();
+    brandsState._reset();
+    _banners = [];
+    _orders = [];
+    _ordersCurrentPage = 1;
+    _ordersLastPage = 1;
+    _ordersTotal = 0;
+    _hasSyncedOrdersFromServer = false;
+    _payments = [];
+    _paymentsCurrentPage = 1;
+    _paymentsLastPage = 1;
+    _paymentsTotal = 0;
+
+    if (AppCacheStore.instance.isInitialized) {
+      await AppCacheStore.instance.clearAll();
+    }
+    await AppImageCacheService.instance.clearAll();
+    notifyListeners();
+    unawaited(syncFromBackend(force: true));
   }
 }

@@ -17,6 +17,11 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
     }
 
     try {
+      final isUnfilteredAll =
+          status == null ||
+          status.isEmpty ||
+          status == 'All' ||
+          status == 'all';
       final query = <String, dynamic>{
         'per_page': perPage.clamp(1, 50),
         'page': page,
@@ -24,10 +29,40 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
           'status': status.trim(),
       };
 
+      final canSendConditional =
+          page == 1 &&
+          !append &&
+          !forceRefresh &&
+          isUnfilteredAll &&
+          _orders.isNotEmpty &&
+          _etags[AppCacheStore.keyOrders] != null;
+
       final orderRes = await ApiService.instance.get(
         '/v1/customer/orders',
         query: query,
+        headers: canSendConditional
+            ? {'If-None-Match': _etags[AppCacheStore.keyOrders]!}
+            : null,
       );
+
+      if (orderRes.statusCode == 304 && AppController.instance.isLoggedIn) {
+        _hasSyncedOrdersFromServer = true;
+        _recordValidation(
+          AppCacheStore.keyOrders,
+          etag: orderRes.etag ?? _etags[AppCacheStore.keyOrders],
+        );
+        if (AppCacheStore.instance.isInitialized) {
+          await AppCacheStore.instance.touchValidation(
+            scope: CacheScope.user,
+            key: AppCacheStore.keyOrders,
+            locale: _activeLocale,
+            userId: _activeUserId,
+            etag: orderRes.etag,
+          );
+        }
+        notifyListeners();
+        return _orders;
+      }
 
       if (orderRes.isSuccess &&
           orderRes.data != null &&
@@ -37,6 +72,7 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
           requestedPage: page,
           alternateListKey: 'orders',
           itemParser: normalizeOrderMap,
+          etag: orderRes.etag,
         );
 
         if (parsed != null) {
@@ -60,21 +96,16 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
             _orders = _mergeActiveOrderPaymentLinks(parsed.items);
           }
 
-          final isUnfilteredAll =
-              status == null ||
-              status.isEmpty ||
-              status == 'All' ||
-              status == 'all';
           if (page == 1 && isUnfilteredAll) {
             _hasSyncedOrdersFromServer = true;
+            if (orderRes.etag != null && orderRes.etag!.trim().isNotEmpty) {
+              _etags[AppCacheStore.keyOrders] = orderRes.etag!.trim();
+            } else {
+              _etags.remove(AppCacheStore.keyOrders);
+            }
+            _recordValidation(AppCacheStore.keyOrders, etag: orderRes.etag);
             await pruneExpiredAndOrphanedPayments(notify: false);
-          }
-
-          if (AppDatabase.instance.isOpen && page == 1 && isUnfilteredAll) {
-            await AppDatabase.instance.cacheOrders(
-              _orders,
-              replacePartition: true,
-            );
+            await _persistOrdersToCache(etag: orderRes.etag);
           }
           notifyListeners();
         }
@@ -277,7 +308,7 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
     }
   }
 
-  /// Inserts or updates an order in memory and local SQLite database.
+  /// Inserts or updates an order in memory and [AppCacheStore].
   @override
   Future<void> saveOrUpdateOrder(Map<String, dynamic> orderMap) async {
     final existingIdx = _orders.indexWhere(
@@ -298,13 +329,11 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
     } else {
       _orders.insert(0, merged);
     }
-    if (AppDatabase.instance.isOpen) {
-      await AppDatabase.instance.saveOrUpdateOrder(merged);
-    }
+    await _persistOrdersToCache();
     notifyListeners();
   }
 
-  /// Updates the payment status of an order across memory, payments, and SQLite.
+  /// Updates the payment status of an order across memory, payments, and cache.
   Future<void> updateOrderPaymentStatus({
     required dynamic orderId,
     required bool isPaid,
@@ -312,6 +341,8 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
   }) async {
     final status = statusText ?? (isPaid ? 'paid' : 'unpaid');
     final idStr = orderId.toString();
+    var ordersChanged = false;
+    var paymentsChanged = false;
     for (var i = 0; i < _orders.length; i++) {
       if (_orders[i]['id']?.toString() == idStr ||
           _orders[i]['order_number']?.toString() == idStr ||
@@ -320,6 +351,7 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
         if (isPaid) {
           _orders[i]['can_pay'] = false;
         }
+        ordersChanged = true;
       }
     }
     for (var i = 0; i < _payments.length; i++) {
@@ -332,10 +364,14 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
         if (isPaid) {
           _payments[i]['can_pay'] = false;
         }
+        paymentsChanged = true;
       }
     }
-    if (AppDatabase.instance.isOpen) {
-      await AppDatabase.instance.updateOrderPaymentStatus(idStr, status);
+    if (ordersChanged) {
+      await _persistOrdersToCache();
+    }
+    if (paymentsChanged) {
+      await _persistPaymentsToCache();
     }
     notifyListeners();
   }

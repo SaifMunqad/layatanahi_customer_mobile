@@ -143,6 +143,26 @@ class CustomerNotificationItem {
     );
   }
 
+  /// Serializes this notification item to a JSON-compatible map for local caching.
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'id': id,
+    'portal': portal,
+    'section': section,
+    'section_key': sectionKey,
+    'category': category,
+    'title': title,
+    'body': body,
+    'metadata': metadata,
+    'priority': priority,
+    if (actionUrl != null) 'action_url': actionUrl,
+    if (deepLink != null) 'deep_link': deepLink,
+    if (fromPhoto != null) 'from_photo': fromPhoto,
+    if (fromLabel != null) 'from_label': fromLabel,
+    'is_read': isRead,
+    if (viewedAt != null) 'viewed_at': viewedAt,
+    if (createdAt != null) 'created_at': createdAt,
+  };
+
   /// Returns a copy with updated [isRead] and/or [viewedAt] fields.
   CustomerNotificationItem copyWith({bool? isRead, String? viewedAt}) {
     return CustomerNotificationItem(

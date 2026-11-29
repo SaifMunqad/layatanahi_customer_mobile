@@ -37,23 +37,32 @@ class CategoryItem {
     );
   }
 
-  /// Reconstructs a [CategoryItem] from a SQLite database row.
-  factory CategoryItem.fromDbMap(Map<String, dynamic> map) {
+  /// Reconstructs a [CategoryItem] from a cached JSON map.
+  factory CategoryItem.fromJson(Map<String, dynamic> map) {
     return CategoryItem(
       id: (map['id'] ?? '').toString(),
       title: (map['title'] ?? map['name'] ?? 'Category').toString(),
       count: (map['count'] ?? 'Explore items').toString(),
-      imageUrl: ApiConfig.resolveImageUrl(map['image_url']?.toString()),
+      imageUrl: ApiConfig.resolveImageUrl(
+        (map['image_url'] ?? map['imageUrl'])?.toString(),
+      ),
     );
   }
 
-  /// Serializes this category to a map suitable for SQLite storage.
-  Map<String, dynamic> toDbMap() => {
+  /// Serializes this category to a JSON cache map.
+  Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
         'count': count,
         'image_url': imageUrl,
       };
+
+  /// Reconstructs a [CategoryItem] from a SQLite database row.
+  factory CategoryItem.fromDbMap(Map<String, dynamic> map) =>
+      CategoryItem.fromJson(map);
+
+  /// Serializes this category to a map suitable for SQLite storage.
+  Map<String, dynamic> toDbMap() => toJson();
 
   /// Master list of sample categories used as fallback or in tests.
   static const List<CategoryItem> sampleCategories = [

@@ -77,7 +77,6 @@ Future<String?> fetchCustomerShipmentAddresses(
       tag: 'ShipmentInfo',
       extra: {'endpoint': shipmentInfoEndpoint, 'status': response.statusCode},
     );
-    AppController.instance.replaceShipmentAddresses([]);
     return response.message ?? 'Could not load shipment addresses.';
   }
 

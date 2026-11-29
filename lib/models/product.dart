@@ -299,10 +299,15 @@ class Product {
         'available_quantity': availableQuantity,
       };
 
-  /// Reconstructs a [Product] from a SQLite database row.
-  factory Product.fromDbMap(Map<String, dynamic> map) {
+  /// Reconstructs a [Product] from a JSON cache envelope produced by [toMap].
+  factory Product.fromCacheJson(Map<String, dynamic> map) {
     var imgList = <String>[];
-    if (map['images_json'] != null) {
+    if (map['images'] is List) {
+      imgList = (map['images'] as List)
+          .map((e) => ApiConfig.resolvePublicUrl(e.toString()))
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else if (map['images_json'] != null) {
       try {
         final decoded = jsonDecode(map['images_json'].toString());
         if (decoded is List) {
@@ -313,8 +318,13 @@ class Product {
         }
       } catch (_) {}
     }
+
     final attrMap = <String, String>{};
-    if (map['attributes_json'] != null) {
+    if (map['attributes'] is Map) {
+      (map['attributes'] as Map).forEach((k, v) {
+        if (v != null) attrMap[k.toString()] = v.toString();
+      });
+    } else if (map['attributes_json'] != null) {
       try {
         final decoded = jsonDecode(map['attributes_json'].toString());
         if (decoded is Map) {
@@ -324,26 +334,31 @@ class Product {
         }
       } catch (_) {}
     }
+
     final rawCat = (map['category'] ?? '').toString().trim();
     return Product(
       id: (map['id'] ?? '').toString(),
       name: (map['name'] ?? '').toString(),
       model: (map['model'] ?? '').toString(),
-      sellerBusiness: (map['seller_business'] ?? '').toString(),
-      branchName: map['branch_name']?.toString(),
-      businessId: map['business_id']?.toString(),
+      sellerBusiness:
+          (map['sellerBusiness'] ?? map['seller_business'] ?? '').toString(),
+      branchName: (map['branchName'] ?? map['branch_name'])?.toString(),
+      businessId: (map['businessId'] ?? map['business_id'])?.toString(),
       brand: (map['brand'] ?? '').toString(),
       sellerAvatarUrl: ApiConfig.resolveImageUrl(
-        map['seller_avatar_url']?.toString(),
+        (map['sellerAvatarUrl'] ?? map['seller_avatar_url'])?.toString(),
       ),
       price: (map['price'] ?? '0 AFN').toString(),
-      oldPrice: map['old_price']?.toString(),
-      imageUrl: ApiConfig.resolveImageUrl(map['image_url']?.toString()),
+      oldPrice: (map['oldPrice'] ?? map['old_price'])?.toString(),
+      imageUrl: ApiConfig.resolveImageUrl(
+        (map['imageUrl'] ?? map['image_url'])?.toString(),
+      ),
       images: imgList,
       category: rawCat.toLowerCase() == 'general' ? '' : rawCat,
       description: (map['description'] ?? '').toString(),
       rating: (map['rating'] as num?)?.toDouble(),
-      reviewsCount: (map['reviews_count'] as num?)?.toInt() ?? 0,
+      reviewsCount:
+          ((map['reviewsCount'] ?? map['reviews_count']) as num?)?.toInt() ?? 0,
       stockId: map['stock_id'] is num
           ? (map['stock_id'] as num).toInt()
           : int.tryParse(map['stock_id']?.toString() ?? ''),
@@ -354,6 +369,10 @@ class Product {
       attributes: attrMap,
     );
   }
+
+  /// Reconstructs a [Product] from a SQLite database row.
+  factory Product.fromDbMap(Map<String, dynamic> map) =>
+      Product.fromCacheJson(map);
 
   /// Empty placeholder list; all product data originates from server endpoints.
   static const List<Product> sampleProducts = [];

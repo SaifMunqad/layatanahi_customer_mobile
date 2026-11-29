@@ -148,17 +148,18 @@ mixin _CustomerNotificationPushMixin on _CustomerNotificationServiceBase {
     if (_dismissedSoftAskUsers.contains(userKey)) {
       return true;
     }
-    if (AppDatabase.instance.isOpen) {
+    if (!AppPreferencesStore.instance.isInitialized) {
       try {
-        final saved = await AppDatabase.instance.getPreference(
-          _softAskPrefKey(),
-        );
-        if (saved == '1') {
-          _dismissedSoftAskUsers.add(userKey);
-          return true;
-        }
+        await AppPreferencesStore.instance.init();
       } catch (_) {}
     }
+    try {
+      final saved = AppPreferencesStore.instance.getString(_softAskPrefKey());
+      if (saved == '1') {
+        _dismissedSoftAskUsers.add(userKey);
+        return true;
+      }
+    } catch (_) {}
     return false;
   }
 
@@ -170,11 +171,9 @@ mixin _CustomerNotificationPushMixin on _CustomerNotificationServiceBase {
     }
     final userKey = _softAskUserKey();
     _dismissedSoftAskUsers.add(userKey);
-    if (AppDatabase.instance.isOpen) {
-      try {
-        await AppDatabase.instance.savePreference(_softAskPrefKey(), '1');
-      } catch (_) {}
-    }
+    try {
+      await AppPreferencesStore.instance.setString(_softAskPrefKey(), '1');
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -402,6 +401,12 @@ mixin _CustomerNotificationPushMixin on _CustomerNotificationServiceBase {
     if (!_feed.any((n) => n.id == synthItem.id)) {
       _feed.insert(0, synthItem);
     }
+    unawaited(_persistNotificationsCache());
+    _triggerOrderPaymentSyncIfRelevant(
+      category: synthItem.category,
+      type: synthItem.section,
+      deepLink: data['deep_link'],
+    );
     notifyListeners();
 
     final shouldShowBanner = !Platform.isIOS || message.notification == null;

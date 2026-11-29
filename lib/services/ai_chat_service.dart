@@ -7,7 +7,7 @@ import 'package:layatanahi_mobile/services/ai/ai_chat_payload_helpers.dart';
 import 'package:layatanahi_mobile/services/ai/ai_chat_sessions_client.dart';
 import 'package:layatanahi_mobile/services/ai/ai_sse_stream_handler.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 
 export 'package:layatanahi_mobile/models/ai_models.dart';
 
@@ -78,10 +78,13 @@ class AiChatService {
   /// Loads the saved [ChatbotMode] preference, defaulting to [ChatbotMode.agent].
   Future<ChatbotMode> loadSavedMode() async {
     try {
-      final raw = await AppDatabase.instance.getPreference(modePreferenceKey);
+      if (!AppPreferencesStore.instance.isInitialized) {
+        await AppPreferencesStore.instance.init();
+      }
+      final raw = AppPreferencesStore.instance.getString(modePreferenceKey);
       _mode = ChatbotModeX.fromValue(raw);
     } catch (_) {
-      // Safe fallback when SQLite is not initialized in tests.
+      // Safe fallback when preferences are unavailable in tests.
     }
     return _mode;
   }
@@ -90,22 +93,25 @@ class AiChatService {
   Future<void> setMode(ChatbotMode mode) async {
     _mode = mode;
     try {
-      await AppDatabase.instance.savePreference(modePreferenceKey, mode.name);
+      await AppPreferencesStore.instance.setString(modePreferenceKey, mode.name);
     } catch (_) {
-      // Safe fallback when SQLite is not initialized in tests.
+      // Safe fallback when preferences are unavailable in tests.
     }
   }
 
   /// Loads whether the Thinking dropdown should be expanded (`false` by default).
   Future<bool> loadSavedThinkingExpanded() async {
     try {
-      final raw = await AppDatabase.instance.getPreference(
+      if (!AppPreferencesStore.instance.isInitialized) {
+        await AppPreferencesStore.instance.init();
+      }
+      final raw = AppPreferencesStore.instance.getString(
         thinkingExpandedPreferenceKey,
       );
       final normalized = raw?.trim().toLowerCase();
       _thinkingExpanded = normalized == 'true' || normalized == '1';
     } catch (_) {
-      // Safe fallback when SQLite is not initialized in tests.
+      // Safe fallback when preferences are unavailable in tests.
     }
     return _thinkingExpanded;
   }
@@ -114,12 +120,12 @@ class AiChatService {
   Future<void> setThinkingExpanded(bool expanded) async {
     _thinkingExpanded = expanded;
     try {
-      await AppDatabase.instance.savePreference(
+      await AppPreferencesStore.instance.setString(
         thinkingExpandedPreferenceKey,
         expanded ? 'true' : 'false',
       );
     } catch (_) {
-      // Safe fallback when SQLite is not initialized in tests.
+      // Safe fallback when preferences are unavailable in tests.
     }
   }
 

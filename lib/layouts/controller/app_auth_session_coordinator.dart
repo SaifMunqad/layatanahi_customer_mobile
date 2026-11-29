@@ -5,7 +5,7 @@ import 'package:layatanahi_mobile/models/user_profile.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
@@ -154,7 +154,7 @@ class AppAuthSessionCoordinator {
     return updated.activeAccount;
   }
 
-  /// Applies [active] session locally in token storage and [AppDatabase].
+  /// Applies [active] session locally in token storage.
   Future<ResolvedAccountProfile> applySavedAccount(
     SavedAccountSession active,
   ) async {
@@ -174,23 +174,6 @@ class AppAuthSessionCoordinator {
       phone: active.phone ?? '',
       email: active.email,
     );
-
-    AppDatabase.instance.setSession(userId: dbUserId);
-    if (AppDatabase.instance.isOpen) {
-      await AppDatabase.instance.saveUserSession(
-        UserSession(
-          userId: dbUserId,
-          authToken: active.token,
-          userName: active.fullName,
-          userEmail: active.email,
-          userPhone: active.phone ?? '',
-          avatarUrl: active.avatarUrl,
-          isActive: true,
-          createdAt: DateTime.now().millisecondsSinceEpoch,
-          updatedAt: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
-    }
 
     return ResolvedAccountProfile(
       token: active.token,
@@ -225,20 +208,23 @@ class AppAuthSessionCoordinator {
       );
     }
 
-    if (AppDatabase.instance.isOpen && target != null) {
+    if (target != null) {
       try {
-        if (target.userName.trim().isNotEmpty) {
-          await AppDatabase.instance.signOutUserSession(target.userName);
+        if (target.userId != null && target.userId! > 0) {
+          await AppCacheStore.instance.clearUserCache('uid_${target.userId}');
         }
-        await AppDatabase.instance.signOutUserSession(target.accountId);
+        if (target.userName.trim().isNotEmpty) {
+          await AppCacheStore.instance.clearUserCache(target.userName);
+        }
+        await AppCacheStore.instance.clearUserCache(target.accountId);
       } catch (_) {}
     }
 
     return nextRegistry.activeAccount;
   }
 
-  /// Clears all customer-scoped tokens, DB sessions, push tokens, and social
-  /// provider sessions.
+  /// Clears all customer-scoped tokens, cached user data, push tokens, and
+  /// social provider sessions.
   Future<void> revokeAndClearAll({
     required String? currentAuthToken,
     required bool revokeRemote,
@@ -270,10 +256,11 @@ class AppAuthSessionCoordinator {
     await clearGuestStateAfterSignOut();
   }
 
-  /// Clears local token, notification, chat, and database session state after
+  /// Clears local token, notification, chat, and cached user state after
   /// returning to guest mode.
   Future<void> clearGuestStateAfterSignOut() async {
     await SecureTokenStorage.instance.deleteToken();
+    await AppCacheStore.instance.clearAllUsersCache();
     CustomerNotificationService.instance.clearSessionState();
     AppDataManager.instance.clearUserSessionData();
     AiChatService.instance.setActiveSessionUuid(null);

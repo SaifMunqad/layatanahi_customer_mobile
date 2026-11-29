@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/models/cart_item.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
@@ -219,6 +221,10 @@ Future<CheckoutSubmissionResult> submitCheckoutOrder({
   data['payment_url'] = paymentUrl;
   data['payment_method_id'] = paymentMethodId;
   data['payment_status'] = 'unpaid';
+
+  if (AppController.instance.isLoggedIn) {
+    unawaited(AppDataManager.instance.fetchUserPayments(forceRefresh: true));
+  }
 
   return CheckoutSubmissionResult(
     success: true,

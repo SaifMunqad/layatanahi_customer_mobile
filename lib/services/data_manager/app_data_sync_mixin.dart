@@ -1,87 +1,220 @@
 part of '../app_data_manager.dart';
 
-/// Cache loading, background backend synchronization, shipment sync, and
-/// business hydration operations for [AppDataManager].
+/// Cache loading, background backend synchronization, SWR revalidation,
+/// shipment sync, and business hydration operations for [AppDataManager].
 mixin _AppDataSyncMixin on _AppDataManagerBase {
-  /// Loads SQLite cache immediately then initiates backend sync.
+  /// Loads cached catalog and user data immediately then initiates backend sync.
   Future<void> initAndSync() async {
     await loadFromLocalCache();
     await syncFromBackend();
   }
 
-  /// Loads cached records from SQLite for the active `(userId, languageCode)`
-  /// partition.
+  /// Loads cached records from [AppCacheStore] (valid up to 7 days offline)
+  /// for the active `(userId, languageCode)` partition.
   Future<void> loadFromLocalCache({bool onlyIfEmpty = false}) async {
     try {
+      if (!AppCacheStore.instance.isInitialized) {
+        await AppCacheStore.instance.init();
+      }
+      final locale = _activeLocale;
+      final userId = _activeUserId;
+
       if (!onlyIfEmpty ||
           (!productsState.hasAttemptedSync && productsState.items.isEmpty)) {
-        final cachedProds = await AppDatabase.instance.getCachedProducts();
-        if (cachedProds.isNotEmpty &&
-            (!onlyIfEmpty ||
-                (!productsState.hasAttemptedSync &&
-                    productsState.items.isEmpty))) {
-          productsState._setCachedItems(
-            cachedProds
-                .map(Product.fromDbMap)
-                .where((p) => !p.id.startsWith('p'))
-                .toList(),
+        final res = await AppCacheStore.instance.read(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyProducts,
+          locale: locale,
+          policy: CachePolicy.catalog,
+        );
+        if (res != null && res.envelope.data is List) {
+          _recordValidation(
+            AppCacheStore.keyProducts,
+            etag: res.envelope.etag,
+            freshness: res.freshness,
+            validatedAt: res.envelope.lastValidatedAt,
           );
+          final cachedProds = (res.envelope.data as List)
+              .whereType<Map>()
+              .map((m) => Product.fromCacheJson(Map<String, dynamic>.from(m)))
+              .where((p) => !p.id.startsWith('p'))
+              .toList();
+          if (cachedProds.isNotEmpty &&
+              (!onlyIfEmpty ||
+                  (!productsState.hasAttemptedSync &&
+                      productsState.items.isEmpty))) {
+            productsState._setCachedItems(cachedProds);
+            AppController.instance.reconcileCartWithProducts(cachedProds);
+          }
         }
       }
 
       if (!onlyIfEmpty ||
           (!categoriesState.hasAttemptedSync &&
               categoriesState.items.isEmpty)) {
-        final cachedCats = await AppDatabase.instance.getCachedCategories();
-        if (cachedCats.isNotEmpty &&
-            (!onlyIfEmpty ||
-                (!categoriesState.hasAttemptedSync &&
-                    categoriesState.items.isEmpty))) {
-          categoriesState._setCachedItems(
-            cachedCats.map(CategoryItem.fromDbMap).toList(),
+        final res = await AppCacheStore.instance.read(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyCategories,
+          locale: locale,
+          policy: CachePolicy.catalog,
+        );
+        if (res != null && res.envelope.data is List) {
+          _recordValidation(
+            AppCacheStore.keyCategories,
+            etag: res.envelope.etag,
+            freshness: res.freshness,
+            validatedAt: res.envelope.lastValidatedAt,
           );
+          final cachedCats = (res.envelope.data as List)
+              .whereType<Map>()
+              .map((m) => CategoryItem.fromJson(Map<String, dynamic>.from(m)))
+              .toList();
+          if (cachedCats.isNotEmpty &&
+              (!onlyIfEmpty ||
+                  (!categoriesState.hasAttemptedSync &&
+                      categoriesState.items.isEmpty))) {
+            categoriesState._setCachedItems(cachedCats);
+          }
+        }
+      }
+
+      if (!onlyIfEmpty || _banners.isEmpty) {
+        final res = await AppCacheStore.instance.read(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyBanners,
+          locale: locale,
+          policy: CachePolicy.catalog,
+        );
+        if (res != null && res.envelope.data is List) {
+          _recordValidation(
+            AppCacheStore.keyBanners,
+            etag: res.envelope.etag,
+            freshness: res.freshness,
+            validatedAt: res.envelope.lastValidatedAt,
+          );
+          final cachedBanners = (res.envelope.data as List)
+              .whereType<Map>()
+              .map((m) => Map<String, dynamic>.from(m))
+              .toList();
+          if (cachedBanners.isNotEmpty && (!onlyIfEmpty || _banners.isEmpty)) {
+            _banners = cachedBanners;
+          }
         }
       }
 
       if (!onlyIfEmpty ||
           (!brandsState.hasAttemptedSync && brandsState.items.isEmpty)) {
-        final cachedBrands = await AppDatabase.instance.getCachedBrands();
-        if (cachedBrands.isNotEmpty &&
-            (!onlyIfEmpty ||
-                (!brandsState.hasAttemptedSync &&
-                    brandsState.items.isEmpty))) {
-          brandsState._setCachedItems(cachedBrands.map(brandFromDbRow).toList());
+        final res = await AppCacheStore.instance.read(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyBrands,
+          locale: locale,
+          policy: CachePolicy.catalog,
+        );
+        if (res != null && res.envelope.data is List) {
+          _recordValidation(
+            AppCacheStore.keyBrands,
+            etag: res.envelope.etag,
+            freshness: res.freshness,
+            validatedAt: res.envelope.lastValidatedAt,
+          );
+          final cachedBrands = (res.envelope.data as List)
+              .whereType<Map>()
+              .map(
+                (m) => brandFromCacheJson(Map<String, dynamic>.from(m)),
+              )
+              .toList();
+          if (cachedBrands.isNotEmpty &&
+              (!onlyIfEmpty ||
+                  (!brandsState.hasAttemptedSync &&
+                      brandsState.items.isEmpty))) {
+            brandsState._setCachedItems(cachedBrands);
+          }
         }
       }
 
       if (!onlyIfEmpty ||
           (!businessesState.hasAttemptedSync &&
               businessesState.items.isEmpty)) {
-        final cachedBusinesses =
-            await AppDatabase.instance.getCachedBusinesses();
-        if (cachedBusinesses.isNotEmpty &&
-            (!onlyIfEmpty ||
-                (!businessesState.hasAttemptedSync &&
-                    businessesState.items.isEmpty))) {
-          businessesState._setCachedItems(
-            cachedBusinesses.map(businessFromDbRow).toList(),
+        final res = await AppCacheStore.instance.read(
+          scope: CacheScope.catalog,
+          key: AppCacheStore.keyBusinesses,
+          locale: locale,
+          policy: CachePolicy.catalog,
+        );
+        if (res != null && res.envelope.data is List) {
+          _recordValidation(
+            AppCacheStore.keyBusinesses,
+            etag: res.envelope.etag,
+            freshness: res.freshness,
+            validatedAt: res.envelope.lastValidatedAt,
           );
+          final cachedBusinesses = (res.envelope.data as List)
+              .whereType<Map>()
+              .map(
+                (m) => businessFromCacheJson(Map<String, dynamic>.from(m)),
+              )
+              .toList();
+          if (cachedBusinesses.isNotEmpty &&
+              (!onlyIfEmpty ||
+                  (!businessesState.hasAttemptedSync &&
+                      businessesState.items.isEmpty))) {
+            businessesState._setCachedItems(cachedBusinesses);
+          }
         }
       }
 
-      if (!onlyIfEmpty || _orders.isEmpty) {
-        final cachedOrders = await AppDatabase.instance.getCachedOrders();
-        if (cachedOrders.isNotEmpty && (!onlyIfEmpty || _orders.isEmpty)) {
-          _orders = cachedOrders;
-          _ordersTotal = cachedOrders.length;
+      if (AppController.instance.isLoggedIn) {
+        if (!onlyIfEmpty || _orders.isEmpty) {
+          final res = await AppCacheStore.instance.read(
+            scope: CacheScope.user,
+            key: AppCacheStore.keyOrders,
+            locale: locale,
+            userId: userId,
+            policy: CachePolicy.userData,
+          );
+          if (res != null && res.envelope.data is List) {
+            _recordValidation(
+              AppCacheStore.keyOrders,
+              etag: res.envelope.etag,
+              freshness: res.freshness,
+              validatedAt: res.envelope.lastValidatedAt,
+            );
+            final cachedOrders = (res.envelope.data as List)
+                .whereType<Map>()
+                .map((m) => Map<String, dynamic>.from(m))
+                .toList();
+            if (cachedOrders.isNotEmpty && (!onlyIfEmpty || _orders.isEmpty)) {
+              _orders = cachedOrders;
+              _ordersTotal = cachedOrders.length;
+            }
+          }
         }
-      }
 
-      if (!onlyIfEmpty || _payments.isEmpty) {
-        final cachedPayments = await AppDatabase.instance.getCachedPayments();
-        if (cachedPayments.isNotEmpty && (!onlyIfEmpty || _payments.isEmpty)) {
-          _payments = cachedPayments;
-          _paymentsTotal = cachedPayments.length;
+        if (!onlyIfEmpty || _payments.isEmpty) {
+          final res = await AppCacheStore.instance.read(
+            scope: CacheScope.user,
+            key: AppCacheStore.keyPayments,
+            locale: locale,
+            userId: userId,
+            policy: CachePolicy.userData,
+          );
+          if (res != null && res.envelope.data is List) {
+            _recordValidation(
+              AppCacheStore.keyPayments,
+              etag: res.envelope.etag,
+              freshness: res.freshness,
+              validatedAt: res.envelope.lastValidatedAt,
+            );
+            final cachedPayments = (res.envelope.data as List)
+                .whereType<Map>()
+                .map((m) => Map<String, dynamic>.from(m))
+                .toList();
+            if (cachedPayments.isNotEmpty &&
+                (!onlyIfEmpty || _payments.isEmpty)) {
+              _payments = cachedPayments;
+              _paymentsTotal = cachedPayments.length;
+            }
+          }
         }
       }
 
@@ -93,25 +226,34 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
 
   /// Synchronizes tabs and authenticated user data from the backend, coalescing
   /// concurrent invocations onto a single in-flight future.
-  Future<bool> syncFromBackend() {
+  @override
+  Future<bool> syncFromBackend({bool force = false}) {
     if (_activeSyncFuture != null) {
       return _activeSyncFuture!;
     }
-    final future = _performFullSync().whenComplete(() {
+    final future = _performFullSync(force: force).whenComplete(() {
       _activeSyncFuture = null;
     });
     _activeSyncFuture = future;
     return future;
   }
 
-  Future<bool> _performFullSync() async {
+  Future<bool> _performFullSync({bool force = false}) async {
     _isSyncingAll = true;
     _syncError = null;
     notifyListeners();
 
     var hasAnySuccess = false;
     try {
-      final productsOk = await refreshProducts();
+      final needProducts =
+          force ||
+          productsState._items.isEmpty ||
+          !_isCacheFresh(AppCacheStore.keyProducts, CachePolicy.catalog);
+      final productsOk = needProducts ? await refreshProducts() : true;
+      if (!needProducts) {
+        productsState._hasAttemptedSync = true;
+        productsState._currentPage = math.max(1, productsState._currentPage);
+      }
       if (productsOk) {
         hasAnySuccess = true;
         _syncError = null;
@@ -122,40 +264,90 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
       notifyListeners();
 
       if (productsOk) {
-        if (!categoriesState.hasAttemptedSync && !categoriesState.isLoading) {
+        if ((force ||
+                (!categoriesState.hasAttemptedSync &&
+                    !_isCacheFresh(
+                      AppCacheStore.keyCategories,
+                      CachePolicy.catalog,
+                    ))) &&
+            !categoriesState.isLoading) {
           if (await refreshCategories()) {
             hasAnySuccess = true;
           }
+        } else if (categoriesState._items.isNotEmpty &&
+            _isCacheFresh(AppCacheStore.keyCategories, CachePolicy.catalog)) {
+          categoriesState._hasAttemptedSync = true;
+          categoriesState._currentPage = math.max(
+            1,
+            categoriesState._currentPage,
+          );
         }
-        if (!businessesState.hasAttemptedSync && !businessesState.isLoading) {
+
+        if ((force ||
+                (!businessesState.hasAttemptedSync &&
+                    !_isCacheFresh(
+                      AppCacheStore.keyBusinesses,
+                      CachePolicy.catalog,
+                    ))) &&
+            !businessesState.isLoading) {
           if (await refreshBusinesses()) {
             hasAnySuccess = true;
           }
+        } else if (businessesState._items.isNotEmpty &&
+            _isCacheFresh(AppCacheStore.keyBusinesses, CachePolicy.catalog)) {
+          businessesState._hasAttemptedSync = true;
+          businessesState._currentPage = math.max(
+            1,
+            businessesState._currentPage,
+          );
         }
-        if (!brandsState.hasAttemptedSync && !brandsState.isLoading) {
+
+        if ((force ||
+                (!brandsState.hasAttemptedSync &&
+                    !_isCacheFresh(
+                      AppCacheStore.keyBrands,
+                      CachePolicy.catalog,
+                    ))) &&
+            !brandsState.isLoading) {
           if (await refreshBrands()) {
             hasAnySuccess = true;
           }
+        } else if (brandsState._items.isNotEmpty &&
+            _isCacheFresh(AppCacheStore.keyBrands, CachePolicy.catalog)) {
+          brandsState._hasAttemptedSync = true;
+          brandsState._currentPage = math.max(1, brandsState._currentPage);
         }
 
         if (AppController.instance.isLoggedIn) {
           if (await _syncUserProfile()) {
             hasAnySuccess = true;
           }
-          if (await syncShipmentInfo()) {
-            hasAnySuccess = true;
+          if (force ||
+              AppController.instance.shipmentAddresses.isEmpty ||
+              !_isCacheFresh(AppCacheStore.keyAddresses, CachePolicy.userData)) {
+            if (await syncShipmentInfo()) {
+              hasAnySuccess = true;
+            }
           }
-          final orders = await fetchUserOrders();
-          if (orders.isNotEmpty) {
-            hasAnySuccess = true;
+          if (force ||
+              _orders.isEmpty ||
+              !_isCacheFresh(AppCacheStore.keyOrders, CachePolicy.userData)) {
+            final orders = await fetchUserOrders(forceRefresh: force);
+            if (orders.isNotEmpty) {
+              hasAnySuccess = true;
+            }
           }
-          await fetchUserPayments();
+          if (force ||
+              _payments.isEmpty ||
+              !_isCacheFresh(AppCacheStore.keyPayments, CachePolicy.userData)) {
+            await fetchUserPayments(forceRefresh: force);
+          }
         }
       }
       _lastSyncTime = DateTime.now();
     } catch (e) {
       if (!hasAnySuccess) {
-        _syncError = e.toString();
+        _syncError = sanitizeUserErrorMessage(e.toString());
       }
     } finally {
       _isSyncingAll = false;
@@ -164,11 +356,55 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
         _syncError = null;
       } else {
         _syncError ??=
-            'Could not connect to server. Check your network connection or DNS settings.';
+            'Could not connect to server. Please check your internet connection and try again.';
       }
       notifyListeners();
     }
     return hasAnySuccess;
+  }
+
+  /// Revalidates only stale catalog/user feeds in the background (typically on
+  /// app foreground resume).
+  Future<void> revalidateIfStale() async {
+    if (_isSyncingAll || _activeSyncFuture != null) {
+      return;
+    }
+
+    if (!productsState.isLoading &&
+        (productsState._items.isEmpty ||
+            !_isCacheFresh(AppCacheStore.keyProducts, CachePolicy.catalog))) {
+      unawaited(refreshProducts());
+    }
+
+    if (!categoriesState.isLoading &&
+        (categoriesState._items.isNotEmpty || categoriesState.hasAttemptedSync) &&
+        !_isCacheFresh(AppCacheStore.keyCategories, CachePolicy.catalog)) {
+      unawaited(refreshCategories());
+    }
+
+    if (!businessesState.isLoading &&
+        (businessesState._items.isNotEmpty || businessesState.hasAttemptedSync) &&
+        !_isCacheFresh(AppCacheStore.keyBusinesses, CachePolicy.catalog)) {
+      unawaited(refreshBusinesses());
+    }
+
+    if (!brandsState.isLoading &&
+        (brandsState._items.isNotEmpty || brandsState.hasAttemptedSync) &&
+        !_isCacheFresh(AppCacheStore.keyBrands, CachePolicy.catalog)) {
+      unawaited(refreshBrands());
+    }
+
+    if (AppController.instance.isLoggedIn) {
+      if (!_isCacheFresh(AppCacheStore.keyOrders, CachePolicy.userData)) {
+        unawaited(fetchUserOrders());
+      }
+      if (!_isCacheFresh(AppCacheStore.keyPayments, CachePolicy.userData)) {
+        unawaited(fetchUserPayments());
+      }
+      if (!_isCacheFresh(AppCacheStore.keyAddresses, CachePolicy.userData)) {
+        unawaited(syncShipmentInfo());
+      }
+    }
   }
 
   Future<bool> _syncUserProfile() async {
@@ -258,6 +494,7 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
   }
 
   /// Synchronizes customer shipment addresses from `/v1/customer/shipment-info`.
+  @override
   Future<bool> syncShipmentInfo() async {
     if (!AppController.instance.isLoggedIn) {
       return false;
@@ -295,6 +532,7 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
               )
               .toList();
           AppController.instance.replaceShipmentAddresses(addresses);
+          _recordValidation(AppCacheStore.keyAddresses, etag: shipRes.etag);
           return true;
         }
       }

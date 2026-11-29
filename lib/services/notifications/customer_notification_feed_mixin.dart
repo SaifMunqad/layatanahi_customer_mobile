@@ -1,8 +1,76 @@
 part of '../customer_notification_service.dart';
 
-/// Handles REST feed pagination, unread count sync, read/delete mutations,
-/// and customer notification preferences.
+/// Handles REST feed pagination, 7-day offline caching, unread count sync,
+/// read/delete mutations, and customer notification preferences.
 mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
+  /// Loads cached notifications from [AppCacheStore] for instant offline/cold-start
+  /// badge and inbox rendering.
+  Future<void> loadCachedNotifications() async {
+    if (!AppController.instance.isLoggedIn ||
+        !AppCacheStore.instance.isInitialized) {
+      return;
+    }
+    try {
+      final result = await AppCacheStore.instance.read(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyNotifications,
+        locale: _activeLocale,
+        userId: _activeUserId,
+        policy: CachePolicy.userData,
+      );
+      if (result == null ||
+          result.envelope.data is! Map ||
+          !AppController.instance.isLoggedIn) {
+        return;
+      }
+      final map = Map<String, dynamic>.from(result.envelope.data as Map);
+      final cachedUnread = (map['unreadCount'] as num?)?.toInt();
+      if (cachedUnread != null) {
+        _unreadCount = cachedUnread;
+      }
+      if (map['hasMore'] is bool) {
+        _hasMoreFeed = map['hasMore'] as bool;
+      }
+      final rawItems = map['items'];
+      if (rawItems is List && _feed.isEmpty) {
+        final decoded = rawItems
+            .whereType<Map>()
+            .map(
+              (m) => CustomerNotificationItem.fromJson(
+                m.map((k, v) => MapEntry(k.toString(), v)),
+              ),
+            )
+            .toList();
+        _feed
+          ..clear()
+          ..addAll(decoded);
+        _currentPage = 1;
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> _persistNotificationsCache() async {
+    if (!AppController.instance.isLoggedIn ||
+        !AppCacheStore.instance.isInitialized) {
+      return;
+    }
+    try {
+      await AppCacheStore.instance.write(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyNotifications,
+        locale: _activeLocale,
+        userId: _activeUserId,
+        data: <String, dynamic>{
+          'unreadCount': _unreadCount,
+          'hasMore': _hasMoreFeed,
+          'items': _feed.take(30).map((n) => n.toJson()).toList(),
+        },
+      );
+    } catch (_) {}
+  }
+
   /// Fetches unread notification count (`GET /api/v1/customer/notifications/count`).
   @override
   Future<int> fetchUnreadCount() async {
@@ -23,6 +91,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
             : int.tryParse(raw?.toString() ?? '');
         if (count != null) {
           _unreadCount = count;
+          unawaited(_persistNotificationsCache());
           notifyListeners();
         }
       }
@@ -139,6 +208,16 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
         } else {
           _hasMoreFeed = parsed.length >= perPage;
         }
+
+        final isUnfilteredFirstPage =
+            !append &&
+            page == 1 &&
+            afterId == 0 &&
+            (category == null || category.trim().isEmpty || category == 'all') &&
+            (section == null || section.trim().isEmpty);
+        if (isUnfilteredFirstPage) {
+          await _persistNotificationsCache();
+        }
       }
     } catch (e) {
       debugPrint('Customer notification feed fetch failed: $e');
@@ -159,6 +238,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
       if (wasUnread && _unreadCount > 0) {
         _unreadCount -= 1;
       }
+      unawaited(_persistNotificationsCache());
       notifyListeners();
     }
 
@@ -172,6 +252,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
       );
       if (res.isSuccess && res.data is Map) {
         _syncUnreadFromMap(res.data as Map);
+        unawaited(_persistNotificationsCache());
         return true;
       }
     } catch (_) {}
@@ -186,6 +267,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
       }
     }
     _unreadCount = 0;
+    unawaited(_persistNotificationsCache());
     notifyListeners();
 
     if (!AppController.instance.isLoggedIn) {
@@ -197,6 +279,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
       );
       if (res.isSuccess && res.data is Map) {
         _syncUnreadFromMap(res.data as Map);
+        unawaited(_persistNotificationsCache());
         return true;
       }
     } catch (_) {}
@@ -212,6 +295,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
       if (!removedItem.isRead && _unreadCount > 0) {
         _unreadCount -= 1;
       }
+      unawaited(_persistNotificationsCache());
       notifyListeners();
     }
 
@@ -226,6 +310,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
         if (res.data is Map) {
           _syncUnreadFromMap(res.data as Map);
         }
+        unawaited(_persistNotificationsCache());
         return true;
       }
     } catch (_) {}
@@ -235,6 +320,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
       if (!removedItem.isRead) {
         _unreadCount += 1;
       }
+      unawaited(_persistNotificationsCache());
       notifyListeners();
     }
     return false;
@@ -243,6 +329,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
   /// Deletes all read notifications (`DELETE /api/v1/customer/notifications/read`).
   Future<bool> deleteAllRead() async {
     _feed.removeWhere((n) => n.isRead);
+    unawaited(_persistNotificationsCache());
     notifyListeners();
 
     if (!AppController.instance.isLoggedIn) {
@@ -254,6 +341,7 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
       );
       if (res.isSuccess && res.data is Map) {
         _syncUnreadFromMap(res.data as Map);
+        unawaited(_persistNotificationsCache());
         return true;
       }
     } catch (_) {}

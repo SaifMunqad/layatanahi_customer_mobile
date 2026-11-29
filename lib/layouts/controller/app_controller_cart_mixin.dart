@@ -1,15 +1,115 @@
 part of '../app_controller.dart';
 
-/// Shopping cart and scroll-reactive chrome visibility controls for
-/// [AppController].
+/// Shopping cart, preference persistence, and scroll-reactive chrome visibility
+/// controls for [AppController].
 mixin _AppControllerCartMixin on _AppControllerBase {
   final Map<String, CartItem> _cartItems = {};
   bool _isBottomNavVisible = true;
   bool _isKeyboardVisible = false;
   bool _isCartButtonVisible = true;
 
+  String get _activeCartKey =>
+      AppPreferencesStore.cartKeyForUser(_isLoggedIn ? cacheUserId : null);
+
+  void _persistCart() {
+    if (!AppPreferencesStore.instance.isInitialized) {
+      return;
+    }
+    final list = _cartItems.values.map((item) => item.toJson()).toList();
+    unawaited(AppPreferencesStore.instance.setJsonList(_activeCartKey, list));
+  }
+
   @override
   void _clearCartState() => _cartItems.clear();
+
+  @override
+  void _clearPersistedCartKey(String? userId) {
+    if (!AppPreferencesStore.instance.isInitialized) {
+      return;
+    }
+    unawaited(
+      AppPreferencesStore.instance.remove(
+        AppPreferencesStore.cartKeyForUser(userId),
+      ),
+    );
+  }
+
+  @override
+  void _loadPersistedCartState({bool mergeGuest = false}) {
+    if (!AppPreferencesStore.instance.isInitialized) {
+      return;
+    }
+    final prefs = AppPreferencesStore.instance;
+    final rawTarget = prefs.getJsonList(_activeCartKey);
+    _cartItems.clear();
+    if (rawTarget != null) {
+      for (final entry in rawTarget) {
+        final item = CartItem.fromJson(entry);
+        if (item != null) {
+          _cartItems[item.product.id] = item;
+        }
+      }
+    }
+
+    if (mergeGuest && _isLoggedIn) {
+      final guestKey = AppPreferencesStore.cartKeyForUser(null);
+      final rawGuest = prefs.getJsonList(guestKey);
+      if (rawGuest != null && rawGuest.isNotEmpty) {
+        for (final entry in rawGuest) {
+          final guestItem = CartItem.fromJson(entry);
+          if (guestItem == null) continue;
+          final existing = _cartItems[guestItem.product.id];
+          if (existing != null) {
+            existing.quantity += guestItem.quantity;
+          } else {
+            _cartItems[guestItem.product.id] = guestItem;
+          }
+        }
+        unawaited(prefs.remove(guestKey));
+        _persistCart();
+      }
+    }
+  }
+
+  /// Reconciles persisted cart items against freshly fetched catalog [products]
+  /// so prices, titles, images, and availability stay accurate.
+  void reconcileCartWithProducts(List<Product> products) {
+    if (_cartItems.isEmpty || products.isEmpty) {
+      return;
+    }
+    final byId = <String, Product>{};
+    final byStockId = <int, Product>{};
+    for (final p in products) {
+      byId[p.id] = p;
+      if (p.stockId != null) {
+        byStockId[p.stockId!] = p;
+      }
+    }
+
+    var changed = false;
+    final keys = _cartItems.keys.toList();
+    for (final key in keys) {
+      final current = _cartItems[key]!;
+      final fresh =
+          byId[current.product.id] ??
+          (current.product.stockId != null
+              ? byStockId[current.product.stockId!]
+              : null);
+      if (fresh == null) continue;
+      if (fresh.price != current.product.price ||
+          fresh.name != current.product.name ||
+          fresh.imageUrl != current.product.imageUrl ||
+          fresh.availableQuantity != current.product.availableQuantity) {
+        _cartItems[key] = CartItem(product: fresh, quantity: current.quantity);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      _persistCart();
+      notifyListeners();
+    }
+  }
 
   /// Snapshot list of all [CartItem] entries currently in the cart.
   List<CartItem> get cartItems => _cartItems.values.toList();
@@ -47,6 +147,7 @@ mixin _AppControllerCartMixin on _AppControllerBase {
     } else {
       _cartItems[product.id] = CartItem(product: product, quantity: quantity);
     }
+    _persistCart();
     notifyListeners();
   }
 
@@ -55,10 +156,12 @@ mixin _AppControllerCartMixin on _AppControllerBase {
   bool toggleProductInCart(Product product) {
     if (_cartItems.containsKey(product.id)) {
       _cartItems.remove(product.id);
+      _persistCart();
       notifyListeners();
       return false;
     }
     _cartItems[product.id] = CartItem(product: product, quantity: 1);
+    _persistCart();
     notifyListeners();
     return true;
   }
@@ -67,6 +170,7 @@ mixin _AppControllerCartMixin on _AppControllerBase {
   void incrementProduct(String productId) {
     if (_cartItems.containsKey(productId)) {
       _cartItems[productId]!.quantity++;
+      _persistCart();
       notifyListeners();
     }
   }
@@ -79,6 +183,7 @@ mixin _AppControllerCartMixin on _AppControllerBase {
       } else {
         _cartItems.remove(productId);
       }
+      _persistCart();
       notifyListeners();
     }
   }
@@ -86,6 +191,7 @@ mixin _AppControllerCartMixin on _AppControllerBase {
   /// Removes [productId] completely from the cart.
   void removeProductFromCart(String productId) {
     if (_cartItems.remove(productId) != null) {
+      _persistCart();
       notifyListeners();
     }
   }
@@ -96,6 +202,7 @@ mixin _AppControllerCartMixin on _AppControllerBase {
       return;
     }
     _cartItems.clear();
+    _persistCart();
     notifyListeners();
   }
 

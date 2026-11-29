@@ -3,27 +3,10 @@ part of '../app_controller.dart';
 /// Profile, multi-account login, SSO exchange, and sign-out operations for
 /// [AppController].
 mixin _AppControllerAuthMixin on _AppControllerBase {
-  /// Updates customer profile details and persists the active session row.
+  /// Updates customer profile details in memory.
   void updateUserProfile(UserProfile updated) {
     _userProfile = updated;
     _isLoggedIn = true;
-    AppDatabase.instance.setSession(userId: updated.username);
-    if (AppDatabase.instance.isOpen) {
-      unawaited(
-        AppDatabase.instance.saveUserSession(
-          UserSession(
-            userId: updated.username,
-            authToken: _authToken,
-            userName: updated.fullName,
-            userEmail: updated.email,
-            userPhone: updated.phone,
-            isActive: true,
-            createdAt: DateTime.now().millisecondsSinceEpoch,
-            updatedAt: DateTime.now().millisecondsSinceEpoch,
-          ),
-        ),
-      );
-    }
     notifyListeners();
   }
 
@@ -57,6 +40,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     String? lastName,
     String? phone,
   }) {
+    final wasGuest = !_isLoggedIn;
     final previousUserId = _userProfile.username;
     _isLoggedIn = true;
     if (userId != null) {
@@ -81,21 +65,8 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
       lastName: lastName ?? _userProfile.lastName,
       phone: phone ?? _userProfile.phone,
     );
-    AppDatabase.instance.setSession(userId: username);
-    if (AppDatabase.instance.isOpen) {
-      AppDatabase.instance.saveUserSession(
-        UserSession(
-          userId: username,
-          authToken: _authToken,
-          userName: _userProfile.fullName,
-          userEmail: email,
-          userPhone: _userProfile.phone,
-          avatarUrl: avatarUrl,
-          isActive: true,
-          createdAt: DateTime.now().millisecondsSinceEpoch,
-          updatedAt: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
+    if (wasGuest || previousUserId != username) {
+      _loadPersistedCartState(mergeGuest: wasGuest);
     }
 
     final effectiveToken = (_authToken ?? '').trim();
@@ -247,9 +218,8 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     _clearAddressesState();
     final resolved = await _session.applySavedAccount(active);
     _userProfile = resolved.profile;
-    if (AppDatabase.instance.isOpen) {
-      await _reloadPartitionData();
-    }
+    _loadPersistedCartState(mergeGuest: false);
+    await _reloadPartitionData();
     await _session.syncCrossAppVault();
     await _session.refreshCrossAppHints();
     unawaited(
@@ -263,6 +233,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     String accountId, {
     bool revokeRemote = true,
   }) async {
+    _clearPersistedCartKey(accountId);
     final remaining = await _session.removeAccountSession(
       accountId,
       revokeRemote: revokeRemote,
@@ -324,6 +295,10 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
   }
 
   void _applyGuestMemoryReset() {
+    if (_isLoggedIn) {
+      _clearPersistedCartKey(cacheUserId);
+    }
+    _clearPersistedCartKey(null);
     _isLoggedIn = false;
     _authToken = null;
     _currentUserId = null;
@@ -335,10 +310,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
 
   Future<void> _finishGuestSignOut() async {
     try {
-      if (AppDatabase.instance.isOpen) {
-        await AppDatabase.instance.signOutAllSessions();
-        await _reloadPartitionData();
-      }
+      await _reloadPartitionData();
     } catch (_) {}
     await _session.syncCrossAppVault();
     await _session.refreshCrossAppHints();

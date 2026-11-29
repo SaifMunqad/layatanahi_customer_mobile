@@ -5,6 +5,7 @@ mixin _AppControllerPrefsMixin on _AppControllerBase {
   NotificationPreferences _notificationPreferences =
       const NotificationPreferences();
   final List<ShipmentAddress> _shipmentAddresses = [];
+  Future<void>? _lastAddressPersistFuture;
 
   @override
   void _resetPrefsState() {
@@ -13,6 +14,66 @@ mixin _AppControllerPrefsMixin on _AppControllerBase {
 
   @override
   void _clearAddressesState() => _shipmentAddresses.clear();
+
+  /// Clears only in-memory shipment addresses in tests simulating cold restart.
+  @visibleForTesting
+  void clearShipmentAddressesMemoryForTesting() {
+    _shipmentAddresses.clear();
+  }
+
+  void _persistShipmentAddresses() {
+    if (!_isLoggedIn || !AppCacheStore.instance.isInitialized) {
+      return;
+    }
+    final locale = _cacheLocaleCode;
+    final userId = cacheUserId;
+    final payload = _shipmentAddresses.map((a) => a.toCacheJson()).toList();
+    final prev = _lastAddressPersistFuture ?? Future<void>.value();
+    final future = prev.catchError((_) {}).then((_) {
+      return AppCacheStore.instance.write(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyAddresses,
+        locale: locale,
+        userId: userId,
+        data: payload,
+      );
+    });
+    _lastAddressPersistFuture = future;
+    unawaited(future);
+  }
+
+  /// Loads cached shipment addresses for the signed-in user from [AppCacheStore].
+  @override
+  Future<void> loadCachedShipmentAddresses() async {
+    if (_lastAddressPersistFuture != null) {
+      await _lastAddressPersistFuture;
+    }
+    if (!_isLoggedIn || !AppCacheStore.instance.isInitialized) {
+      return;
+    }
+    try {
+      final result = await AppCacheStore.instance.read(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyAddresses,
+        locale: _cacheLocaleCode,
+        userId: cacheUserId,
+        policy: CachePolicy.userData,
+      );
+      if (result == null ||
+          result.envelope.data is! List ||
+          !_isLoggedIn) {
+        return;
+      }
+      final loaded = (result.envelope.data as List)
+          .whereType<Map>()
+          .map((m) => ShipmentAddress.fromMap(Map<String, dynamic>.from(m)))
+          .toList();
+      _shipmentAddresses
+        ..clear()
+        ..addAll(loaded);
+      notifyListeners();
+    } catch (_) {}
+  }
 
   /// Active customer [NotificationPreferences].
   NotificationPreferences get notificationPreferences =>
@@ -190,6 +251,7 @@ mixin _AppControllerPrefsMixin on _AppControllerBase {
     _shipmentAddresses
       ..clear()
       ..addAll(addresses);
+    _persistShipmentAddresses();
     notifyListeners();
   }
 
@@ -205,6 +267,7 @@ mixin _AppControllerPrefsMixin on _AppControllerBase {
       }
     }
     _shipmentAddresses.add(address);
+    _persistShipmentAddresses();
     notifyListeners();
   }
 
@@ -224,6 +287,7 @@ mixin _AppControllerPrefsMixin on _AppControllerBase {
       }
     }
     _shipmentAddresses[index] = address;
+    _persistShipmentAddresses();
     notifyListeners();
   }
 
@@ -232,6 +296,7 @@ mixin _AppControllerPrefsMixin on _AppControllerBase {
     final removed = _shipmentAddresses.indexWhere((a) => a.id == id);
     if (removed != -1) {
       _shipmentAddresses.removeAt(removed);
+      _persistShipmentAddresses();
       notifyListeners();
     }
   }
@@ -246,6 +311,7 @@ mixin _AppControllerPrefsMixin on _AppControllerBase {
         _shipmentAddresses[i] = a.copyWith(isDefault: false);
       }
     }
+    _persistShipmentAddresses();
     notifyListeners();
   }
 }

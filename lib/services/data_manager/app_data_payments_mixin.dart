@@ -7,8 +7,8 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
   /// no longer shown on the server, and clears expired payment links on orders.
   @override
   Future<bool> pruneExpiredAndOrphanedPayments({bool notify = true}) async {
-    var changed = false;
-    final removedPaymentIds = <String>[];
+    var ordersChanged = false;
+    var paymentsChanged = false;
     final expiredOrderKeys = <String>{};
 
     for (var i = 0; i < _orders.length; i++) {
@@ -25,15 +25,12 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
         if (exp != null && DateTime.now().isAfter(exp)) {
           final updated = _stripPaymentLink(o);
           _orders[i] = updated;
-          changed = true;
+          ordersChanged = true;
           if (o['id'] != null) {
             expiredOrderKeys.add(o['id'].toString());
           }
           if (o['invoice_id'] != null) {
             expiredOrderKeys.add(o['invoice_id'].toString());
-          }
-          if (AppDatabase.instance.isOpen) {
-            await AppDatabase.instance.saveOrUpdateOrder(updated);
           }
         }
       }
@@ -42,26 +39,18 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
     final filteredPayments = <Map<String, dynamic>>[];
     for (final p in _payments) {
       if (isPaymentExpiredRecord(p)) {
-        final pid = p['id']?.toString().trim() ?? '';
-        if (pid.isNotEmpty) {
-          removedPaymentIds.add(pid);
-        }
         if (p['order_id'] != null) {
           expiredOrderKeys.add(p['order_id'].toString());
         }
         if (p['invoice_id'] != null) {
           expiredOrderKeys.add(p['invoice_id'].toString());
         }
-        changed = true;
+        paymentsChanged = true;
         continue;
       }
 
       if (p['order_missing'] == true) {
-        final pid = p['id']?.toString().trim() ?? '';
-        if (pid.isNotEmpty) {
-          removedPaymentIds.add(pid);
-        }
-        changed = true;
+        paymentsChanged = true;
         continue;
       }
 
@@ -76,11 +65,7 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
             pStatus == 'completed' ||
             pStatus == 'refunded';
         if (_ordersLastPage <= 1 || !isSettled) {
-          final pid = p['id']?.toString().trim() ?? '';
-          if (pid.isNotEmpty) {
-            removedPaymentIds.add(pid);
-          }
-          changed = true;
+          paymentsChanged = true;
           continue;
         }
       }
@@ -97,12 +82,8 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
             (o.containsKey('payment_url') ||
                 o.containsKey('payment_expires_at') ||
                 o.containsKey('session_id'))) {
-          final updated = _stripPaymentLink(o);
-          _orders[i] = updated;
-          changed = true;
-          if (AppDatabase.instance.isOpen) {
-            await AppDatabase.instance.saveOrUpdateOrder(updated);
-          }
+          _orders[i] = _stripPaymentLink(o);
+          ordersChanged = true;
         }
       }
     }
@@ -114,11 +95,17 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
       if (_paymentsLastPage <= 1) {
         _paymentsTotal = _payments.length;
       }
-      if (AppDatabase.instance.isOpen && removedPaymentIds.isNotEmpty) {
-        await AppDatabase.instance.deleteCachedPaymentsByIds(removedPaymentIds);
-      }
+      paymentsChanged = true;
     }
 
+    if (ordersChanged) {
+      await _persistOrdersToCache();
+    }
+    if (paymentsChanged) {
+      await _persistPaymentsToCache();
+    }
+
+    final changed = ordersChanged || paymentsChanged;
     if (changed && notify) {
       notifyListeners();
     }
@@ -147,6 +134,9 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
     }
 
     try {
+      final isUnfiltered =
+          (status == null || status.isEmpty || status == 'All') &&
+          (search == null || search.trim().isEmpty);
       final query = <String, dynamic>{
         'per_page': perPage.clamp(1, 50),
         'page': page,
@@ -156,10 +146,39 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
           'search': search.trim(),
       };
 
+      final canSendConditional =
+          page == 1 &&
+          !append &&
+          !forceRefresh &&
+          isUnfiltered &&
+          _payments.isNotEmpty &&
+          _etags[AppCacheStore.keyPayments] != null;
+
       final payRes = await ApiService.instance.get(
         '/v1/customer/payments',
         query: query,
+        headers: canSendConditional
+            ? {'If-None-Match': _etags[AppCacheStore.keyPayments]!}
+            : null,
       );
+
+      if (payRes.statusCode == 304 && AppController.instance.isLoggedIn) {
+        _recordValidation(
+          AppCacheStore.keyPayments,
+          etag: payRes.etag ?? _etags[AppCacheStore.keyPayments],
+        );
+        if (AppCacheStore.instance.isInitialized) {
+          await AppCacheStore.instance.touchValidation(
+            scope: CacheScope.user,
+            key: AppCacheStore.keyPayments,
+            locale: _activeLocale,
+            userId: _activeUserId,
+            etag: payRes.etag,
+          );
+        }
+        notifyListeners();
+        return _payments;
+      }
 
       if (payRes.isSuccess &&
           payRes.data != null &&
@@ -169,6 +188,7 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
           requestedPage: page,
           alternateListKey: 'payments',
           itemParser: normalizePaymentMap,
+          etag: payRes.etag,
         );
 
         if (parsed != null) {
@@ -195,14 +215,14 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
           await pruneExpiredAndOrphanedPayments(notify: false);
           _syncPaidStatusesToOrders();
 
-          if (AppDatabase.instance.isOpen &&
-              page == 1 &&
-              (status == null || status.isEmpty || status == 'All') &&
-              (search == null || search.trim().isEmpty)) {
-            await AppDatabase.instance.cachePayments(
-              _payments,
-              replacePartition: true,
-            );
+          if (page == 1 && isUnfiltered) {
+            if (payRes.etag != null && payRes.etag!.trim().isNotEmpty) {
+              _etags[AppCacheStore.keyPayments] = payRes.etag!.trim();
+            } else {
+              _etags.remove(AppCacheStore.keyPayments);
+            }
+            _recordValidation(AppCacheStore.keyPayments, etag: payRes.etag);
+            await _persistPaymentsToCache(etag: payRes.etag);
           }
           notifyListeners();
         }

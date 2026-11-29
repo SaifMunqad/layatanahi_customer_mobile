@@ -111,6 +111,24 @@ class ShipmentAddress {
         'delivery_notes': deliveryNotes,
       };
 
+  /// Serializes this address losslessly for JSON cache persistence without
+  /// mutating [streetAddress].
+  Map<String, dynamic> toCacheJson() => {
+        'id': id,
+        'customer_city_id': customerCityId,
+        'recipient_name': recipientName,
+        'phone_number': phoneNumber,
+        'province': province,
+        'city': city,
+        'district': district,
+        'street_address': streetAddress,
+        'tag': label,
+        'is_default': isDefault,
+        'latitude': latitude,
+        'longitude': longitude,
+        'delivery_notes': deliveryNotes,
+      };
+
   /// Parses a [ShipmentAddress] from a backend API response map.
   factory ShipmentAddress.fromApi(Map<String, dynamic> map) {
     final rawCityObj =

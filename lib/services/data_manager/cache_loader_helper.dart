@@ -6,51 +6,86 @@ import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/services/api/api_models.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
-/// Maps a cached brand SQLite row [b] into a [BrandItem].
-BrandItem brandFromDbRow(Map<String, dynamic> b) {
+/// Serializes a [BrandItem] to a JSON-compatible map for `AppCacheStore`.
+Map<String, dynamic> brandToCacheJson(BrandItem b) => {
+  'id': b.id,
+  'name': b.name,
+  'category': b.tag,
+  'country': b.country,
+  'countryFlag': b.countryFlag,
+  'website': b.website,
+  'description': b.description,
+};
+
+/// Maps a cached brand JSON map [b] into a [BrandItem].
+BrandItem brandFromCacheJson(Map<String, dynamic> b) {
   final rawCountry = (b['country'] ?? '').toString().trim();
   final country = rawCountry.toLowerCase() == 'global' ? '' : rawCountry;
-  final flag = (b['country_flag'] ?? '').toString().trim();
+  final flag = (b['countryFlag'] ?? b['country_flag'] ?? '').toString().trim();
+  final desc = (b['description'] ?? '').toString().trim();
   return BrandItem(
     id: b['id']?.toString() ?? '',
     name: b['name']?.toString() ?? '',
-    tag: b['category']?.toString() ?? 'Brand',
+    tag: (b['category'] ?? b['tag'] ?? 'Brand').toString(),
     country: country,
     countryFlag: flag.isNotEmpty ? flag : '🌐',
-    website: '',
+    website: (b['website'] ?? '').toString(),
     icon: Icons.verified_rounded,
-    description: 'Official brand on Layatanahi',
+    description: desc.isNotEmpty ? desc : 'Official brand on Layatanahi',
   );
 }
 
-/// Maps a cached business SQLite row [b] into a [BusinessItem], reconstructing
+/// Maps a cached brand SQLite row [b] into a [BrandItem].
+BrandItem brandFromDbRow(Map<String, dynamic> b) => brandFromCacheJson(b);
+
+/// Maps a cached business JSON map [b] into a [BusinessItem], reconstructing
 /// branches or synthesizing a default branch entry.
-BusinessItem businessFromDbRow(Map<String, dynamic> b) {
+BusinessItem businessFromCacheJson(Map<String, dynamic> b) {
   final id = b['id']?.toString() ?? '';
   final name = b['name']?.toString() ?? 'Business';
   final address = b['address']?.toString() ?? 'Central City, Afghanistan';
+  final city = (b['city']?.toString().trim().isNotEmpty ?? false)
+      ? b['city'].toString().trim()
+      : 'Kabul';
   final phone = b['phone']?.toString() ?? '';
   final whatsapp = b['whatsapp']?.toString() ?? phone;
 
   var parsedBranches = <BusinessBranch>[];
-  final rawBranchesJson = b['branches_json']?.toString() ?? '';
-  if (rawBranchesJson.isNotEmpty) {
-    try {
-      final decoded = jsonDecode(rawBranchesJson);
-      final rawMaps = BusinessItem.extractBranchMaps(decoded);
-      parsedBranches = rawMaps
-          .map(
-            (br) => BusinessBranch.fromMap(
-              br,
-              fallbackBusinessName: name,
-              fallbackAddress: address,
-              fallbackPhone: phone,
-              fallbackWhatsapp: whatsapp,
-              fallbackCity: 'Kabul',
-            ),
-          )
-          .toList();
-    } catch (_) {}
+  final rawBranchesList = b['branches'];
+  if (rawBranchesList is List) {
+    final rawMaps = BusinessItem.extractBranchMaps(rawBranchesList);
+    parsedBranches = rawMaps
+        .map(
+          (br) => BusinessBranch.fromMap(
+            br,
+            fallbackBusinessName: name,
+            fallbackAddress: address,
+            fallbackPhone: phone,
+            fallbackWhatsapp: whatsapp,
+            fallbackCity: city,
+          ),
+        )
+        .toList();
+  } else {
+    final rawBranchesJson = b['branches_json']?.toString() ?? '';
+    if (rawBranchesJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawBranchesJson);
+        final rawMaps = BusinessItem.extractBranchMaps(decoded);
+        parsedBranches = rawMaps
+            .map(
+              (br) => BusinessBranch.fromMap(
+                br,
+                fallbackBusinessName: name,
+                fallbackAddress: address,
+                fallbackPhone: phone,
+                fallbackWhatsapp: whatsapp,
+                fallbackCity: city,
+              ),
+            )
+            .toList();
+      } catch (_) {}
+    }
   }
 
   if (parsedBranches.isEmpty) {
@@ -58,38 +93,51 @@ BusinessItem businessFromDbRow(Map<String, dynamic> b) {
       BusinessBranch(
         id: id.isNotEmpty ? 'fallback_$id' : 'fallback_main',
         name: '$name - Main Branch',
-        address: '$address, Kabul',
+        address: '$address, $city',
         phone: phone,
         whatsapp: whatsapp.isNotEmpty ? whatsapp : null,
         workingHours: 'Sat - Thu: 8:30 AM - 7:00 PM',
-        city: 'Kabul',
+        city: city,
       ),
     ];
   }
+
+  final verifiedRaw = b['isVerified'] ?? b['verified'];
+  final isVerified =
+      verifiedRaw == null ? true : (verifiedRaw == true || verifiedRaw == 1);
 
   return BusinessItem(
     id: id,
     name: name,
     category: b['category']?.toString() ?? 'Official Merchant',
     address: address,
-    city: 'Kabul',
+    city: city,
     icon: Icons.storefront_rounded,
-    logoUrl: ApiConfig.resolveImageUrl(b['avatar_url']?.toString()),
-    coverUrl: ApiConfig.resolveImageUrl(b['cover_url']?.toString()),
+    logoUrl: ApiConfig.resolveImageUrl(
+      (b['avatarUrl'] ?? b['avatar_url'])?.toString(),
+    ),
+    coverUrl: ApiConfig.resolveImageUrl(
+      (b['coverUrl'] ?? b['cover_url'])?.toString(),
+    ),
     website: b['website']?.toString() ?? '',
     phone: phone,
     whatsapp: whatsapp,
     description: b['description']?.toString() ?? '',
-    isVerified: b['verified'] == 1,
+    isVerified: isVerified,
     branches: parsedBranches,
   );
 }
 
-/// Converts a [BusinessItem] into a map suitable for `AppDatabase.cacheBusinesses`.
+/// Maps a cached business SQLite row [b] into a [BusinessItem].
+BusinessItem businessFromDbRow(Map<String, dynamic> b) =>
+    businessFromCacheJson(b);
+
+/// Converts a [BusinessItem] into a JSON-compatible map for `AppCacheStore`.
 Map<String, dynamic> businessToCacheRow(BusinessItem b) => {
   'id': b.id,
   'name': b.name,
   'category': b.category,
+  'city': b.city,
   'rating': 5.0,
   'isVerified': b.isVerified,
   'avatarUrl': b.logoUrl,
