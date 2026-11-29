@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:layatanahi_mobile/services/api/api_models.dart';
 import 'package:layatanahi_mobile/services/api/api_request_helpers.dart';
 import 'package:layatanahi_mobile/services/api/api_response_parser.dart';
@@ -123,6 +124,145 @@ class ApiService {
       send: (uri, reqHeaders, payload) =>
           _client.post(uri, headers: reqHeaders, body: payload),
     );
+  }
+
+  /// Sends a `multipart/form-data` POST request containing [fileBytes] under
+  /// [fileField] (plus optional text [fields]).
+  Future<ApiResponse> postMultipart(
+    String endpoint, {
+    required String fileField,
+    required Uint8List fileBytes,
+    required String filename,
+    MediaType? contentType,
+    Map<String, String>? fields,
+    Map<String, String>? headers,
+    bool includeAuth = true,
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    Uri? uri;
+    try {
+      uri = resolveApiUri(endpoint);
+      final reqHeaders = await buildApiRequestHeaders(
+        headers,
+        includeAuth: includeAuth,
+      );
+      reqHeaders.remove('Content-Type');
+      reqHeaders.remove('content-type');
+
+      final request = http.MultipartRequest('POST', uri)
+        ..headers.addAll(reqHeaders);
+      if (fields != null && fields.isNotEmpty) {
+        request.fields.addAll(fields);
+      }
+      final resolvedContentType =
+          contentType ?? _resolveMultipartContentType(fileBytes, filename);
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          fileField,
+          fileBytes,
+          filename: filename,
+          contentType: resolvedContentType,
+        ),
+      );
+
+      final streamed = await _client.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(streamed).timeout(timeout);
+      final parsed = parseHttpApiResponse(response);
+      if (!parsed.isSuccess &&
+          parsed.statusCode == 413 &&
+          (parsed.message == null ||
+              parsed.message!.startsWith('Server returned status'))) {
+        return ApiResponse.error(
+          413,
+          'Uploaded file is too large for the server.',
+          parsed.data,
+        );
+      }
+      return parsed;
+    } on SocketException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'POST',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 0,
+        error: e,
+      );
+      return ApiResponse.error(
+        0,
+        'Failed to connect. Please check your internet connection and try again.',
+      );
+    } on TimeoutException catch (e) {
+      AppLogService.instance.logNetworkError(
+        method: 'POST',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 408,
+        error: e,
+      );
+      return ApiResponse.error(
+        408,
+        'Request timed out after ${timeout.inSeconds} seconds',
+      );
+    } on http.ClientException catch (e, stack) {
+      AppLogService.instance.logNetworkError(
+        method: 'POST',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 0,
+        error: e,
+        extra: {'stack': stack.toString()},
+      );
+      return ApiResponse.error(
+        0,
+        'Failed to upload file. Please check your connection and try again.',
+      );
+    } catch (e, stack) {
+      AppLogService.instance.logNetworkError(
+        method: 'POST',
+        url: uri?.toString() ?? endpoint,
+        statusCode: 500,
+        error: e,
+        extra: {'stack': stack.toString()},
+      );
+      return ApiResponse.error(500, 'Connection problem. Please try again.');
+    }
+  }
+
+  static MediaType _resolveMultipartContentType(
+    Uint8List bytes,
+    String filename,
+  ) {
+    // Check image magic bytes first so the multipart Content-Type always matches
+    // the actual binary payload regardless of filename extension.
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return MediaType('image', 'png');
+    }
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xFF &&
+        bytes[1] == 0xD8 &&
+        bytes[2] == 0xFF) {
+      return MediaType('image', 'jpeg');
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return MediaType('image', 'webp');
+    }
+
+    final lower = filename.trim().toLowerCase();
+    if (lower.endsWith('.png')) return MediaType('image', 'png');
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+      return MediaType('image', 'jpeg');
+    }
+    if (lower.endsWith('.webp')) return MediaType('image', 'webp');
+    return MediaType('application', 'octet-stream');
   }
 
   /// Sends a streaming POST request (e.g. for `text/event-stream` SSE responses).

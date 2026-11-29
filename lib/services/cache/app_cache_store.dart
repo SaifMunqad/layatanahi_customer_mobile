@@ -211,6 +211,7 @@ class AppCacheStore {
   static const String keyPayments = 'payments_p1';
   static const String keyNotifications = 'notifications_p1';
   static const String keyAddresses = 'shipment_addresses';
+  static const String keyCustomerProfile = 'customer_profile';
 
   Directory? _rootDir;
   bool _initialized = false;
@@ -258,6 +259,10 @@ class AppCacheStore {
     if (isInitialized) {
       return Future.value();
     }
+    if (kIsWeb) {
+      _initialized = true;
+      return Future.value();
+    }
     if (_isFlutterTest) {
       _rootDir = Directory.systemTemp.createTempSync('layatanahi_app_cache_');
       _initialized = true;
@@ -269,6 +274,10 @@ class AppCacheStore {
   }
 
   Future<void> _performInit() async {
+    if (kIsWeb) {
+      _initialized = true;
+      return;
+    }
     try {
       final baseDir = await getApplicationSupportDirectory().timeout(
         const Duration(milliseconds: 500),
@@ -342,6 +351,9 @@ class AppCacheStore {
     CachePolicy policy = CachePolicy.catalog,
   }) async {
     await init();
+    if (kIsWeb || _rootDir == null) {
+      return null;
+    }
     final rawLocale = locale.trim().toLowerCase();
     final effectiveLocale = rawLocale.isEmpty ? 'en' : rawLocale;
     final effectiveUser = scope == CacheScope.catalog
@@ -417,13 +429,17 @@ class AppCacheStore {
       data: data,
     );
 
-    final file = _resolveFile(
-      scope: scope,
-      key: key,
-      locale: envelope.locale,
-      userId: effectiveUser,
-    );
-    await _writeAtomic(file, jsonEncode(envelope.toJson()));
+    final file = _rootDir == null || kIsWeb
+        ? null
+        : _resolveFile(
+            scope: scope,
+            key: key,
+            locale: envelope.locale,
+            userId: effectiveUser,
+          );
+    if (file != null) {
+      await _writeAtomic(file, jsonEncode(envelope.toJson()));
+    }
     return envelope;
   }
 
@@ -612,7 +628,7 @@ class AppCacheStore {
     Duration maxAge = defaultOfflineRetention,
   }) async {
     await init();
-    if (!_rootDir!.existsSync()) {
+    if (kIsWeb || _rootDir == null || !_rootDir!.existsSync()) {
       return 0;
     }
 
@@ -657,7 +673,7 @@ class AppCacheStore {
   /// Computes total on-disk bytes occupied by all JSON cache files.
   Future<int> getTotalSizeBytes() async {
     await init();
-    if (!_rootDir!.existsSync()) {
+    if (kIsWeb || _rootDir == null || !_rootDir!.existsSync()) {
       return 0;
     }
     var total = 0;

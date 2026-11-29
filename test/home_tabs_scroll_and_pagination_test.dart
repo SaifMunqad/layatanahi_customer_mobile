@@ -217,7 +217,7 @@ void main() {
             final path = request.url.path;
             callCounts[path] = (callCounts[path] ?? 0) + 1;
 
-            if (path.endsWith('/v1/auth/me')) {
+            if (path.endsWith('/v1/customer/profile')) {
               return http.Response(
                 jsonEncode({
                   'success': true,
@@ -284,7 +284,7 @@ void main() {
           await tester.pump(const Duration(seconds: 1));
         }
 
-        expect(callCounts['/api/v1/auth/me'], 1);
+        expect(callCounts['/api/v1/customer/profile'], 1);
         expect(callCounts['/api/v1/customer/products'], 1);
         expect(callCounts['/api/v1/customer/categories'], 1);
         expect(callCounts['/api/v1/customer/businesses'], 1);
@@ -955,7 +955,7 @@ void main() {
                 200,
               );
             }
-            if (path.endsWith('/v1/auth/me')) {
+            if (path.endsWith('/v1/customer/profile')) {
               return http.Response(
                 jsonEncode({
                   'success': true,
@@ -985,7 +985,7 @@ void main() {
         expect(requestedPaths, contains('/api/v1/customer/categories'));
         expect(requestedPaths, contains('/api/v1/customer/businesses'));
         expect(requestedPaths, contains('/api/v1/customer/brands'));
-        expect(requestedPaths, contains('/api/v1/auth/me'));
+        expect(requestedPaths, contains('/api/v1/customer/profile'));
       },
     );
 

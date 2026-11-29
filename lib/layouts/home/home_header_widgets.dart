@@ -53,29 +53,33 @@ class HomeTopAppBar extends StatelessWidget {
       child: NavigationToolbar(
         leading: Padding(
           padding: const EdgeInsetsDirectional.only(start: 8.0),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap:
-                onProfileTap ??
-                () {
-                  Navigator.of(context).push(
-                    StartSlideRoute(
-                      page: ProfileLayout(brandColor: brandColor),
-                    ),
+          child: Center(
+            widthFactor: 1.0,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap:
+                  onProfileTap ??
+                  () {
+                    Navigator.of(context).push(
+                      StartSlideRoute(
+                        page: ProfileLayout(brandColor: brandColor),
+                      ),
+                    );
+                  },
+              child: ListenableBuilder(
+                listenable: AppController.instance,
+                builder: (context, _) {
+                  final isGuest = AppController.instance.isGuest;
+                  final user = AppController.instance.userProfile;
+                  return UserAvatar(
+                    imageBytes: !isGuest ? user.avatarBytes : null,
+                    imageUrl: !isGuest ? user.avatarUrl : null,
+                    name: !isGuest ? user.fullName : null,
+                    radius: 17,
+                    brandColor: brandColor,
                   );
                 },
-            child: ListenableBuilder(
-              listenable: AppController.instance,
-              builder: (context, _) {
-                final isGuest = AppController.instance.isGuest;
-                final user = AppController.instance.userProfile;
-                return UserAvatar(
-                  imageBytes: !isGuest ? user.avatarBytes : null,
-                  name: !isGuest ? user.fullName : null,
-                  radius: 17,
-                  brandColor: brandColor,
-                );
-              },
+              ),
             ),
           ),
         ),

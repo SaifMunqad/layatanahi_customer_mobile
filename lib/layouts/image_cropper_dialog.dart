@@ -1,18 +1,24 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
+import 'package:layatanahi_mobile/services/profile/profile_media_picker_service.dart';
+import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
-/// Interactive Image Crop View.
+/// Interactive Square-Only (1:1) Image Crop View.
 ///
 /// Features:
-/// - Displays non-square or chosen image inside an interactive panning / zooming viewport
-/// - Circular and square crop overlays with darkened background
-/// - Live rotation (90° steps) and zoom controls
-/// - Crops image to a square and returns [Uint8List] png bytes
+/// - Displays the chosen image inside an interactive panning & zooming viewport
+/// - Enforces a strict 1:1 square crop frame with rule-of-thirds guides
+/// - Supports live 90° clockwise rotation and zoom reset
+/// - Exports a guaranteed square (`width == height`) PNG under 5 MB
 class ImageCropperDialog extends StatefulWidget {
+  /// Raw bytes of the image selected from gallery.
   final Uint8List rawImageBytes;
 
+  /// Creates an [ImageCropperDialog].
   const ImageCropperDialog({
     super.key,
     required this.rawImageBytes,
@@ -24,11 +30,17 @@ class ImageCropperDialog extends StatefulWidget {
 
 class _ImageCropperDialogState extends State<ImageCropperDialog> {
   static const Color brandColor = Colors.cyan;
+  static const int _primaryOutputSize = 512;
+  static const int _fallbackOutputSize = 384;
 
-  final TransformationController _transformController = TransformationController();
+  final TransformationController _transformController =
+      TransformationController();
   ui.Image? _decodedImage;
   bool _isLoading = true;
+  bool _isCropping = false;
+  String? _decodeError;
   int _quarterTurns = 0;
+  double _lastInitializedCropSize = 0;
 
   @override
   void initState() {
@@ -37,12 +49,22 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
   }
 
   Future<void> _decodeImage() async {
-    final codec = await ui.instantiateImageCodec(widget.rawImageBytes);
-    final frame = await codec.getNextFrame();
-    if (mounted) {
+    try {
+      final codec = await ui.instantiateImageCodec(widget.rawImageBytes);
+      final frame = await codec.getNextFrame();
+      if (!mounted) {
+        frame.image.dispose();
+        return;
+      }
       setState(() {
         _decodedImage = frame.image;
         _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _decodeError = 'Unable to load this image.';
       });
     }
   }
@@ -50,53 +72,130 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
   @override
   void dispose() {
     _transformController.dispose();
+    _decodedImage?.dispose();
     super.dispose();
+  }
+
+  ({
+    double imgW,
+    double imgH,
+    double coverScale,
+    double childW,
+    double childH,
+  }) _computeLayoutMetrics(double cropSize) {
+    final img = _decodedImage!;
+    final imgW = img.width.toDouble();
+    final imgH = img.height.toDouble();
+    final isOddTurn = _quarterTurns % 2 == 1;
+    final effW = isOddTurn ? imgH : imgW;
+    final effH = isOddTurn ? imgW : imgH;
+    final coverScale = math.max(cropSize / effW, cropSize / effH);
+    final childW = effW * coverScale;
+    final childH = effH * coverScale;
+    return (
+      imgW: imgW,
+      imgH: imgH,
+      coverScale: coverScale,
+      childW: childW,
+      childH: childH,
+    );
+  }
+
+  void _centerImageForCropSize(double cropSize) {
+    if (_decodedImage == null) return;
+    final m = _computeLayoutMetrics(cropSize);
+    final dx = (cropSize - m.childW) / 2.0;
+    final dy = (cropSize - m.childH) / 2.0;
+    _transformController.value = Matrix4.translationValues(dx, dy, 0.0);
+    _lastInitializedCropSize = cropSize;
   }
 
   void _rotateClockwise() {
     setState(() {
       _quarterTurns = (_quarterTurns + 1) % 4;
+      if (_lastInitializedCropSize > 0) {
+        _centerImageForCropSize(_lastInitializedCropSize);
+      }
     });
   }
 
   void _resetZoom() {
-    _transformController.value = Matrix4.identity();
+    if (_lastInitializedCropSize > 0) {
+      _centerImageForCropSize(_lastInitializedCropSize);
+    } else {
+      _transformController.value = Matrix4.identity();
+    }
   }
 
-  Future<void> _cropAndSave() async {
-    if (_decodedImage == null) return;
+  Future<Uint8List?> _renderSquarePng({
+    required double cropSize,
+    required int outputDim,
+  }) async {
+    final img = _decodedImage;
+    if (img == null) return null;
 
-    // Render cropped image into square canvas (512x512)
+    final metrics = _computeLayoutMetrics(cropSize);
+    final matrix = _transformController.value;
+
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 512, 512));
+    final sizeD = outputDim.toDouble();
+    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, sizeD, sizeD));
 
-    // Clip to circle/square
-    final clipPath = Path()..addOval(const Rect.fromLTWH(0, 0, 512, 512));
-    canvas.clipPath(clipPath);
-
-    // Draw scaled & centered image onto 512x512 canvas
-    final imgW = _decodedImage!.width.toDouble();
-    final imgH = _decodedImage!.height.toDouble();
-    final maxDim = imgW > imgH ? imgW : imgH;
-    final scale = 512.0 / maxDim;
-
-    canvas.save();
-    canvas.translate(256, 256);
-    canvas.rotate(_quarterTurns * (3.141592653589793 / 2));
-    canvas.scale(scale);
+    canvas.clipRect(Rect.fromLTWH(0, 0, sizeD, sizeD));
+    canvas.scale(sizeD / cropSize, sizeD / cropSize);
+    canvas.transform(matrix.storage);
+    canvas.translate(metrics.childW / 2.0, metrics.childH / 2.0);
+    canvas.rotate(_quarterTurns * (math.pi / 2.0));
+    canvas.scale(metrics.coverScale, metrics.coverScale);
+    canvas.translate(-metrics.imgW / 2.0, -metrics.imgH / 2.0);
     canvas.drawImage(
-      _decodedImage!,
-      Offset(-imgW / 2, -imgH / 2),
+      img,
+      Offset.zero,
       Paint()..filterQuality = FilterQuality.high,
     );
-    canvas.restore();
 
     final picture = recorder.endRecording();
-    final croppedUiImg = await picture.toImage(512, 512);
-    final byteData = await croppedUiImg.toByteData(format: ui.ImageByteFormat.png);
+    ui.Image? croppedImg;
+    try {
+      croppedImg = await picture.toImage(outputDim, outputDim);
+      final byteData = await croppedImg.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      return byteData?.buffer.asUint8List();
+    } finally {
+      croppedImg?.dispose();
+      picture.dispose();
+    }
+  }
 
-    if (byteData != null && mounted) {
-      Navigator.of(context).pop(byteData.buffer.asUint8List());
+  Future<void> _cropAndSave(double cropSize) async {
+    if (_decodedImage == null || _isCropping) return;
+    setState(() => _isCropping = true);
+    try {
+      var bytes = await _renderSquarePng(
+        cropSize: cropSize,
+        outputDim: _primaryOutputSize,
+      );
+      if (bytes != null &&
+          bytes.lengthInBytes > ProfileMediaPickerService.maxAvatarBytes) {
+        bytes = await _renderSquarePng(
+          cropSize: cropSize,
+          outputDim: _fallbackOutputSize,
+        );
+      }
+      if (bytes != null && bytes.isNotEmpty) {
+        if (mounted) {
+          Navigator.of(context).pop(bytes);
+        }
+      } else {
+        AppToast.error('Could not process the selected image.');
+      }
+    } catch (_) {
+      AppToast.error('Could not crop this image. Please try another photo.');
+    } finally {
+      if (mounted) {
+        setState(() => _isCropping = false);
+      }
     }
   }
 
@@ -120,106 +219,296 @@ class _ImageCropperDialogState extends State<ImageCropperDialog> {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.rotate_right_rounded),
-            tooltip: l10n?.rotate ?? 'Rotate',
-            onPressed: _rotateClockwise,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: brandColor.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: brandColor.withValues(alpha: 0.6)),
+              ),
+              child: Text(
+                l10n?.squareCropBadge ?? '1:1 Square',
+                style: const TextStyle(
+                  color: brandColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ),
           IconButton(
+            key: const ValueKey('crop_rotate_button'),
+            icon: const Icon(Icons.rotate_right_rounded),
+            tooltip: l10n?.rotate ?? 'Rotate',
+            onPressed: _decodedImage != null ? _rotateClockwise : null,
+          ),
+          IconButton(
+            key: const ValueKey('crop_reset_button'),
             icon: const Icon(Icons.zoom_out_map_rounded),
             tooltip: l10n?.reset ?? 'Reset',
-            onPressed: _resetZoom,
+            onPressed: _decodedImage != null ? _resetZoom : null,
           ),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: brandColor))
-          : Column(
-              children: [
-                Expanded(
-                  child: Center(
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Zoomable & draggable image viewport
-                        SizedBox(
-                          width: 300,
-                          height: 300,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(150),
-                            child: InteractiveViewer(
-                              transformationController: _transformController,
-                              minScale: 0.5,
-                              maxScale: 3.5,
-                              boundaryMargin: const EdgeInsets.all(100),
-                              child: RotatedBox(
-                                quarterTurns: _quarterTurns,
-                                child: Image.memory(
-                                  widget.rawImageBytes,
-                                  fit: BoxFit.cover,
+          : _decodeError != null || _decodedImage == null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white54,
+                      size: 48,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _decodeError ?? 'Unable to load image.',
+                      style: const TextStyle(color: Colors.white70),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final availableShortest = math.min(
+                  constraints.maxWidth,
+                  constraints.maxHeight - 96,
+                );
+                final cropSize = (availableShortest - 48).clamp(220.0, 320.0);
+                if ((cropSize - _lastInitializedCropSize).abs() > 0.5) {
+                  _centerImageForCropSize(cropSize);
+                }
+                final metrics = _computeLayoutMetrics(cropSize);
+                final isOddTurn = _quarterTurns % 2 == 1;
+                final rawBoxW = isOddTurn ? metrics.childH : metrics.childW;
+                final rawBoxH = isOddTurn ? metrics.childW : metrics.childH;
+
+                return Column(
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Center(
+                            child: SizedBox(
+                              width: cropSize,
+                              height: cropSize,
+                              child: InteractiveViewer(
+                                transformationController: _transformController,
+                                constrained: false,
+                                clipBehavior: Clip.none,
+                                minScale: 1.0,
+                                maxScale: 4.0,
+                                boundaryMargin: EdgeInsets.zero,
+                                child: SizedBox(
+                                  width: metrics.childW,
+                                  height: metrics.childH,
+                                  child: RotatedBox(
+                                    quarterTurns: _quarterTurns,
+                                    child: SizedBox(
+                                      width: rawBoxW,
+                                      height: rawBoxH,
+                                      child: RawImage(
+                                        image: _decodedImage,
+                                        fit: BoxFit.fill,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-
-                        // Visual crop guide ring
-                        IgnorePointer(
-                          child: Container(
-                            width: 300,
-                            height: 300,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: brandColor, width: 2.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.7),
-                                  spreadRadius: 200,
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                key: const ValueKey('square_crop_overlay'),
+                                painter: _SquareCropOverlayPainter(
+                                  cropSize: cropSize,
+                                  borderColor: brandColor,
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                  color: isDark ? const Color(0xFF141920) : const Color(0xFF1E2630),
-                  child: SafeArea(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Text(
-                            l10n?.cancel ?? 'Cancel',
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                        ),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: brandColor,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 20,
+                      ),
+                      color: isDark
+                          ? const Color(0xFF141920)
+                          : const Color(0xFF1E2630),
+                      child: SafeArea(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            TextButton(
+                              onPressed: _isCropping
+                                  ? null
+                                  : () => Navigator.of(context).pop(),
+                              child: Text(
+                                l10n?.cancel ?? 'Cancel',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
                             ),
-                          ),
-                          onPressed: _cropAndSave,
-                          icon: const Icon(Icons.check),
-                          label: Text(
-                            l10n?.done ?? 'Crop & Save',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                            ElevatedButton.icon(
+                              key: const ValueKey('crop_confirm_button'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: brandColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: _isCropping
+                                  ? null
+                                  : () => _cropAndSave(cropSize),
+                              icon: _isCropping
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.check),
+                              label: Text(
+                                l10n?.done ?? 'Crop & Save',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
     );
+  }
+}
+
+class _SquareCropOverlayPainter extends CustomPainter {
+  final double cropSize;
+  final Color borderColor;
+
+  const _SquareCropOverlayPainter({
+    required this.cropSize,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final left = (size.width - cropSize) / 2.0;
+    final top = (size.height - cropSize) / 2.0;
+    final cropRect = Rect.fromLTWH(left, top, cropSize, cropSize);
+
+    // Dim everything outside the square 1:1 crop frame.
+    final overlayPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..addRect(cropRect);
+    canvas.drawPath(
+      overlayPath,
+      Paint()..color = Colors.black.withValues(alpha: 0.68),
+    );
+
+    // Subtle 3x3 rule-of-thirds grid inside the square frame.
+    final gridPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.25)
+      ..strokeWidth = 1.0;
+    final third = cropSize / 3.0;
+    for (var i = 1; i <= 2; i++) {
+      final x = left + third * i;
+      final y = top + third * i;
+      canvas.drawLine(Offset(x, top), Offset(x, top + cropSize), gridPaint);
+      canvas.drawLine(Offset(left, y), Offset(left + cropSize, y), gridPaint);
+    }
+
+    // Crisp square border.
+    canvas.drawRect(
+      cropRect,
+      Paint()
+        ..color = borderColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+
+    // Corner brackets for square visual clarity.
+    const cornerLen = 18.0;
+    final cornerPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.square;
+
+    // Top-left
+    canvas.drawLine(
+      Offset(left, top),
+      Offset(left + cornerLen, top),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(left, top),
+      Offset(left, top + cornerLen),
+      cornerPaint,
+    );
+    // Top-right
+    canvas.drawLine(
+      Offset(cropRect.right - cornerLen, top),
+      Offset(cropRect.right, top),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(cropRect.right, top),
+      Offset(cropRect.right, top + cornerLen),
+      cornerPaint,
+    );
+    // Bottom-left
+    canvas.drawLine(
+      Offset(left, cropRect.bottom - cornerLen),
+      Offset(left, cropRect.bottom),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(left, cropRect.bottom),
+      Offset(left + cornerLen, cropRect.bottom),
+      cornerPaint,
+    );
+    // Bottom-right
+    canvas.drawLine(
+      Offset(cropRect.right - cornerLen, cropRect.bottom),
+      Offset(cropRect.right, cropRect.bottom),
+      cornerPaint,
+    );
+    canvas.drawLine(
+      Offset(cropRect.right, cropRect.bottom - cornerLen),
+      Offset(cropRect.right, cropRect.bottom),
+      cornerPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SquareCropOverlayPainter oldDelegate) {
+    return oldDelegate.cropSize != cropSize ||
+        oldDelegate.borderColor != borderColor;
   }
 }

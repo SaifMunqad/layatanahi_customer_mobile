@@ -1144,5 +1144,16 @@
   "userRole": "رول",
   "view_2": "لیدل",
   "viewAll_2": "ټول وګورئ",
-  "welcome": "ښه راغلاست"
+  "welcome": "ښه راغلاست",
+  "organizationName": "د سازمان نوم",
+  "chooseFromGallery": "له ګالرۍ څخه انتخاب",
+  "chooseFromGallerySubtitle": "یو انځور وټاکئ او په مربع (۱:۱) بڼه یې پرې کړئ",
+  "squareCropBadge": "مربع ۱:۱",
+  "galleryPermissionDenied": "د پروفایل انځور ټاکلو لپاره د ګالرۍ اجازه اړینه ده.",
+  "galleryPermissionTitle": "د ګالرۍ اجازه اړینه ده",
+  "galleryPermissionSettingsBody": "مهرباني وکړئ په ترتیباتو کې د ګالرۍ لاسرسی فعال کړئ ترڅو خپل د پروفایل انځور وټاکئ.",
+  "openSettings": "ترتیبات پرانیزئ",
+  "avatarUpdatedSuccess": "د پروفایل انځور تازه شو!",
+  "uploadingPhoto": "انځور پورته کېږي...",
+  "accountFieldReadOnlyHint": "بریښنالیک او کارن‌نوم دلته نشي بدلیدای."
 }

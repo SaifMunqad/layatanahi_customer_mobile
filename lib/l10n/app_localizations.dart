@@ -7288,6 +7288,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Welcome'**
   String get welcome;
+
+  /// No description provided for @organizationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization Name'**
+  String get organizationName;
+
+  /// No description provided for @chooseFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from Gallery'**
+  String get chooseFromGallery;
+
+  /// No description provided for @chooseFromGallerySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a photo and crop it into a square (1:1)'**
+  String get chooseFromGallerySubtitle;
+
+  /// No description provided for @squareCropBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'1:1 Square'**
+  String get squareCropBadge;
+
+  /// No description provided for @galleryPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery permission is required to choose a profile photo.'**
+  String get galleryPermissionDenied;
+
+  /// No description provided for @galleryPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery Permission Required'**
+  String get galleryPermissionTitle;
+
+  /// No description provided for @galleryPermissionSettingsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enable photo library access in Settings so you can pick a profile photo from your gallery.'**
+  String get galleryPermissionSettingsBody;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettings;
+
+  /// No description provided for @avatarUpdatedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo updated!'**
+  String get avatarUpdatedSuccess;
+
+  /// No description provided for @uploadingPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading photo...'**
+  String get uploadingPhoto;
+
+  /// No description provided for @accountFieldReadOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Email and username cannot be changed here.'**
+  String get accountFieldReadOnlyHint;
 }
 
 class _AppLocalizationsDelegate

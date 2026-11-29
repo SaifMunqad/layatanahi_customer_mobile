@@ -2589,5 +2589,16 @@
   "userRole": "Role",
   "view_2": "view",
   "viewAll_2": "View all",
-  "welcome": "Welcome"
+  "welcome": "Welcome",
+  "organizationName": "Organization Name",
+  "chooseFromGallery": "Choose from Gallery",
+  "chooseFromGallerySubtitle": "Select a photo and crop it into a square (1:1)",
+  "squareCropBadge": "1:1 Square",
+  "galleryPermissionDenied": "Gallery permission is required to choose a profile photo.",
+  "galleryPermissionTitle": "Gallery Permission Required",
+  "galleryPermissionSettingsBody": "Please enable photo library access in Settings so you can pick a profile photo from your gallery.",
+  "openSettings": "Open Settings",
+  "avatarUpdatedSuccess": "Profile photo updated!",
+  "uploadingPhoto": "Uploading photo...",
+  "accountFieldReadOnlyHint": "Email and username cannot be changed here."
 }

@@ -15,6 +15,7 @@ import 'package:layatanahi_mobile/services/data_manager/cache_loader_helper.dart
 import 'package:layatanahi_mobile/services/data_manager/order_normalizer.dart';
 import 'package:layatanahi_mobile/services/data_manager/payment_normalizer.dart';
 import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
+import 'package:layatanahi_mobile/services/profile/customer_profile_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
 part 'data_manager/app_data_businesses_mixin.dart';

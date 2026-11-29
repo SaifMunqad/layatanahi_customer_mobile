@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -149,6 +150,61 @@ void main() {
 
       final response = await ApiService.instance.get('/health');
       expect(response.isSuccess, isTrue);
+    });
+
+    test('postMultipart infers image Content-Type instead of application/octet-stream', () async {
+      late String bodyPreview;
+      final mockClient = MockClient((request) async {
+        expect(request.method, equals('POST'));
+        expect(request.url.path, equals('/api/v1/customer/profile/avatar'));
+        expect(
+          request.headers['content-type'] ?? request.headers['Content-Type'],
+          startsWith('multipart/form-data; boundary='),
+        );
+        bodyPreview = utf8.decode(request.bodyBytes, allowMalformed: true);
+        return http.Response('{"success": true}', 200);
+      });
+
+      ApiService.instance.setClientForTesting(mockClient);
+
+      final pngHeaderBytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+      final res = await ApiService.instance.postMultipart(
+        '/v1/customer/profile/avatar',
+        fileField: 'avatar',
+        fileBytes: Uint8List.fromList(pngHeaderBytes),
+        filename: 'avatar.png',
+      );
+      expect(res.isSuccess, isTrue);
+      expect(bodyPreview, contains('content-type: image/png'));
+      expect(bodyPreview, isNot(contains('application/octet-stream')));
+    });
+
+    test('postMultipart returns friendly message on 413 and ClientException', () async {
+      ApiService.instance.setClientForTesting(
+        MockClient((_) async => http.Response('Payload Too Large', 413)),
+      );
+      final res413 = await ApiService.instance.postMultipart(
+        '/v1/customer/profile/avatar',
+        fileField: 'avatar',
+        fileBytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]),
+        filename: 'avatar.jpg',
+      );
+      expect(res413.isSuccess, isFalse);
+      expect(res413.statusCode, 413);
+      expect(res413.message, contains('too large'));
+
+      ApiService.instance.setClientForTesting(
+        MockClient((_) async => throw http.ClientException('connection aborted')),
+      );
+      final resClientErr = await ApiService.instance.postMultipart(
+        '/v1/customer/profile/avatar',
+        fileField: 'avatar',
+        fileBytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]),
+        filename: 'avatar.jpg',
+      );
+      expect(resClientErr.isSuccess, isFalse);
+      expect(resClientErr.statusCode, 0);
+      expect(resClientErr.message, contains('Failed to upload file'));
     });
   });
 }

@@ -4065,6 +4065,43 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get welcome => 'خوش آمدید';
+
+  @override
+  String get organizationName => 'نام سازمان';
+
+  @override
+  String get chooseFromGallery => 'انتخاب از گالری';
+
+  @override
+  String get chooseFromGallerySubtitle =>
+      'یک تصویر انتخاب کنید و به صورت مربع (۱:۱) برش دهید';
+
+  @override
+  String get squareCropBadge => 'مربع ۱:۱';
+
+  @override
+  String get galleryPermissionDenied =>
+      'برای انتخاب عکس پروفایل، اجازه دسترسی به گالری لازم است.';
+
+  @override
+  String get galleryPermissionTitle => 'اجازه دسترسی به گالری لازم است';
+
+  @override
+  String get galleryPermissionSettingsBody =>
+      'لطفاً دسترسی به گالری را در تنظیمات فعال کنید تا بتوانید عکس پروفایل خود را انتخاب کنید.';
+
+  @override
+  String get openSettings => 'باز کردن تنظیمات';
+
+  @override
+  String get avatarUpdatedSuccess => 'عکس پروفایل به‌روزرسانی شد!';
+
+  @override
+  String get uploadingPhoto => 'در حال آپلود عکس...';
+
+  @override
+  String get accountFieldReadOnlyHint =>
+      'ایمیل و نام کاربری در این بخش قابل تغییر نیستند.';
 }
 
 /// The translations for Persian, as used in Afghanistan (`fa_AF`).
@@ -8071,4 +8108,41 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
 
   @override
   String get welcome => 'خوش آمدید';
+
+  @override
+  String get organizationName => 'نام سازمان';
+
+  @override
+  String get chooseFromGallery => 'انتخاب از گالری';
+
+  @override
+  String get chooseFromGallerySubtitle =>
+      'یک تصویر انتخاب کنید و به صورت مربع (۱:۱) برش دهید';
+
+  @override
+  String get squareCropBadge => 'مربع ۱:۱';
+
+  @override
+  String get galleryPermissionDenied =>
+      'برای انتخاب عکس پروفایل، اجازه دسترسی به گالری لازم است.';
+
+  @override
+  String get galleryPermissionTitle => 'اجازه دسترسی به گالری لازم است';
+
+  @override
+  String get galleryPermissionSettingsBody =>
+      'لطفاً دسترسی به گالری را در تنظیمات فعال کنید تا بتوانید عکس پروفایل خود را انتخاب کنید.';
+
+  @override
+  String get openSettings => 'باز کردن تنظیمات';
+
+  @override
+  String get avatarUpdatedSuccess => 'عکس پروفایل به‌روزرسانی شد!';
+
+  @override
+  String get uploadingPhoto => 'در حال آپلود عکس...';
+
+  @override
+  String get accountFieldReadOnlyHint =>
+      'ایمیل و نام کاربری در این بخش قابل تغییر نیستند.';
 }

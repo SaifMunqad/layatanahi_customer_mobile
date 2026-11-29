@@ -10,10 +10,34 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     notifyListeners();
   }
 
-  /// Updates the in-memory avatar image bytes.
-  void updateAvatar(Uint8List? bytes) {
-    _userProfile = _userProfile.copyWith(avatarBytes: bytes);
+  /// Updates the in-memory avatar image bytes and/or resolved [avatarUrl].
+  void updateAvatar(
+    Uint8List? bytes, {
+    String? avatarUrl,
+    bool clearAvatarBytes = false,
+  }) {
+    _userProfile = _userProfile.copyWith(
+      avatarBytes: bytes,
+      clearAvatarBytes: clearAvatarBytes,
+      avatarUrl: avatarUrl,
+    );
     notifyListeners();
+  }
+
+  /// Persists updated profile fields (`firstName`, `lastName`, `phone`,
+  /// `avatarUrl`) into the saved multi-account registry and cross-app SSO vault.
+  Future<void> syncSavedAccountProfile({
+    String? firstName,
+    String? lastName,
+    String? phone,
+    String? avatarUrl,
+  }) {
+    return _session.updateActiveAccountDetails(
+      firstName: firstName,
+      lastName: lastName,
+      phone: phone,
+      avatarUrl: avatarUrl,
+    );
   }
 
   /// Updates social account connection flags without reloading partition data.
@@ -52,18 +76,24 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
       _authToken = authToken.trim();
       unawaited(SecureTokenStorage.instance.writeToken(_authToken!));
     }
-    if (previousUserId != username) {
+    final switchedAccount = previousUserId != username;
+    if (switchedAccount) {
       _clearAddressesState();
       AppDataManager.instance.clearUserSessionData();
       AiChatService.instance.setActiveSessionUuid(null);
       ConnectedAccountService.instance.reset();
     }
+    final resolvedAvatarUrl = ApiConfig.resolveImageUrl(avatarUrl);
     _userProfile = _userProfile.copyWith(
       email: email,
       username: username,
       firstName: firstName ?? _userProfile.firstName,
       lastName: lastName ?? _userProfile.lastName,
       phone: phone ?? _userProfile.phone,
+      avatarUrl: resolvedAvatarUrl ?? (switchedAccount ? null : _userProfile.avatarUrl),
+      clearAvatarUrl: switchedAccount && resolvedAvatarUrl == null,
+      clearAvatarBytes: switchedAccount,
+      organizationName: switchedAccount ? '' : _userProfile.organizationName,
     );
     if (wasGuest || previousUserId != username) {
       _loadPersistedCartState(mergeGuest: wasGuest);
@@ -78,7 +108,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
                 userId: userId,
                 email: email,
                 username: username,
-                avatarUrl: avatarUrl,
+                avatarUrl: resolvedAvatarUrl ?? avatarUrl,
                 token: effectiveToken,
               ),
             )
@@ -219,6 +249,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     final resolved = await _session.applySavedAccount(active);
     _userProfile = resolved.profile;
     _loadPersistedCartState(mergeGuest: false);
+    await CustomerProfileService.instance.loadCachedProfile();
     await _reloadPartitionData();
     await _session.syncCrossAppVault();
     await _session.refreshCrossAppHints();

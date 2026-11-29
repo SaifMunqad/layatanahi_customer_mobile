@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -30,6 +31,9 @@ class LegacySqliteMigrator {
     List<Directory>? candidateDbDirs,
     List<Directory>? candidatePhotoCacheDirs,
   }) async {
+    if (kIsWeb && candidateDbDirs == null && candidatePhotoCacheDirs == null) {
+      return false;
+    }
     final prefs = AppPreferencesStore.instance;
     if (!prefs.isInitialized) {
       await prefs.init();

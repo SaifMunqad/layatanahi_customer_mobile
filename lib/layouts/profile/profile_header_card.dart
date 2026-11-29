@@ -11,6 +11,9 @@ class ProfileHeaderCard extends StatelessWidget {
   /// Optional decoded avatar image bytes for signed-in users.
   final Uint8List? avatarBytes;
 
+  /// Optional resolved remote avatar URL for signed-in users.
+  final String? avatarUrl;
+
   /// Display name shown beneath the avatar.
   final String displayName;
 
@@ -28,6 +31,7 @@ class ProfileHeaderCard extends StatelessWidget {
     super.key,
     required this.isGuest,
     required this.avatarBytes,
+    this.avatarUrl,
     required this.displayName,
     required this.displaySubtitle,
     required this.brandColor,
@@ -44,6 +48,7 @@ class ProfileHeaderCard extends StatelessWidget {
             children: [
               UserAvatar(
                 imageBytes: !isGuest ? avatarBytes : null,
+                imageUrl: !isGuest ? avatarUrl : null,
                 name: isGuest ? null : displayName,
                 radius: 52,
                 brandColor: brandColor,

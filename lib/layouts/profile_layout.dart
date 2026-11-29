@@ -137,6 +137,7 @@ class _ProfileLayoutState extends State<ProfileLayout> {
                   ProfileHeaderCard(
                     isGuest: isGuest,
                     avatarBytes: user.avatarBytes,
+                    avatarUrl: user.avatarUrl,
                     displayName: displayName,
                     displaySubtitle: displaySubtitle,
                     brandColor: brandColor,

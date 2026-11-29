@@ -77,7 +77,12 @@ class AppImageCacheService {
   int maxNrOfCacheObjects = defaultMaxNrOfCacheObjects;
 
   /// Exposes the configured [fcm.BaseCacheManager] for `CachedNetworkImage`.
-  fcm.BaseCacheManager get cacheManager => _cacheManager ??= _buildCacheManager();
+  fcm.BaseCacheManager get cacheManager {
+    if (kIsWeb) {
+      return fcm.DefaultCacheManager();
+    }
+    return _cacheManager ??= _buildCacheManager();
+  }
 
   /// Tunes Flutter's decoded in-memory [ImageCache] limits safely.
   void configureMemoryImageCache({
@@ -115,6 +120,12 @@ class AppImageCacheService {
       return Future.value();
     }
 
+    if (kIsWeb) {
+      _isInitialized = true;
+      configureMemoryImageCache();
+      return Future.value();
+    }
+
     if (_isInitialized && _cacheDir != null && _cacheManager != null) {
       return Future.value();
     }
@@ -125,6 +136,11 @@ class AppImageCacheService {
   }
 
   Future<void> _performInit() async {
+    if (kIsWeb) {
+      _isInitialized = true;
+      configureMemoryImageCache();
+      return;
+    }
     await _resolveCacheDirectory();
     _cacheManager ??= _buildCacheManager();
     _isInitialized = true;
@@ -217,6 +233,9 @@ class AppImageCacheService {
 
   /// Returns a cached [io.File] synchronously if already resolved in memory and present on disk.
   io.File? getCachedFile(String url) {
+    if (kIsWeb) {
+      return null;
+    }
     final key = url.trim();
     if (key.isEmpty) {
       return null;
@@ -235,6 +254,9 @@ class AppImageCacheService {
 
   /// Looks up a cached file asynchronously from the JSON cache repository without hitting network.
   Future<io.File?> getCachedFileAsync(String url) async {
+    if (kIsWeb) {
+      return null;
+    }
     final key = url.trim();
     if (key.isEmpty) {
       return null;
@@ -260,6 +282,9 @@ class AppImageCacheService {
     String url, {
     Duration timeout = const Duration(seconds: 15),
   }) async {
+    if (kIsWeb) {
+      return null;
+    }
     final key = url.trim();
     if (key.isEmpty) {
       return null;
@@ -284,6 +309,9 @@ class AppImageCacheService {
 
   /// Manually stores image [bytes] for [url] in the cache manager and enforces [maxCacheSizeBytes].
   Future<io.File?> cacheImageBytes(String url, List<int> bytes) async {
+    if (kIsWeb) {
+      return null;
+    }
     final key = url.trim();
     if (key.isEmpty) {
       return null;
@@ -349,6 +377,9 @@ class AppImageCacheService {
 
   /// Returns total disk bytes occupied by cached image binaries (excluding JSON index).
   Future<int> getCacheSizeBytes() async {
+    if (kIsWeb) {
+      return 0;
+    }
     await init();
     final dir = _cacheDir;
     if (dir == null || !dir.existsSync()) {
@@ -377,6 +408,9 @@ class AppImageCacheService {
 
   /// Returns the number of cached image files currently stored on disk.
   Future<int> getCachedImageCount() async {
+    if (kIsWeb) {
+      return 0;
+    }
     await init();
     final dir = _cacheDir;
     if (dir == null || !dir.existsSync()) {
@@ -400,6 +434,9 @@ class AppImageCacheService {
 
   /// Evicts [url] from both disk cache and Flutter's in-memory [ImageCache].
   Future<void> evictUrl(String url) async {
+    if (kIsWeb) {
+      return;
+    }
     final key = url.trim();
     if (key.isEmpty) {
       return;
@@ -420,6 +457,14 @@ class AppImageCacheService {
 
   /// Clears all cached image files on disk and Flutter's in-memory [ImageCache].
   Future<void> clearAll() async {
+    if (kIsWeb) {
+      _memoryFileCache.clear();
+      try {
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+      } catch (_) {}
+      return;
+    }
     await init();
     _memoryFileCache.clear();
     try {

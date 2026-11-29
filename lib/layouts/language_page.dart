@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
+import 'package:layatanahi_mobile/services/profile/customer_profile_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Language option model.
@@ -83,6 +86,11 @@ class _LanguagePageState extends State<LanguagePage> {
     final l10n = AppLocalizations.of(context);
     // Apply language globally
     AppController.instance.setLocale(_selectedLanguage.locale);
+    unawaited(
+      CustomerProfileService.instance
+          .syncLanguagePreference(_selectedLanguage.locale)
+          .catchError((_) => null),
+    );
 
     // Pop all pages to re-open/return to the freshly rebuilt app root
     Navigator.of(context).popUntil((route) => route.isFirst);

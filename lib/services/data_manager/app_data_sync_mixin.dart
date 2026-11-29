@@ -412,73 +412,21 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
       return false;
     }
     try {
-      final userRes = await ApiService.instance.get('/v1/auth/me');
-      if (userRes.isSuccess &&
-          userRes.data is Map &&
-          AppController.instance.isLoggedIn) {
-        final data = userRes.data['data'] is Map
-            ? Map<String, dynamic>.from(userRes.data['data'] as Map)
-            : Map<String, dynamic>.from(userRes.data as Map);
-        final userMap = data['user'] is Map
-            ? Map<String, dynamic>.from(data['user'] as Map)
-            : <String, dynamic>{};
-        final customerMap = data['customer'] is Map
-            ? Map<String, dynamic>.from(data['customer'] as Map)
-            : <String, dynamic>{};
-        if (userMap.isNotEmpty || customerMap.isNotEmpty) {
-          final fName =
-              (customerMap['first_name'] ?? userMap['first_name'] ?? '')
-                  .toString()
-                  .trim();
-          final lName =
-              (customerMap['last_name'] ?? userMap['last_name'] ?? '')
-                  .toString()
-                  .trim();
-          final uName = (customerMap['username'] ?? userMap['username'] ?? '')
-              .toString()
-              .trim();
-          final email =
-              (customerMap['email'] ?? userMap['email'] ?? '').toString().trim();
-          final phone =
-              (customerMap['phone'] ?? userMap['phone'] ?? '').toString().trim();
-
-          final current = AppController.instance.userProfile;
-          final nextFirst = fName.isNotEmpty ? fName : current.firstName;
-          final nextLast = lName.isNotEmpty ? lName : current.lastName;
-          final nextUser = uName.isNotEmpty ? uName : current.username;
-          final nextEmail = email.isNotEmpty ? email : current.email;
-          final nextPhone = phone.isNotEmpty ? phone : current.phone;
-
-          if (nextFirst != current.firstName ||
-              nextLast != current.lastName ||
-              nextUser != current.username ||
-              nextEmail != current.email ||
-              nextPhone != current.phone) {
-            AppController.instance.updateUserProfile(
-              current.copyWith(
-                firstName: nextFirst,
-                lastName: nextLast,
-                username: nextUser,
-                email: nextEmail,
-                phone: nextPhone,
-              ),
-            );
-          }
-        }
-        return true;
-      }
+      final res = await CustomerProfileService.instance.fetchProfile();
+      return res.isSuccess;
     } catch (_) {}
     return false;
   }
 
-  /// Synchronizes orders, payments, and shipment addresses for the signed-in
-  /// user.
+  /// Synchronizes orders, payments, profile, and shipment addresses for the
+  /// signed-in user.
   Future<void> syncUserData() async {
     if (!AppController.instance.isLoggedIn) {
       return;
     }
     try {
       await Future.wait([
+        _syncUserProfile(),
         fetchUserOrders(forceRefresh: true),
         fetchUserPayments(forceRefresh: true),
         syncShipmentInfo(),

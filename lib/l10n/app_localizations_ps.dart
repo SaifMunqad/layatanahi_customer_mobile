@@ -4073,4 +4073,41 @@ class AppLocalizationsPs extends AppLocalizations {
 
   @override
   String get welcome => 'ښه راغلاست';
+
+  @override
+  String get organizationName => 'د سازمان نوم';
+
+  @override
+  String get chooseFromGallery => 'له ګالرۍ څخه انتخاب';
+
+  @override
+  String get chooseFromGallerySubtitle =>
+      'یو انځور وټاکئ او په مربع (۱:۱) بڼه یې پرې کړئ';
+
+  @override
+  String get squareCropBadge => 'مربع ۱:۱';
+
+  @override
+  String get galleryPermissionDenied =>
+      'د پروفایل انځور ټاکلو لپاره د ګالرۍ اجازه اړینه ده.';
+
+  @override
+  String get galleryPermissionTitle => 'د ګالرۍ اجازه اړینه ده';
+
+  @override
+  String get galleryPermissionSettingsBody =>
+      'مهرباني وکړئ په ترتیباتو کې د ګالرۍ لاسرسی فعال کړئ ترڅو خپل د پروفایل انځور وټاکئ.';
+
+  @override
+  String get openSettings => 'ترتیبات پرانیزئ';
+
+  @override
+  String get avatarUpdatedSuccess => 'د پروفایل انځور تازه شو!';
+
+  @override
+  String get uploadingPhoto => 'انځور پورته کېږي...';
+
+  @override
+  String get accountFieldReadOnlyHint =>
+      'بریښنالیک او کارن‌نوم دلته نشي بدلیدای.';
 }

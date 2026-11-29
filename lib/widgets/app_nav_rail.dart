@@ -200,7 +200,7 @@ class AppNavRail extends StatelessWidget {
                 message: 'Profile',
                 child: InkWell(
                   onTap: onProfileTap,
-                  borderRadius: BorderRadius.circular(20),
+                  customBorder: const CircleBorder(),
                   child: ListenableBuilder(
                     listenable: AppController.instance,
                     builder: (context, _) {
@@ -208,6 +208,7 @@ class AppNavRail extends StatelessWidget {
                       final user = AppController.instance.userProfile;
                       return UserAvatar(
                         imageBytes: !isGuest ? user.avatarBytes : null,
+                        imageUrl: !isGuest ? user.avatarUrl : null,
                         name: !isGuest ? user.fullName : null,
                         radius: 17,
                         brandColor: Colors.cyan,

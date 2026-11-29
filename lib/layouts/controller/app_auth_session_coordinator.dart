@@ -173,6 +173,7 @@ class AppAuthSessionCoordinator {
       username: dbUserId,
       phone: active.phone ?? '',
       email: active.email,
+      avatarUrl: ApiConfig.resolveImageUrl(active.avatarUrl),
     );
 
     return ResolvedAccountProfile(
@@ -180,6 +181,31 @@ class AppAuthSessionCoordinator {
       dbUserId: dbUserId,
       profile: profile,
     );
+  }
+
+  /// Updates the active [SavedAccountSession]'s metadata (name, phone, avatar)
+  /// in the multi-account registry and refreshes the cross-app SSO vault.
+  Future<void> updateActiveAccountDetails({
+    String? firstName,
+    String? lastName,
+    String? phone,
+    String? avatarUrl,
+  }) async {
+    try {
+      final active = _registry.state.activeAccount;
+      if (active == null) {
+        return;
+      }
+      final updated = active.copyWith(
+        firstName: firstName ?? active.firstName,
+        lastName: lastName ?? active.lastName,
+        phone: phone ?? active.phone,
+        avatarUrl: avatarUrl ?? active.avatarUrl,
+        lastUsedAt: DateTime.now(),
+      );
+      await _registry.upsertAccount(updated, setActive: true);
+      await syncCrossAppVault();
+    } catch (_) {}
   }
 
   /// Removes [accountId] from the customer registry, optionally revoking its

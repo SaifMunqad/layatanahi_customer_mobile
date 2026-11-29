@@ -18,6 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "com.layatanahi.app/notifications"
     private val navigationChannelName = "com.layatanahi.app/navigation"
+    private var profileMediaHandler: ProfileMediaChannelHandler? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -26,6 +27,9 @@ class MainActivity : FlutterFragmentActivity() {
         createNotificationChannels()
         CrossAppSsoChannelHandler.register(this, flutterEngine)
         PasskeyBiometricChannelHandler.register(this, flutterEngine)
+        profileMediaHandler = ProfileMediaChannelHandler(this).also {
+            it.register(flutterEngine)
+        }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, navigationChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -95,6 +99,31 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        if (profileMediaHandler?.onRequestPermissionsResult(
+                requestCode,
+                permissions,
+                grantResults,
+            ) == true
+        ) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (profileMediaHandler?.onActivityResult(requestCode, resultCode, data) == true) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun createNotificationChannels() {

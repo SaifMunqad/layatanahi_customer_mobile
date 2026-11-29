@@ -60,6 +60,9 @@ class AppLogService extends ChangeNotifier {
       return;
     }
     _initialized = true;
+    if (kIsWeb) {
+      return;
+    }
 
     try {
       Directory? baseDir;

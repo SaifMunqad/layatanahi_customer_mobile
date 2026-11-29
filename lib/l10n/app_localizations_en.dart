@@ -4074,4 +4074,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcome => 'Welcome';
+
+  @override
+  String get organizationName => 'Organization Name';
+
+  @override
+  String get chooseFromGallery => 'Choose from Gallery';
+
+  @override
+  String get chooseFromGallerySubtitle =>
+      'Select a photo and crop it into a square (1:1)';
+
+  @override
+  String get squareCropBadge => '1:1 Square';
+
+  @override
+  String get galleryPermissionDenied =>
+      'Gallery permission is required to choose a profile photo.';
+
+  @override
+  String get galleryPermissionTitle => 'Gallery Permission Required';
+
+  @override
+  String get galleryPermissionSettingsBody =>
+      'Please enable photo library access in Settings so you can pick a profile photo from your gallery.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
+  String get avatarUpdatedSuccess => 'Profile photo updated!';
+
+  @override
+  String get uploadingPhoto => 'Uploading photo...';
+
+  @override
+  String get accountFieldReadOnlyHint =>
+      'Email and username cannot be changed here.';
 }

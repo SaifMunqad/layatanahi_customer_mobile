@@ -1174,5 +1174,16 @@
   "userRole": "صلاحیت",
   "view_2": "نمایش",
   "viewAll_2": "دیدن همه",
-  "welcome": "خوش آمدید"
+  "welcome": "خوش آمدید",
+  "organizationName": "نام سازمان",
+  "chooseFromGallery": "انتخاب از گالری",
+  "chooseFromGallerySubtitle": "یک تصویر انتخاب کنید و به صورت مربع (۱:۱) برش دهید",
+  "squareCropBadge": "مربع ۱:۱",
+  "galleryPermissionDenied": "برای انتخاب عکس پروفایل، اجازه دسترسی به گالری لازم است.",
+  "galleryPermissionTitle": "اجازه دسترسی به گالری لازم است",
+  "galleryPermissionSettingsBody": "لطفاً دسترسی به گالری را در تنظیمات فعال کنید تا بتوانید عکس پروفایل خود را انتخاب کنید.",
+  "openSettings": "باز کردن تنظیمات",
+  "avatarUpdatedSuccess": "عکس پروفایل به‌روزرسانی شد!",
+  "uploadingPhoto": "در حال آپلود عکس...",
+  "accountFieldReadOnlyHint": "ایمیل و نام کاربری در این بخش قابل تغییر نیستند."
 }

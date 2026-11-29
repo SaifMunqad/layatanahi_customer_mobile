@@ -97,7 +97,7 @@ class SellerAvatar extends StatelessWidget {
 }
 
 /// User profile avatar component supporting both in-memory byte data (e.g. cropped photo)
-/// and network image URLs or fallback guest initials.
+/// and cached network image URLs or fallback guest initials.
 class UserAvatar extends StatelessWidget {
   /// Raw image bytes (from image cropper or local picker).
   final Uint8List? imageBytes;
@@ -129,33 +129,68 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    ImageProvider? imageProvider;
-    if (imageBytes != null && imageBytes!.isNotEmpty) {
-      imageProvider = MemoryImage(imageBytes!);
-    } else if (imageUrl != null && imageUrl!.trim().isNotEmpty) {
-      imageProvider = NetworkImage(imageUrl!.trim());
-    }
-
+    final hasBytes = imageBytes != null && imageBytes!.isNotEmpty;
+    final hasUrl = imageUrl != null && imageUrl!.trim().isNotEmpty;
     final initial = (name != null && name!.trim().isNotEmpty)
         ? name!.trim()[0].toUpperCase()
         : null;
 
-    Widget avatar = CircleAvatar(
-      radius: radius,
-      backgroundColor: brandColor.withValues(alpha: 0.15),
-      backgroundImage: imageProvider,
-      child: imageProvider == null
-          ? (initial != null
-              ? Text(
-                  initial,
-                  style: TextStyle(
-                    fontSize: radius * 0.7,
-                    fontWeight: FontWeight.bold,
-                    color: brandColor,
-                  ),
-                )
-              : Icon(Icons.person_rounded, size: radius, color: brandColor))
-          : null,
+    Widget fallbackWidget() {
+      if (initial != null) {
+        return Center(
+          child: Text(
+            initial,
+            style: TextStyle(
+              fontSize: radius * 0.7,
+              fontWeight: FontWeight.bold,
+              color: brandColor,
+            ),
+          ),
+        );
+      }
+      return Center(
+        child: Icon(Icons.person_rounded, size: radius, color: brandColor),
+      );
+    }
+
+    final diameter = radius * 2;
+    Widget content;
+    if (hasBytes) {
+      content = Image.memory(
+        imageBytes!,
+        width: diameter,
+        height: diameter,
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => fallbackWidget(),
+      );
+    } else if (hasUrl) {
+      content = AppCachedImage(
+        imageUrl: imageUrl!.trim(),
+        width: diameter,
+        height: diameter,
+        fit: BoxFit.cover,
+        alignment: Alignment.center,
+        placeholder: fallbackWidget(),
+        errorWidget: fallbackWidget(),
+      );
+    } else {
+      content = fallbackWidget();
+    }
+
+    Widget avatar = SizedBox(
+      width: diameter,
+      height: diameter,
+      child: AspectRatio(
+        aspectRatio: 1.0,
+        child: ClipOval(
+          child: ColoredBox(
+            color: brandColor.withValues(alpha: 0.15),
+            child: SizedBox.expand(child: content),
+          ),
+        ),
+      ),
     );
 
     if (onTap != null) {

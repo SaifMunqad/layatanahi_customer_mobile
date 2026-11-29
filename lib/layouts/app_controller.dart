@@ -18,6 +18,7 @@ import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
 import 'package:layatanahi_mobile/services/customer_catalog_repository.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
+import 'package:layatanahi_mobile/services/profile/customer_profile_service.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
@@ -345,8 +346,10 @@ class AppController extends _AppControllerBase
         phone: active.phone ?? '',
         firstName: active.firstName,
         lastName: active.lastName,
+        avatarUrl: ApiConfig.resolveImageUrl(active.avatarUrl),
       );
       _loadPersistedCartState();
+      await CustomerProfileService.instance.loadCachedProfile();
       await loadCachedShipmentAddresses();
       await CustomerNotificationService.instance.loadCachedNotifications();
       unawaited(_session.syncCrossAppVault());
