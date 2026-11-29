@@ -9,6 +9,7 @@ import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
 import 'package:layatanahi_mobile/layouts/notification_preferences_page.dart';
 import 'package:layatanahi_mobile/layouts/profile/privacy_policy_page.dart';
 import 'package:layatanahi_mobile/layouts/profile/settings_calendar_sheet.dart';
+import 'package:layatanahi_mobile/layouts/profile/settings_clear_cache_tile.dart';
 import 'package:layatanahi_mobile/layouts/rtl_slide_route.dart';
 import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
@@ -119,6 +120,14 @@ class SettingsPreferenceSections extends StatelessWidget {
               context,
               CustomerNotificationPreferencesPage(brandColor: brandColor),
             ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SettingsClearCacheTile(
+            brandColor: brandColor,
+            currentLocale: currentLocale,
           ),
         ),
         const SizedBox(height: 24),
