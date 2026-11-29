@@ -4,11 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Widget _buildTestApp(Widget child, [Locale locale = const Locale('en')]) {
   return MaterialApp(
@@ -29,14 +28,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
-    AppDatabase.instance.setSession(userId: 'test_calendar_user', languageCode: 'en');
-  });
-
-  tearDownAll(() async {
-    await AppDatabase.instance.close();
+    AppPreferencesStore.instance.resetForTesting();
   });
 
   group('DeviceInfoService Tests', () {

@@ -8,7 +8,7 @@ import 'package:layatanahi_mobile/services/auth/secure_kv_fallback.dart';
 ///
 /// Uses `FlutterSecureStorage` (Android Keystore / EncryptedSharedPreferences,
 /// iOS Keychain, Linux libsecret) in production and falls back cleanly to
-/// `AppDatabase` preferences or in-memory storage on headless hosts or in
+/// `AppPreferencesStore` or in-memory storage on headless hosts or in
 /// widget-test environments.
 class SecureTokenStorage {
   SecureTokenStorage._();

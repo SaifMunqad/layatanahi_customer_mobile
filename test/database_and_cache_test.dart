@@ -1,179 +1,176 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-  });
+  late Directory jsonDir;
+  late Directory imageDir;
 
   setUp(() async {
-    // Use an in-memory or distinct test database for each test
-    await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
-    await AppImageCacheService.instance.init();
-    AppDatabase.instance.setSession(userId: 'test_user_1', languageCode: 'en');
+    jsonDir = await Directory.systemTemp.createTemp('db_cache_json_');
+    imageDir = await Directory.systemTemp.createTemp('db_cache_img_');
+    AppPreferencesStore.instance.resetForTesting();
+    await AppCacheStore.instance.resetForTesting(directory: jsonDir);
+    await AppImageCacheService.instance.resetForTesting(directory: imageDir);
+    await AppController.instance.debugResetAccountRegistry();
+    AppController.instance.debugSetLoggedIn(false);
+    AppController.instance.setLocale(const Locale('en'));
   });
 
   tearDown(() async {
-    await AppDatabase.instance.close();
+    if (await jsonDir.exists()) {
+      await jsonDir.delete(recursive: true);
+    }
+    if (await imageDir.exists()) {
+      await imageDir.delete(recursive: true);
+    }
   });
 
-  group('SQLite AppDatabase - System Scheme & Partitioning Tests', () {
-    test('User session can be saved, retrieved, and switched', () async {
-      final session1 = UserSession(
-        userId: 'user_101',
-        userName: 'Ahmad Khan',
-        userEmail: 'ahmad@layatanahi.com',
-        userPhone: '+93700111222',
+  group('AppCacheStore & AppPreferencesStore - Partitioning & Persistence Tests', () {
+    test('User sessions can be saved, retrieved, and switched via AppController', () async {
+      AppController.instance.login(
+        email: 'ahmad@layatanahi.com',
+        username: 'ahmad_khan',
+        userId: 101,
         authToken: 'tok_abc_123',
-        isActive: true,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        firstName: 'Ahmad',
+        lastName: 'Khan',
       );
+      expect(AppController.instance.isLoggedIn, isTrue);
+      expect(AppController.instance.authToken, 'tok_abc_123');
+      final firstId = AppController.instance.activeAccountId!;
 
-      await AppDatabase.instance.saveUserSession(session1);
-      final active = await AppDatabase.instance.getActiveUserSession();
-      expect(active, isNotNull);
-      expect(active!.userId, 'user_101');
-      expect(active.userName, 'Ahmad Khan');
-      expect(active.authToken, 'tok_abc_123');
-
-      final session2 = UserSession(
-        userId: 'user_102',
-        userName: 'Farhad Popal',
-        userEmail: 'farhad@layatanahi.com',
-        userPhone: '+93700333444',
+      AppController.instance.login(
+        email: 'farhad@layatanahi.com',
+        username: 'farhad_popal',
+        userId: 102,
         authToken: 'tok_xyz_789',
-        isActive: true,
-        createdAt: DateTime.now().millisecondsSinceEpoch,
-        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        firstName: 'Farhad',
+        lastName: 'Popal',
+      );
+      expect(AppController.instance.currentUserId, 102);
+      expect(AppController.instance.authToken, 'tok_xyz_789');
+
+      // Switch back to first account
+      final firstAccount = AppController.instance.savedAccounts.firstWhere(
+        (a) => a.accountId == firstId,
+      );
+      await AppController.instance.switchAccount(firstAccount);
+      expect(AppController.instance.currentUserId, 101);
+      expect(AppController.instance.userProfile.firstName, 'Ahmad');
+      expect(AppController.instance.authToken, 'tok_abc_123');
+    });
+
+    test('Catalog and user caches are strictly partitioned by (userId, languageCode)', () async {
+      await AppCacheStore.instance.write(
+        scope: CacheScope.catalog,
+        key: AppCacheStore.keyProducts,
+        locale: 'en',
+        data: [
+          {'id': 'p_en_1', 'name': 'Sony WH-1000XM5 English'},
+        ],
+      );
+      await AppCacheStore.instance.write(
+        scope: CacheScope.catalog,
+        key: AppCacheStore.keyProducts,
+        locale: 'fa',
+        data: [
+          {'id': 'p_fa_1', 'name': 'هدفون سونی مدل ایکس‌ام ۵'},
+        ],
+      );
+      await AppCacheStore.instance.write(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyOrders,
+        locale: 'en',
+        userId: 'user_1',
+        data: [
+          {'id': 'ord_1', 'order_number': 'ORD-1'},
+        ],
       );
 
-      await AppDatabase.instance.saveUserSession(session2);
-      final newActive = await AppDatabase.instance.getActiveUserSession();
-      expect(newActive!.userId, 'user_102');
+      final prodsEn = await AppCacheStore.instance.read(
+        scope: CacheScope.catalog,
+        key: AppCacheStore.keyProducts,
+        locale: 'en',
+      );
+      expect((prodsEn!.envelope.data as List).first['name'], 'Sony WH-1000XM5 English');
 
-      // Switch back to user_101
-      await AppDatabase.instance.switchUser('user_101');
-      final switched = await AppDatabase.instance.getActiveUserSession();
-      expect(switched!.userId, 'user_101');
-      expect(switched.userName, 'Ahmad Khan');
+      final prodsFa = await AppCacheStore.instance.read(
+        scope: CacheScope.catalog,
+        key: AppCacheStore.keyProducts,
+        locale: 'fa',
+      );
+      expect((prodsFa!.envelope.data as List).first['name'], 'هدفون سونی مدل ایکس‌ام ۵');
+
+      final user2Orders = await AppCacheStore.instance.read(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyOrders,
+        locale: 'en',
+        userId: 'user_2',
+      );
+      expect(user2Orders, isNull);
     });
 
-    test('Data is strictly partitioned by (userId, languageCode)', () async {
-      // 1. Insert product for user_1 in English
-      AppDatabase.instance.setSession(userId: 'user_1', languageCode: 'en');
-      await AppDatabase.instance.cacheProducts([
-        {
-          'id': 'p_en_1',
-          'name': 'Sony WH-1000XM5 English',
-          'model': 'XM5',
-          'sellerBusiness': 'Sony Store',
-          'price': '24,500 AFN',
-          'category': 'Electronics',
-        }
-      ]);
+    test('Shipment addresses CRUD operations persist cleanly in AppCacheStore', () async {
+      AppController.instance.login(
+        email: 'buyer1@example.com',
+        username: 'buyer_1',
+        userId: 501,
+        authToken: 'tok_501',
+      );
 
-      // 2. Insert product for user_1 in Persian/Dari
-      AppDatabase.instance.setSession(userId: 'user_1', languageCode: 'fa');
-      await AppDatabase.instance.cacheProducts([
-        {
-          'id': 'p_fa_1',
-          'name': 'هدفون سونی مدل ایکس‌ام ۵',
-          'model': 'XM5',
-          'sellerBusiness': 'فروشگاه سونی',
-          'price': '24,500 AFN',
-          'category': 'Electronics',
-        }
-      ]);
+      AppController.instance.addShipmentAddress(
+        const ShipmentAddress(
+          id: 'addr_1',
+          recipientName: 'Ahmadullah',
+          phoneNumber: '+93700000000',
+          city: 'Kabul',
+          district: 'Shahr-e Naw',
+          streetAddress: 'Shahr-e Naw, St 4',
+          isDefault: true,
+        ),
+      );
+      AppController.instance.addShipmentAddress(
+        const ShipmentAddress(
+          id: 'addr_2',
+          recipientName: 'Ahmadullah Office',
+          phoneNumber: '+93700111111',
+          city: 'Kabul',
+          district: 'Karte Parwan',
+          streetAddress: 'Karte Parwan Tower',
+          isDefault: false,
+        ),
+      );
 
-      // 3. Query for English partition
-      AppDatabase.instance.setSession(userId: 'user_1', languageCode: 'en');
-      final prodsEn = await AppDatabase.instance.getCachedProducts();
-      expect(prodsEn.length, 1);
-      expect(prodsEn.first['name'], 'Sony WH-1000XM5 English');
+      expect(AppController.instance.shipmentAddresses.length, 2);
+      expect(AppController.instance.shipmentAddresses.first.recipientName, 'Ahmadullah');
+      expect(AppController.instance.shipmentAddresses.first.isDefault, isTrue);
 
-      // 4. Query for Persian partition
-      AppDatabase.instance.setSession(userId: 'user_1', languageCode: 'fa');
-      final prodsFa = await AppDatabase.instance.getCachedProducts();
-      expect(prodsFa.length, 1);
-      expect(prodsFa.first['name'], 'هدفون سونی مدل ایکس‌ام ۵');
+      AppController.instance.setDefaultShipmentAddress('addr_2');
+      final addr2 = AppController.instance.shipmentAddresses
+          .firstWhere((a) => a.id == 'addr_2');
+      final addr1 = AppController.instance.shipmentAddresses
+          .firstWhere((a) => a.id == 'addr_1');
+      expect(addr2.isDefault, isTrue);
+      expect(addr1.isDefault, isFalse);
 
-      // 5. Query for another user (user_2) returns empty
-      AppDatabase.instance.setSession(userId: 'user_2', languageCode: 'en');
-      final prodsUser2 = await AppDatabase.instance.getCachedProducts();
-      expect(prodsUser2.isEmpty, isTrue);
-    });
+      AppController.instance.deleteShipmentAddress('addr_1');
+      expect(AppController.instance.shipmentAddresses.length, 1);
+      expect(AppController.instance.shipmentAddresses.first.id, 'addr_2');
 
-    test('Draft messages and branch chats persist and partition correctly', () async {
-      AppDatabase.instance.setSession(userId: 'buyer_1', languageCode: 'en');
-
-      // Save draft message for branch 1
-      await AppDatabase.instance.saveDraftMessage('branch_kbl_1', 'Is this item in stock?');
-      final draft = await AppDatabase.instance.getDraftMessage('branch_kbl_1');
-      expect(draft, 'Is this item in stock?');
-
-      // Another user sees no draft
-      AppDatabase.instance.setSession(userId: 'buyer_2', languageCode: 'en');
-      final otherDraft = await AppDatabase.instance.getDraftMessage('branch_kbl_1');
-      expect(otherDraft, isNull);
-
-      // Clear draft
-      AppDatabase.instance.setSession(userId: 'buyer_1', languageCode: 'en');
-      await AppDatabase.instance.clearDraftMessage('branch_kbl_1');
-      final cleared = await AppDatabase.instance.getDraftMessage('branch_kbl_1');
-      expect(cleared, isNull);
-    });
-
-    test('Shipment addresses CRUD operations in SQLite', () async {
-      AppDatabase.instance.setSession(userId: 'buyer_1', languageCode: 'en');
-
-      await AppDatabase.instance.saveShipmentAddress({
-        'id': 'addr_1',
-        'recipient_name': 'Ahmadullah',
-        'phone_number': '+93700000000',
-        'province': 'Kabul',
-        'city': 'Kabul',
-        'street_address': 'Shahr-e Naw, St 4',
-        'tag': 'Home',
-        'is_default': 1,
-      });
-
-      await AppDatabase.instance.saveShipmentAddress({
-        'id': 'addr_2',
-        'recipient_name': 'Ahmadullah Office',
-        'phone_number': '+93700111111',
-        'province': 'Kabul',
-        'city': 'Kabul',
-        'street_address': 'Karte Parwan Tower',
-        'tag': 'Office',
-        'is_default': 0,
-      });
-
-      final list = await AppDatabase.instance.getShipmentAddresses();
-      expect(list.length, 2);
-      expect(list.first['recipient_name'], 'Ahmadullah');
-      expect(list.first['is_default'], 1);
-
-      // Switch default to addr_2
-      await AppDatabase.instance.setDefaultShipmentAddress('addr_2');
-      final updatedList = await AppDatabase.instance.getShipmentAddresses();
-      final addr2 = updatedList.firstWhere((a) => a['id'] == 'addr_2');
-      final addr1 = updatedList.firstWhere((a) => a['id'] == 'addr_1');
-      expect(addr2['is_default'], 1);
-      expect(addr1['is_default'], 0);
-
-      // Delete addr_1
-      await AppDatabase.instance.deleteShipmentAddress('addr_1');
-      final remaining = await AppDatabase.instance.getShipmentAddresses();
-      expect(remaining.length, 1);
-      expect(remaining.first['id'], 'addr_2');
+      // Reload from disk cache to confirm persistence
+      AppController.instance.clearShipmentAddressesMemoryForTesting();
+      await AppController.instance.loadCachedShipmentAddresses();
+      expect(AppController.instance.shipmentAddresses.length, 1);
+      expect(AppController.instance.shipmentAddresses.first.id, 'addr_2');
     });
   });
 
@@ -182,13 +179,14 @@ void main() {
       const testUrl = 'https://images.example.com/products/camera_1.jpg';
       final dummyBytes = List<int>.generate(2048, (i) => i % 256);
 
-      // Store in device photo cache
-      final cachedFile = await AppImageCacheService.instance.cacheImageBytes(testUrl, dummyBytes);
+      final cachedFile = await AppImageCacheService.instance.cacheImageBytes(
+        testUrl,
+        dummyBytes,
+      );
       expect(cachedFile, isNotNull);
       expect(cachedFile!.existsSync(), isTrue);
       expect(cachedFile.lengthSync(), 2048);
 
-      // Synchronous retrieval from device disk cache
       final retrieved = AppImageCacheService.instance.getCachedFile(testUrl);
       expect(retrieved, isNotNull);
       expect(retrieved!.path, cachedFile.path);
@@ -198,19 +196,24 @@ void main() {
     });
 
     test('Oldest images are evicted when max cache size is exceeded', () async {
-      // Set very small cache budget: 5 KB
       AppImageCacheService.instance.maxCacheSizeBytes = 5 * 1024;
-
-      // Cache 3 images (each 3 KB = 9 KB total, which exceeds 5 KB)
       final bytes3k = List<int>.filled(3 * 1024, 42);
 
-      await AppImageCacheService.instance.cacheImageBytes('https://example.com/img1.jpg', bytes3k);
+      await AppImageCacheService.instance.cacheImageBytes(
+        'https://example.com/img1.jpg',
+        bytes3k,
+      );
       await Future.delayed(const Duration(milliseconds: 10));
-      await AppImageCacheService.instance.cacheImageBytes('https://example.com/img2.jpg', bytes3k);
+      await AppImageCacheService.instance.cacheImageBytes(
+        'https://example.com/img2.jpg',
+        bytes3k,
+      );
       await Future.delayed(const Duration(milliseconds: 10));
-      await AppImageCacheService.instance.cacheImageBytes('https://example.com/img3.jpg', bytes3k);
+      await AppImageCacheService.instance.cacheImageBytes(
+        'https://example.com/img3.jpg',
+        bytes3k,
+      );
 
-      // Total cache size must not exceed limit + grace margin
       final totalSize = await AppImageCacheService.instance.getCacheSizeBytes();
       expect(totalSize, lessThanOrEqualTo(15 * 1024));
     });
@@ -218,7 +221,6 @@ void main() {
 
   group('ProductCard Price Display on Portrait & Landscape', () {
     testWidgets('PriceTag renders clean price on left and AFN on right in LTR and RTL', (tester) async {
-      // Test LTR
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -235,7 +237,6 @@ void main() {
       expect(find.text('AFN'), findsOneWidget);
       expect(find.text('28,000 AFN'), findsOneWidget);
 
-      // Test RTL
       await tester.pumpWidget(
         const MaterialApp(
           home: Directionality(

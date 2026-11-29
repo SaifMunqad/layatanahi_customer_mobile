@@ -110,7 +110,7 @@ lib/
 1. **App Startup**: `main.dart` initializes `AppController` (storage) and `AppDataManager` (local cache) with a 4-second timeout safeguard.
 2. **Background Sync**: `AppDataManager` asynchronously syncs with the Laravel backend without blocking the UI.
 3. **Service Layer**: All business logic is encapsulated in singleton services that communicate with the backend via `ApiService`.
-4. **Local Persistence**: `AppDatabase` (SQLite) stores sessions, preferences, and cached catalog data with user/language partitioning.
+4. **Local Persistence & Caching**: `AppPreferencesStore` (`shared_preferences`) stores user preferences and cart state, `SecureTokenStorage` (`flutter_secure_storage`) stores Sanctum tokens, and `AppCacheStore` (`path_provider` JSON envelopes) retains catalog & user snapshots for up to 7 days offline with SWR and HTTP ETag/`304` revalidation.
 5. **UI Layer**: Pages use `ListenableBuilder` with `AppController` for reactive state updates.
 
 ---
@@ -163,9 +163,9 @@ The services layer (`lib/services/`) provides all business logic and data access
 | Service | Description |
 |---------|-------------|
 | **ApiService** | HTTP client for Laravel backend. Handles GET/POST/PUT/DELETE with auth token injection, platform-aware base URL resolution (localhost for web/desktop, `10.0.2.2` for Android emulator), and custom URL overrides. |
-| **AppDatabase** | SQLite database with 1500+ lines of schema and CRUD operations. Stores user sessions, preferences, products, categories, brands, businesses, notifications, messages, orders, and payments. Supports multi-user and multi-language data partitioning. Cross-platform via `sqflite_common_ffi`. |
-| **AppDataManager** | Centralized data synchronization manager. Loads from local cache for instant UI, then syncs with backend. Manages products, categories, brands, businesses, banners, and orders with cache invalidation. |
-| **AppImageCacheService** | On-device photo caching with MD5-based filenames, LRU eviction at 150 MB, and network fallback. Supports JPG, PNG, WebP, GIF, and SVG formats. |
+| **AppCacheStore & AppPreferencesStore** | Versioned JSON offline cache (7-day retention, locale/user partitioning, ETag/`304` validation) backed by `path_provider` and lightweight key-value persistence backed by `shared_preferences`. |
+| **AppDataManager** | Centralized data synchronization manager. Loads from local `AppCacheStore` for instant offline UI, then revalidates stale entries via SWR with the backend. Manages products, categories, brands, businesses, banners, orders, and payments. |
+| **AppImageCacheService** | On-device image caching powered by `cached_network_image` and `flutter_cache_manager` (`JsonCacheInfoRepository`) with 7-day offline retention, 150 MB disk cap, and `ImageCache` memory limits. |
 | **AppDateFormatter** | Date and time formatting utilities supporting Jalali (Shamsi) and Gregorian calendars. |
 | **TwoFactorService** | Complete 2FA lifecycle: status check, authenticator app setup with QR code, email OTP, confirmation, and deactivation. |
 | **PasskeyService** | WebAuthn/Passkey passwordless authentication. Handles login challenges, credential registration, assertion verification, and device management. |
@@ -304,9 +304,9 @@ The project follows the Flutter recommended lints via `flutter_lints: ^6.0.0`. R
 flutter analyze
 ```
 
-### Database
+### Local Storage & Caching
 
-The SQLite database (`layatanahi_v1.db`) is automatically created on first run. For desktop development, it uses `sqflite_common_ffi` for native SQLite support.
+Catalog, order, payment, notification, and address caches are stored as versioned JSON envelopes under `<appSupportDir>/app_cache/` (7-day offline retention with stale-while-revalidate refresh and Settings "Clear Cache"), while lightweight preferences use `shared_preferences`, tokens use `flutter_secure_storage`, and images use `cached_network_image` + `flutter_cache_manager` (`JsonCacheInfoRepository`).
 
 ---
 
@@ -352,11 +352,13 @@ flutter test
 | `intl` | ^0.20.2 | Date/time formatting and localization |
 | `cupertino_icons` | ^1.0.8 | iOS-style icons |
 | `url_launcher` | ^6.3.3 | External URL launching |
-| `sqflite` | ^2.4.1 | SQLite database |
-| `sqflite_common_ffi` | ^2.3.4 | Desktop SQLite support |
+| `shared_preferences` | ^2.5.6 | Lightweight preferences & cart persistence |
+| `flutter_secure_storage` | ^11.2.0 | Encrypted token & account storage |
+| `cached_network_image` | ^4.0.3 | Cached network image widget |
+| `flutter_cache_manager` | ^3.5.0 | Disk image cache manager (JSON index) |
 | `path_provider` | ^2.1.5 | File system directory access |
 | `path` | ^1.9.1 | Path manipulation |
-| `crypto` | ^3.0.6 | MD5 hashing for image cache |
+| `crypto` | ^3.0.6 | Cache key hashing |
 | `http` | ^1.6.0 | HTTP client for API calls |
 | `qr_flutter` | ^4.1.0 | QR code generation for 2FA |
 | `device_info_plus` | ^13.3.0 | Device information |

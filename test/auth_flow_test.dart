@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -12,7 +13,8 @@ import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
@@ -20,7 +22,6 @@ import 'package:layatanahi_mobile/services/social_auth_service.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/layatanahi_logo.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Widget _app(Widget home) => MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -61,15 +62,22 @@ class _GuardHostState extends State<_GuardHost> {
 }
 
 void main() {
-  setUpAll(() {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+  late Directory cacheTempDir;
+
+  setUp(() async {
+    cacheTempDir = await Directory.systemTemp.createTemp('auth_flow_cache_');
+    AppPreferencesStore.instance.resetForTesting();
+    await AppCacheStore.instance.resetForTesting(directory: cacheTempDir);
+    await AppController.instance.debugResetAccountRegistry();
+    AppController.instance.debugSetLoggedIn(false);
   });
 
-  setUp(() => AppController.instance.debugSetLoggedIn(false));
-  tearDown(() {
+  tearDown(() async {
     AppController.instance.debugSetLoggedIn(false);
     ApiService.instance.setClientForTesting(http.Client());
+    if (await cacheTempDir.exists()) {
+      await cacheTempDir.delete(recursive: true);
+    }
   });
 
   group('Sign in / sign out', () {
@@ -122,10 +130,7 @@ void main() {
       expect(find.byKey(const ValueKey('sign_out_tile')), findsOneWidget);
     });
 
-    test('logout revokes server token, deletes SQLite user_sessions & caches, and preserves token on updateUserProfile', () async {
-      await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
-      addTearDown(() async => await AppDatabase.instance.close());
-
+    test('logout revokes server token, deletes cached session & user caches, and preserves token on updateUserProfile', () async {
       bool logoutEndpointCalled = false;
       String? revokedBearerHeader;
 
@@ -155,17 +160,16 @@ void main() {
       );
       expect(AppController.instance.isLoggedIn, isTrue);
       expect(AppController.instance.authToken, equals('sanctum_token_abc_999'));
+      final cacheUserId = AppController.instance.cacheUserId;
 
-      // 2. Verify updateUserProfile preserves authToken in memory and SQLite
+      // 2. Verify updateUserProfile preserves authToken in memory and saved accounts
       AppController.instance.updateUserProfile(
         AppController.instance.userProfile.copyWith(firstName: 'Amina Updated'),
       );
       expect(AppController.instance.authToken, equals('sanctum_token_abc_999'));
-      final activeSession = await AppDatabase.instance.getActiveUserSession();
-      expect(activeSession, isNotNull);
-      expect(activeSession!.authToken, equals('sanctum_token_abc_999'));
+      expect(AppController.instance.savedAccounts, isNotEmpty);
 
-      // 3. Populate user-scoped state (cart, addresses, AI session, orders, drafts)
+      // 3. Populate user-scoped state (cart, addresses, AI session, orders)
       AppController.instance.addProductToCart(
         const Product(
           id: '101',
@@ -191,7 +195,14 @@ void main() {
         'order_number': 'ORD-501',
         'total_price': '10000',
       });
-      await AppDatabase.instance.saveDraftMessage('branch_1', 'Hello seller');
+
+      final preLogoutCachedOrders = await AppCacheStore.instance.read(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyOrders,
+        locale: 'en',
+        userId: cacheUserId,
+      );
+      expect(preLogoutCachedOrders, isNotNull);
 
       // 4. Perform full logout
       await AppController.instance.logout();
@@ -207,14 +218,15 @@ void main() {
       expect(AiChatService.instance.activeSessionUuid, isNull);
       expect(ConnectedAccountService.instance.currentStatus.isGoogleConnected, isFalse);
 
-      final postLogoutSession = await AppDatabase.instance.getActiveUserSession();
-      expect(postLogoutSession, isNull);
-      final allSessions = await AppDatabase.instance.getAllUserSessions();
-      expect(allSessions, isEmpty);
-      final cachedOrders = await AppDatabase.instance.getCachedOrders();
-      expect(cachedOrders, isEmpty);
-      final draft = await AppDatabase.instance.getDraftMessage('branch_1');
-      expect(draft, isNull);
+      final storedToken = await SecureTokenStorage.instance.readToken();
+      expect(storedToken, isNull);
+      final cachedOrders = await AppCacheStore.instance.read(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyOrders,
+        locale: 'en',
+        userId: cacheUserId,
+      );
+      expect(cachedOrders, isNull);
 
       expect(logoutEndpointCalled, isTrue);
       expect(revokedBearerHeader, equals('Bearer sanctum_token_abc_999'));

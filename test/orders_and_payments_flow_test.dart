@@ -14,11 +14,11 @@ import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/services/payment_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
@@ -224,18 +224,26 @@ Map<String, dynamic> _sampleServerPayment({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late Directory cacheTempDir;
+
   setUpAll(() async {
     HttpOverrides.global = _MockHttpOverrides();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
+    cacheTempDir = await Directory.systemTemp.createTemp('orders_pay_cache_');
+    AppPreferencesStore.instance.resetForTesting();
+    await AppCacheStore.instance.resetForTesting(directory: cacheTempDir);
+  });
+
+  tearDownAll(() async {
+    if (await cacheTempDir.exists()) {
+      await cacheTempDir.delete(recursive: true);
+    }
   });
 
   setUp(() async {
     HttpOverrides.global = _MockHttpOverrides();
     AppController.instance.debugSetLoggedIn(true);
     AppDataManager.instance.clearUserSessionData();
-    await AppDatabase.instance.clearCurrentPartition();
+    await AppCacheStore.instance.clearAll();
     ExternalLauncherService.resetTestOverrides();
   });
 
@@ -979,18 +987,25 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        // Pre-seed SQLite cache with an orphaned payment whose order was deleted after 1h
+        // Pre-seed cache with an orphaned payment whose order was deleted after 1h
         await tester.runAsync(() async {
-          await AppDatabase.instance.cachePayments([
-            _sampleServerPayment(
-              id: 991,
-              orderId: 9991,
-              invoiceId: 8991,
-              invoiceNumber: 'INV-ORPHAN',
-              orderNumber: 'ORD-ORPHAN',
-              status: 'pending',
-            ),
-          ]);
+          await AppCacheStore.instance.write(
+            scope: CacheScope.user,
+            key: AppCacheStore.keyPayments,
+            locale: AppController.instance.locale.languageCode,
+            userId: AppController.instance.cacheUserId,
+            data: [
+              _sampleServerPayment(
+                id: 991,
+                orderId: 9991,
+                invoiceId: 8991,
+                invoiceNumber: 'INV-ORPHAN',
+                orderNumber: 'ORD-ORPHAN',
+                status: 'pending',
+              ),
+            ],
+          );
+          await AppDataManager.instance.loadFromLocalCache();
         });
 
         ApiService.instance.setClientForTesting(MockClient((request) async {
@@ -1054,10 +1069,19 @@ void main() {
           isFalse,
         );
 
-        final cached = await tester.runAsync(
-          () => AppDatabase.instance.getCachedPayments(),
+        final cachedRes = await tester.runAsync(
+          () => AppCacheStore.instance.read(
+            scope: CacheScope.user,
+            key: AppCacheStore.keyPayments,
+            locale: AppController.instance.locale.languageCode,
+            userId: AppController.instance.cacheUserId,
+          ),
         );
-        expect(cached!.any((p) => p['id']?.toString() == '991'), isFalse);
+        final cached = (cachedRes?.envelope.data as List?)
+                ?.whereType<Map>()
+                .toList() ??
+            const [];
+        expect(cached.any((p) => p['id']?.toString() == '991'), isFalse);
       },
     );
 

@@ -12,9 +12,9 @@ import 'package:layatanahi_mobile/layouts/my_payments_page.dart';
 import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/app_log_service.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:layatanahi_mobile/services/cache/app_cache_store.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 
 class _MockHttpOverrides extends HttpOverrides {
   @override
@@ -84,11 +84,19 @@ class _MockHttpClientResponse extends Fake implements HttpClientResponse {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late Directory cacheTempDir;
+
   setUpAll(() async {
     HttpOverrides.global = _MockHttpOverrides();
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
+    cacheTempDir = await Directory.systemTemp.createTemp('log_orders_cache_');
+    AppPreferencesStore.instance.resetForTesting();
+    await AppCacheStore.instance.resetForTesting(directory: cacheTempDir);
+  });
+
+  tearDownAll(() async {
+    if (await cacheTempDir.exists()) {
+      await cacheTempDir.delete(recursive: true);
+    }
   });
 
   group('AppLogService Unit Tests', () {
@@ -322,8 +330,17 @@ void main() {
       expect(fetchedOrder['payment_status'], equals('paid'));
       expect(fetchedOrder['total_price'], equals('15000.0'));
 
-      // Verify cached into SQLite
-      final cached = await AppDatabase.instance.getCachedOrders();
+      // Verify cached into AppCacheStore
+      final cachedRes = await AppCacheStore.instance.read(
+        scope: CacheScope.user,
+        key: AppCacheStore.keyOrders,
+        locale: AppController.instance.locale.languageCode,
+        userId: AppController.instance.cacheUserId,
+      );
+      final cached = (cachedRes?.envelope.data as List?)
+              ?.whereType<Map>()
+              .toList() ??
+          const [];
       expect(cached.any((o) => o['order_number'] == 'ORD-2026-999'), isTrue);
     });
 

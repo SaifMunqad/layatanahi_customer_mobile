@@ -6,20 +6,17 @@ import 'package:http/testing.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/checkout_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/services/payment_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
+    AppPreferencesStore.instance.resetForTesting();
   });
 
   group('Product Attributes Map Parsing Tests', () {

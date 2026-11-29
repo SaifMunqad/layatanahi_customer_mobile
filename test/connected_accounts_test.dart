@@ -7,11 +7,10 @@ import 'package:http/testing.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
 import 'package:layatanahi_mobile/services/social_auth_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Widget _buildTestApp(Widget child, [Locale locale = const Locale('en')]) {
   return MaterialApp(
@@ -32,14 +31,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
-    AppDatabase.instance.setSession(userId: 'test_user_connected', languageCode: 'en');
-  });
-
-  tearDownAll(() async {
-    await AppDatabase.instance.close();
+    AppPreferencesStore.instance.resetForTesting();
   });
 
   tearDown(() {

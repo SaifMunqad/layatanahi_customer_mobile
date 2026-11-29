@@ -10,11 +10,10 @@ import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/auth_dialog.dart';
 import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
+import 'package:layatanahi_mobile/services/cache/app_preferences_store.dart';
 import 'package:layatanahi_mobile/services/device_info_service.dart';
 import 'package:layatanahi_mobile/services/passkey_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _TestPasskeyAuthenticator implements PasskeyAuthenticatorDelegate {
   _TestPasskeyAuthenticator({
@@ -98,14 +97,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
-    await AppDatabase.instance.init(dbName: inMemoryDatabasePath);
-    AppDatabase.instance.setSession(userId: 'test_passkey_user', languageCode: 'en');
-  });
-
-  tearDownAll(() async {
-    await AppDatabase.instance.close();
+    AppPreferencesStore.instance.resetForTesting();
   });
 
   tearDown(() {
