@@ -11,6 +11,8 @@ import 'package:layatanahi_mobile/layouts/ai_layout.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/external_launcher_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -22,12 +24,14 @@ void main() {
       defaultClient = http.Client();
       AiChatService.instance.setActiveSessionUuid(null);
       AiChatService.instance.clearCardCache();
+      AiChatService.instance.setThinkingExpandedForTesting(false);
     });
 
     tearDown(() {
       ApiService.instance.setClientForTesting(defaultClient);
       AiChatService.instance.setActiveSessionUuid(null);
       AiChatService.instance.clearCardCache();
+      AiChatService.instance.setThinkingExpandedForTesting(false);
     });
 
     test('sendMessage parses AI response, suggestions, entities, and direct cards', () async {
@@ -216,7 +220,7 @@ void main() {
       AiChatService.instance.setActiveSessionUuid('active-uuid');
 
       final mockClient = MockClient((request) async {
-        expect(request.url.path, equals('/api/v1/customer/chatbot/clear-history'));
+        expect(request.url.path, equals('/api/v1/customer/chatbot/mobile/clear-history'));
         return http.Response(jsonEncode({'success': true}), 200);
       });
 
@@ -229,6 +233,14 @@ void main() {
   });
 
   group('AiLayout Widget Tests', () {
+    setUp(() {
+      AiChatService.instance.setThinkingExpandedForTesting(false);
+    });
+
+    tearDown(() {
+      AiChatService.instance.setThinkingExpandedForTesting(false);
+    });
+
     testWidgets('Renders header, initial greeting, and initial suggested prompts', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -292,16 +304,15 @@ void main() {
       await tester.enterText(textFieldFinder, 'Sony headphones');
       await tester.testTextInput.receiveAction(TextInputAction.send);
 
-      // Pump to process message
+      // Verify user message echoed immediately
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump();
-
-      // Verify user message and AI response rendered
       expect(find.text('Sony headphones'), findsOneWidget);
-      expect(find.text('Here is the Sony WH-1000XM5 headphones:'), findsOneWidget);
 
-      // Verify product card rendered
+      // Pump to process AI response and scroll to bottom
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      // Verify product card rendered at bottom
       expect(find.text('RECOMMENDED PRODUCTS'), findsOneWidget);
       expect(find.text('Sony WH-1000XM5'), findsOneWidget);
       expect(find.text('24,500 AFN'), findsOneWidget);
@@ -309,6 +320,12 @@ void main() {
       // Dynamic suggestions updated
       expect(find.text('Check colors'), findsOneWidget);
       expect(find.text('Warranty terms'), findsOneWidget);
+
+      // Scroll up to verify AI text and user prompt above the tall product card
+      await tester.drag(find.byType(ListView).first, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      expect(find.text('Sony headphones'), findsOneWidget);
+      expect(find.text('Here is the Sony WH-1000XM5 headphones:'), findsOneWidget);
     });
 
     testWidgets('Renders incoming markdown tables, links, and code blocks using MarkdownBody', (tester) async {
@@ -688,7 +705,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
       ApiService.instance.setClientForTesting(
         MockClient((request) async {
           final path = request.url.path;
-          if (path == '/api/v1/customer/chatbot/sessions' && request.method == 'GET') {
+          if (path == '/api/v1/customer/chatbot/mobile/sessions' && request.method == 'GET') {
             return http.Response(
               jsonEncode({
                 'success': true,
@@ -704,7 +721,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
               200,
             );
           }
-          if (path == '/api/v1/customer/chatbot/sessions' && request.method == 'POST') {
+          if (path == '/api/v1/customer/chatbot/mobile/sessions' && request.method == 'POST') {
             final req = jsonDecode(request.body) as Map<String, dynamic>;
             expect(req['title'], equals('New Phones'));
             return http.Response(
@@ -715,7 +732,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
               201,
             );
           }
-          if (path == '/api/v1/customer/chatbot/sessions/sess-a' && request.method == 'GET') {
+          if (path == '/api/v1/customer/chatbot/mobile/sessions/sess-a' && request.method == 'GET') {
             return http.Response(
               jsonEncode({
                 'success': true,
@@ -765,7 +782,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
               200,
             );
           }
-          if (path == '/api/v1/customer/chatbot/sessions/sess-a' && request.method == 'DELETE') {
+          if (path == '/api/v1/customer/chatbot/mobile/sessions/sess-a' && request.method == 'DELETE') {
             return http.Response(jsonEncode({'success': true}), 200);
           }
           return http.Response('{}', 404);
@@ -794,10 +811,10 @@ Visit our official website: [Official Store](https://layatanahi.af)
       expect(AiChatService.instance.activeSessionUuid, isNull);
     });
 
-    test('transcribeAudio posts audio and optional mime_type to /transcribe', () async {
+    test('transcribeAudio posts audio and optional mime_type to /mobile/transcribe', () async {
       ApiService.instance.setClientForTesting(
         MockClient((request) async {
-          expect(request.url.path, equals('/api/v1/customer/chatbot/transcribe'));
+          expect(request.url.path, equals('/api/v1/customer/chatbot/mobile/transcribe'));
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           expect(body['audio'], equals('base64-audio-data'));
           expect(body['mime_type'], equals('audio/ogg'));
@@ -977,7 +994,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
               headers: {'content-type': 'text/event-stream'},
             );
           }
-          if (request.url.path == '/api/v1/customer/chatbot/sessions/drop-sess') {
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions/drop-sess') {
             final body = utf8.encode(jsonEncode({
               'success': true,
               'messages': [
@@ -1004,7 +1021,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
     testWidgets('History sheet lists sessions and loads selected session messages', (tester) async {
       ApiService.instance.setClientForTesting(
         MockClient((request) async {
-          if (request.url.path == '/api/v1/customer/chatbot/sessions' &&
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions' &&
               request.method == 'GET') {
             return http.Response(
               jsonEncode({
@@ -1021,7 +1038,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
               200,
             );
           }
-          if (request.url.path == '/api/v1/customer/chatbot/sessions/hist-1' &&
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions/hist-1' &&
               request.method == 'GET') {
             return http.Response(
               jsonEncode({
@@ -1056,7 +1073,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
     testWidgets('History sheet loads nested session.messages and paginated sessions', (tester) async {
       ApiService.instance.setClientForTesting(
         MockClient((request) async {
-          if (request.url.path == '/api/v1/customer/chatbot/sessions' &&
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions' &&
               request.method == 'GET') {
             return http.Response(
               jsonEncode({
@@ -1076,7 +1093,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
               200,
             );
           }
-          if (request.url.path == '/api/v1/customer/chatbot/sessions/hist-nested-1' &&
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions/hist-nested-1' &&
               request.method == 'GET') {
             return http.Response(
               jsonEncode({
@@ -1198,7 +1215,7 @@ Visit our official website: [Official Store](https://layatanahi.af)
     test('loadSessionMessages unwraps metadata.results even when top-level results are empty', () async {
       ApiService.instance.setClientForTesting(
         MockClient((request) async {
-          if (request.url.path == '/api/v1/customer/chatbot/sessions/res-meta-1') {
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions/res-meta-1') {
             return http.Response(
               jsonEncode({
                 'success': true,
@@ -1273,5 +1290,573 @@ Visit our official website: [Official Store](https://layatanahi.af)
       expect(find.text('Private reply for user 1'), findsNothing);
       expect(find.textContaining('Hello! I am your Layatanahi AI assistant'), findsOneWidget);
     });
+  });
+
+  group('Ask / Agent Mode & Citation Sources Tests', () {
+    late http.Client defaultClient;
+
+    setUp(() {
+      defaultClient = http.Client();
+      AiChatService.instance.setActiveSessionUuid(null);
+      AiChatService.instance.clearCardCache();
+      AiChatService.instance.setModeForTesting(ChatbotMode.agent);
+      ExternalLauncherService.resetTestOverrides();
+    });
+
+    tearDown(() {
+      ApiService.instance.setClientForTesting(defaultClient);
+      AiChatService.instance.setActiveSessionUuid(null);
+      AiChatService.instance.clearCardCache();
+      AiChatService.instance.setModeForTesting(ChatbotMode.agent);
+      ExternalLauncherService.resetTestOverrides();
+    });
+
+    test('ChatbotModeX.fromValue uses ask for "ask" and defaults all others to agent', () {
+      expect(ChatbotModeX.fromValue('ask'), equals(ChatbotMode.ask));
+      expect(ChatbotModeX.fromValue('ASK'), equals(ChatbotMode.ask));
+      expect(ChatbotModeX.fromValue('agent'), equals(ChatbotMode.agent));
+      expect(ChatbotModeX.fromValue(null), equals(ChatbotMode.agent));
+      expect(ChatbotModeX.fromValue(''), equals(ChatbotMode.agent));
+      expect(ChatbotModeX.fromValue('live_voice'), equals(ChatbotMode.agent));
+    });
+
+    test('createSession sends mode and loadSessionMessages parses session mode and message sources', () async {
+      Map<String, dynamic>? createBody;
+      ApiService.instance.setClientForTesting(
+        MockClient((request) async {
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions' &&
+              request.method == 'POST') {
+            createBody = jsonDecode(request.body) as Map<String, dynamic>;
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'session': {
+                  'uuid': 'ask-sess-1',
+                  'title': 'Docs Inquiry',
+                  'metadata': {'mode': 'ask'},
+                },
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions/ask-sess-1' &&
+              request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'mode': 'ask',
+                'messages': [
+                  {'role': 'user', 'text': 'How do invoices work?'},
+                  {
+                    'role': 'assistant',
+                    'text': 'Check Purchase Invoices guide.',
+                    'metadata': {
+                      'mode': 'ask',
+                      'sources': [
+                        {
+                          'type': 'docs',
+                          'title': 'Purchase Invoices',
+                          'url': '',
+                          'path': '/docs/business/purchase-invoices',
+                        },
+                        {
+                          'type': 'web',
+                          'title': 'Accounting Guide',
+                          'url': 'https://example.com/accounting',
+                        },
+                      ],
+                    },
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 404);
+        }),
+      );
+
+      final created = await AiChatService.instance.createSession(
+        title: 'Docs Inquiry',
+        mode: ChatbotMode.ask,
+      );
+      expect(createBody?['mode'], equals('ask'));
+      expect(created?.uuid, equals('ask-sess-1'));
+      expect(created?.mode, equals(ChatbotMode.ask));
+
+      final loaded =
+          await AiChatService.instance.loadSessionMessages('ask-sess-1');
+      expect(loaded.success, isTrue);
+      expect(loaded.mode, equals(ChatbotMode.ask));
+      expect(loaded.messages.last.sources.length, equals(2));
+      expect(loaded.messages.last.sources.first.isDocs, isTrue);
+      expect(
+        loaded.messages.last.sources.first.resolveUrl(ApiConfig.serverOrigin),
+        equals('${ApiConfig.serverOrigin}/docs/business/purchase-invoices'),
+      );
+    });
+
+    test('streamMessage sends selected mode and parses sources from final chunk and done events', () async {
+      Map<String, dynamic>? sentBody;
+      ApiService.instance.setClientForTesting(
+        MockClient.streaming((request, bodyStream) async {
+          final bodyBytes = await bodyStream.toBytes();
+          sentBody = jsonDecode(utf8.decode(bodyBytes)) as Map<String, dynamic>;
+          final ssePayload = [
+            'event: chunk\n',
+            'data: ${jsonEncode({'chunk': 'Read-only answer.', 'is_final': true, 'data': {'mode': 'ask', 'sources': [{'type': 'docs', 'title': 'FAQ', 'url': 'https://layatanahi.store/docs/faq'}]}})}\n\n',
+            'event: done\n',
+            'data: ${jsonEncode({'message': 'Read-only answer.', 'mode': 'ask', 'sources': [{'type': 'docs', 'title': 'FAQ', 'url': 'https://layatanahi.store/docs/faq'}]})}\n\n',
+          ].join();
+          return http.StreamedResponse(
+            Stream.value(utf8.encode(ssePayload)),
+            200,
+            headers: {'content-type': 'text/event-stream; charset=utf-8'},
+          );
+        }),
+      );
+
+      final events = await AiChatService.instance
+          .streamMessage('Where is FAQ?', mode: ChatbotMode.ask)
+          .toList();
+
+      expect(sentBody?['mode'], equals('ask'));
+      final chunkEvent = events.whereType<AiStreamChunkEvent>().single;
+      expect(chunkEvent.mode, equals(ChatbotMode.ask));
+      expect(chunkEvent.sources.single.title, equals('FAQ'));
+      final doneEvent = events.whereType<AiStreamDoneEvent>().single;
+      expect(doneEvent.response.mode, equals(ChatbotMode.ask));
+      expect(doneEvent.response.sources.single.url, equals('https://layatanahi.store/docs/faq'));
+    });
+
+    testWidgets('Ask label fills cyan on click, switches placeholder, sends ask mode, and renders/opens source chips', (tester) async {
+      final capturedModes = <String?>[];
+      final launchedUrls = <(Uri, LaunchMode)>[];
+      ExternalLauncherService.launchUrlOverride = (uri, {LaunchMode mode = LaunchMode.platformDefault}) async {
+        launchedUrls.add((uri, mode));
+        return true;
+      };
+
+      ApiService.instance.setClientForTesting(
+        MockClient((request) async {
+          if (request.url.path == '/api/v1/customer/chatbot/message') {
+            final reqJson = jsonDecode(request.body) as Map<String, dynamic>;
+            capturedModes.add(reqJson['mode']?.toString());
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'session_uuid': 'ask-ui-1',
+                'mode': 'ask',
+                'message': 'You can track orders from your account.',
+                'product_results': [],
+                'suggestions': [],
+                'sources': [
+                  {
+                    'type': 'docs',
+                    'title': 'Order Guide',
+                    'url': '',
+                    'path': '/docs/customer/orders',
+                  },
+                  {
+                    'type': 'web',
+                    'title': 'Help Center',
+                    'url': 'https://example.com/help',
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('{}', 404);
+        }),
+      );
+
+      await tester.pumpWidget(const MaterialApp(home: AiLayout()));
+      await tester.pumpAndSettle();
+
+      final askFinder = find.byKey(const ValueKey('ai_ask_mode_button'));
+      expect(askFinder, findsOneWidget);
+      expect(
+        tester.widget<Material>(askFinder).color,
+        equals(Colors.transparent),
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).decoration?.hintText,
+        equals('Ask Layatanahi AI anything...'),
+      );
+
+      // Tap Ask label -> fills neutral active charcoal in light theme & switches placeholder
+      await tester.tap(askFinder);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<Material>(askFinder).color,
+        equals(const Color(0xFF18181B)),
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).decoration?.hintText,
+        equals('Ask from docs or web (read-only)...'),
+      );
+
+      // Send prompt in Ask mode
+      await tester.enterText(find.byType(TextField), 'How do I track orders?');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+
+      expect(capturedModes, equals(['ask']));
+      expect(find.text('Sources'), findsOneWidget);
+      expect(find.text('Order Guide'), findsOneWidget);
+      expect(find.text('Help Center'), findsOneWidget);
+
+      await tester.tap(find.text('Order Guide'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Help Center'));
+      await tester.pumpAndSettle();
+
+      expect(launchedUrls.length, equals(2));
+      expect(
+        launchedUrls[0].$1.toString(),
+        equals('${ApiConfig.serverOrigin}/docs/customer/orders'),
+      );
+      expect(launchedUrls[0].$2, equals(LaunchMode.inAppBrowserView));
+      expect(launchedUrls[1].$1.toString(), equals('https://example.com/help'));
+      expect(launchedUrls[1].$2, equals(LaunchMode.externalApplication));
+    });
+
+    testWidgets('Loading session syncs Ask mode toggle and disables toggle while streaming', (tester) async {
+      final streamRelease = Completer<void>();
+      ApiService.instance.setClientForTesting(
+        MockClient.streaming((request, bodyStream) async {
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions' &&
+              request.method == 'GET') {
+            return http.StreamedResponse(
+              Stream.value(
+                utf8.encode(
+                  jsonEncode({
+                    'success': true,
+                    'sessions': [
+                      {'uuid': 'sess-ask', 'title': 'Ask Session', 'metadata': {'mode': 'ask'}},
+                      {'uuid': 'sess-other', 'title': 'Default Session'},
+                    ],
+                  }),
+                ),
+              ),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions/sess-ask') {
+            return http.StreamedResponse(
+              Stream.value(
+                utf8.encode(
+                  jsonEncode({
+                    'success': true,
+                    'mode': 'ask',
+                    'messages': [
+                      {'role': 'user', 'text': 'Docs question'},
+                      {'role': 'assistant', 'text': 'Docs answer'},
+                    ],
+                  }),
+                ),
+              ),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.url.path == '/api/v1/customer/chatbot/mobile/sessions/sess-other') {
+            return http.StreamedResponse(
+              Stream.value(
+                utf8.encode(
+                  jsonEncode({
+                    'success': true,
+                    'mode': 'custom_agent',
+                    'messages': [
+                      {'role': 'user', 'text': 'Agent question'},
+                      {'role': 'assistant', 'text': 'Agent answer'},
+                    ],
+                  }),
+                ),
+              ),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          await streamRelease.future;
+          return http.StreamedResponse(
+            Stream.value(
+              utf8.encode(
+                'event: done\ndata: ${jsonEncode({'message': 'Done'})}\n\n',
+              ),
+            ),
+            200,
+            headers: {'content-type': 'text/event-stream'},
+          );
+        }),
+      );
+
+      await tester.pumpWidget(const MaterialApp(home: AiLayout()));
+      await tester.pumpAndSettle();
+
+      // Open history and load Ask session -> Ask button becomes filled cyan
+      await tester.tap(find.byIcon(Icons.history_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ask Session'));
+      await tester.pumpAndSettle();
+
+      final askFinder = find.byKey(const ValueKey('ai_ask_mode_button'));
+      expect(
+        tester.widget<Material>(askFinder).color,
+        equals(const Color(0xFF18181B)),
+      );
+
+      // Load non-ask session -> defaults back to unfilled Agent mode
+      await tester.tap(find.byIcon(Icons.history_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Default Session'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Material>(askFinder).color,
+        equals(Colors.transparent),
+      );
+
+      // While stream is in flight, tapping Ask must not toggle mode
+      await tester.enterText(find.byType(TextField), 'Pending query');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump();
+      await tester.tap(askFinder);
+      await tester.pump();
+      expect(
+        tester.widget<Material>(askFinder).color,
+        equals(Colors.transparent),
+      );
+
+      streamRelease.complete();
+      await tester.pumpAndSettle();
+    });
+
+    test('streamMessage emits status with intent_label and thought chunks before done', () async {
+      ApiService.instance.setClientForTesting(
+        MockClient.streaming((request, bodyStream) async {
+          final ssePayload = [
+            'event: status\n',
+            'data: ${jsonEncode({'status': 'searching_products', 'intent': 'product_search', 'intent_label': 'Checking catalog...'})}\n\n',
+            'event: thought\n',
+            'data: ${jsonEncode({'chunk': 'Inspecting variants', 'message_id': 'm-1'})}\n\n',
+            'event: chunk\n',
+            'data: ${jsonEncode({'chunk': 'Found iPhone 16.', 'is_final': true, 'message_id': 'm-1'})}\n\n',
+            'event: done\n',
+            'data: ${jsonEncode({'success': true, 'message': 'Found iPhone 16.', 'mode': 'agent', 'sources': []})}\n\n',
+          ].join();
+          return http.StreamedResponse(
+            Stream.value(utf8.encode(ssePayload)),
+            200,
+            headers: {'content-type': 'text/event-stream; charset=utf-8'},
+          );
+        }),
+      );
+
+      final events = await AiChatService.instance
+          .streamMessage('Find iPhone 16')
+          .toList();
+
+      final statusEvt = events.whereType<AiStreamStatusEvent>().single;
+      expect(statusEvt.status, equals('searching_products'));
+      expect(statusEvt.intent, equals('product_search'));
+      expect(statusEvt.intentLabel, equals('Checking catalog...'));
+      expect(statusEvt.message, equals('Checking catalog...'));
+
+      final thoughtEvt = events.whereType<AiStreamThoughtEvent>().single;
+      expect(thoughtEvt.thought, equals('Inspecting variants'));
+
+      final doneEvt = events.whereType<AiStreamDoneEvent>().single;
+      expect(doneEvt.response.message, equals('Found iPhone 16.'));
+    });
+
+    test('streamMessage handles event: message and fallback answer/reply keys', () async {
+      ApiService.instance.setClientForTesting(
+        MockClient.streaming((request, bodyStream) async {
+          final ssePayload = [
+            'event: message\n',
+            'data: ${jsonEncode({'delta': 'Hello ', 'message_id': 'm-fb'})}\n\n',
+            'event: message\n',
+            'data: ${jsonEncode({'content': 'from fallback.', 'is_final': true})}\n\n',
+            'event: done\n',
+            'data: ${jsonEncode({'success': true, 'data': {'reply': 'Hello from fallback.'}, 'mode': 'ask'})}\n\n',
+          ].join();
+          return http.StreamedResponse(
+            Stream.value(utf8.encode(ssePayload)),
+            200,
+            headers: {'content-type': 'text/event-stream; charset=utf-8'},
+          );
+        }),
+      );
+
+      final events = await AiChatService.instance
+          .streamMessage('Test fallback', mode: ChatbotMode.ask)
+          .toList();
+
+      final chunks = events.whereType<AiStreamChunkEvent>().toList();
+      expect(chunks.map((e) => e.chunk).join(), equals('Hello from fallback.'));
+      final doneEvt = events.whereType<AiStreamDoneEvent>().single;
+      expect(doneEvt.response.message, equals('Hello from fallback.'));
+    });
+
+    testWidgets(
+      'Detached thinking dropdown defaults collapsed, persists preference, renders text-only job pills, and auto-scrolls with 5 suggestions',
+      (tester) async {
+        final sseCtrl = StreamController<List<int>>();
+
+        ApiService.instance.setClientForTesting(
+          MockClient.streaming((request, bodyStream) async {
+            if (request.url.path == '/api/v1/customer/chatbot/message') {
+              return http.StreamedResponse(
+                sseCtrl.stream,
+                200,
+                headers: {'content-type': 'text/event-stream; charset=utf-8'},
+              );
+            }
+            return http.StreamedResponse(const Stream.empty(), 404);
+          }),
+        );
+
+        await tester.pumpWidget(const MaterialApp(home: AiLayout()));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'Recommend a laptop');
+        await tester.testTextInput.receiveAction(TextInputAction.send);
+        await tester.pump();
+
+        final longBody = List.generate(
+          16,
+          (i) => 'Line ${i + 1}: Detailed laptop specification comparison and pricing notes.',
+        ).join('\n\n');
+        final fullMessage = '$longBody\n\nFinal recommendation line!';
+
+        sseCtrl.add(utf8.encode(
+          'event: status\n'
+          'data: ${jsonEncode({'status': 'searching_products', 'intent_label': 'Searching laptops...'})}\n\n',
+        ));
+        sseCtrl.add(utf8.encode(
+          'event: thought\n'
+          'data: ${jsonEncode({'chunk': 'Comparing battery life and GPU specs'})}\n\n',
+        ));
+        sseCtrl.add(utf8.encode(
+          'event: chunk\n'
+          'data: ${jsonEncode({'chunk': '$longBody\n\n', 'is_final': false})}\n\n',
+        ));
+        await tester.pump();
+
+        // Collapsed by default: toggle button visible, detached card hidden
+        expect(
+          find.byKey(const ValueKey('ai_thinking_toggle_button')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('ai_thinking_card')), findsNothing);
+
+        sseCtrl.add(utf8.encode(
+          'event: done\n'
+          'data: ${jsonEncode({
+            'success': true,
+            'message': fullMessage,
+            'session_uuid': 'think-scroll-1',
+            'jobs': ['Searching laptops...', 'Ranked top 3 deals'],
+            'suggestions': [
+              'Show under 50k AFN',
+              'Compare ASUS vs Lenovo',
+              'Check warranty terms',
+              'Filter by 16GB RAM',
+              'Find Kabul branches',
+            ],
+          })}\n\n',
+        ));
+        await sseCtrl.close();
+        await tester.pumpAndSettle();
+
+        // 5 recommended suggestions rendered and list auto-scrolled to bottom
+        expect(find.text('Show under 50k AFN'), findsOneWidget);
+        final listView = tester.widget<ListView>(find.byType(ListView).first);
+        final scrollCtrl = listView.controller!;
+        expect(scrollCtrl.position.maxScrollExtent, greaterThan(0));
+        expect(
+          scrollCtrl.position.pixels,
+          greaterThanOrEqualTo(scrollCtrl.position.maxScrollExtent - 2.0),
+        );
+        expect(find.text('Final recommendation line!'), findsOneWidget);
+
+        // Scroll suggestion bar horizontally to confirm all 5 chips exist
+        await tester.drag(find.byType(ListView).last, const Offset(-600, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('Find Kabul branches'), findsOneWidget);
+
+        // Scroll chat feed back up and tap detached Thinking toggle button
+        await tester.drag(find.byType(ListView).first, const Offset(0, 800));
+        await tester.pumpAndSettle();
+        final toggleFinder = find.byKey(const ValueKey('ai_thinking_toggle_button'));
+        expect(toggleFinder, findsOneWidget);
+        expect(find.byKey(const ValueKey('ai_thinking_card')), findsNothing);
+
+        await tester.tap(toggleFinder);
+        await tester.pumpAndSettle();
+
+        final cardFinder = find.byKey(const ValueKey('ai_thinking_card'));
+        expect(cardFinder, findsOneWidget);
+        expect(find.text('Searching laptops...'), findsOneWidget);
+        expect(find.text('Ranked top 3 deals'), findsOneWidget);
+        expect(
+          find.text('Comparing battery life and GPU specs'),
+          findsOneWidget,
+        );
+        // Text-only pills inside thinking card (no spinners or checkmark icons)
+        expect(
+          find.descendant(
+            of: cardFinder,
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: cardFinder,
+            matching: find.byIcon(Icons.check_circle_rounded),
+          ),
+          findsNothing,
+        );
+        expect(AiChatService.instance.thinkingExpanded, isTrue);
+
+        // Toggle closed again updates preference back to false
+        await tester.tap(toggleFinder);
+        await tester.pumpAndSettle();
+        expect(cardFinder, findsNothing);
+        expect(AiChatService.instance.thinkingExpanded, isFalse);
+      },
+    );
+
+    testWidgets(
+      'Dark theme uses neutral black/dark-gray/white palette without brand colors',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData.dark(),
+            home: const AiLayout(brandColor: Colors.teal),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(scaffold.backgroundColor, equals(Colors.black));
+
+        final askFinder = find.byKey(const ValueKey('ai_ask_mode_button'));
+        expect(
+          tester.widget<Material>(askFinder).color,
+          equals(Colors.transparent),
+        );
+
+        await tester.tap(askFinder);
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<Material>(askFinder).color, equals(Colors.white));
+      },
+    );
   });
 }

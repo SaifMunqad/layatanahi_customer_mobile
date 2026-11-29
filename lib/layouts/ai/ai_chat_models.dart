@@ -24,6 +24,9 @@ class AiChatMessage {
   /// Follow-up prompt suggestions returned with this turn.
   final List<String>? suggestions;
 
+  /// Citation sources attached to this assistant turn.
+  final List<ChatSource> sources;
+
   /// Whether the assistant is still waiting for the first token.
   final bool isLoading;
 
@@ -42,6 +45,12 @@ class AiChatMessage {
   /// Localized intermediate progress hint shown while loading.
   final String? statusHint;
 
+  /// Optional incremental reasoning text shown while streaming (`event: thought`).
+  final String? thinkingText;
+
+  /// Ordered pipeline status/job steps executed for this response.
+  final List<String> thinkingJobs;
+
   /// Original query preserved so failed messages can be retried.
   final String? retryQuery;
 
@@ -54,12 +63,15 @@ class AiChatMessage {
     DateTime? timestamp,
     this.cards,
     this.suggestions,
+    this.sources = const [],
     this.isLoading = false,
     this.isStreaming = false,
     this.isError = false,
     this.isUnauthorized = false,
     this.isBlocked = false,
     this.statusHint,
+    this.thinkingText,
+    this.thinkingJobs = const [],
     this.retryQuery,
   }) : timestamp = timestamp ?? DateTime.now();
 
@@ -69,6 +81,7 @@ class AiChatMessage {
     String? text,
     BatchHydratedCards? cards,
     List<String>? suggestions,
+    List<ChatSource>? sources,
     bool? isLoading,
     bool? isStreaming,
     bool? isError,
@@ -76,6 +89,9 @@ class AiChatMessage {
     bool? isBlocked,
     String? statusHint,
     bool clearStatusHint = false,
+    String? thinkingText,
+    bool clearThinkingText = false,
+    List<String>? thinkingJobs,
     String? retryQuery,
   }) {
     return AiChatMessage(
@@ -86,12 +102,16 @@ class AiChatMessage {
       timestamp: timestamp,
       cards: cards ?? this.cards,
       suggestions: suggestions ?? this.suggestions,
+      sources: sources ?? this.sources,
       isLoading: isLoading ?? this.isLoading,
       isStreaming: isStreaming ?? this.isStreaming,
       isError: isError ?? this.isError,
       isUnauthorized: isUnauthorized ?? this.isUnauthorized,
       isBlocked: isBlocked ?? this.isBlocked,
       statusHint: clearStatusHint ? null : (statusHint ?? this.statusHint),
+      thinkingText:
+          clearThinkingText ? null : (thinkingText ?? this.thinkingText),
+      thinkingJobs: thinkingJobs ?? this.thinkingJobs,
       retryQuery: retryQuery ?? this.retryQuery,
     );
   }
@@ -239,6 +259,9 @@ String aiLocalizedStatusLabel(String status, AppLocalizations? l10n) {
     case 'searching_products':
       return l10n?.pagesCustomerChatbotSearchingProducts ??
           'Searching products...';
+    case 'searching_stock':
+      return l10n?.pagesCustomerChatbotSearchingProducts ??
+          'Searching stock...';
     case 'identifying_intent':
     case 'intent_analyzed':
       return l10n?.pagesCustomerChatbotAiWorking ?? 'AI is working';
@@ -263,7 +286,7 @@ String aiLocalizedStatusLabel(String status, AppLocalizations? l10n) {
   List<String>? latestSuggestions;
 
   for (final m in serverMessages) {
-    if (m.text.trim().isEmpty && m.cards.isEmpty) {
+    if (m.text.trim().isEmpty && m.cards.isEmpty && m.sources.isEmpty) {
       continue;
     }
     mapped.add(
@@ -275,7 +298,10 @@ String aiLocalizedStatusLabel(String status, AppLocalizations? l10n) {
         timestamp: m.timestamp,
         cards: m.cards.isNotEmpty ? m.cards : null,
         suggestions: m.suggestions.isNotEmpty ? m.suggestions : null,
+        sources: m.sources,
         isBlocked: m.blocked,
+        thinkingJobs: m.jobs,
+        thinkingText: m.thinkingText,
       ),
     );
     if (!m.isUser && m.suggestions.isNotEmpty) {
@@ -306,7 +332,9 @@ void finalizeStoppedAssistantMessages(List<AiChatMessage> messages) {
   }
   final last = messages.last;
   if (!last.isUser && (last.isLoading || last.isStreaming)) {
-    if (last.text.trim().isEmpty) {
+    final hasThinking = last.thinkingJobs.isNotEmpty ||
+        (last.thinkingText?.trim().isNotEmpty ?? false);
+    if (last.text.trim().isEmpty && !hasThinking) {
       messages.removeLast();
     } else {
       messages[messages.length - 1] = last.copyWith(

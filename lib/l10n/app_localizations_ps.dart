@@ -1203,6 +1203,33 @@ class AppLocalizationsPs extends AppLocalizations {
   }
 
   @override
+  String get pagesCustomerChatbotModeAsk => 'پوښتنه';
+
+  @override
+  String get pagesCustomerChatbotModeAgent => 'اجنټ';
+
+  @override
+  String get pagesCustomerChatbotModeAskDescription =>
+      'له اسنادو یا ویب څخه وپوښتئ (یوازې لوستل)';
+
+  @override
+  String get pagesCustomerChatbotModeAgentDescription =>
+      'د محصول لټون سره بشپړ AI مرستیال';
+
+  @override
+  String get pagesCustomerChatbotAskModePlaceholder =>
+      'له اسنادو یا ویب څخه وپوښتئ (یوازې لوستل)...';
+
+  @override
+  String get pagesCustomerChatbotSourcesLabel => 'سرچینې';
+
+  @override
+  String get pagesCustomerChatbotDocsSource => 'اسناد';
+
+  @override
+  String get pagesCustomerChatbotWebSource => 'ویب';
+
+  @override
   String get sales15dayView => 'د ۱۵ ورځو پلور';
 
   @override

@@ -2315,6 +2315,54 @@ abstract class AppLocalizations {
   /// **'Page {current} of {last} ({total} total)'**
   String paginationSummary(int current, int last, int total);
 
+  /// Label for Ask (read-only docs/web) AI mode button
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get pagesCustomerChatbotModeAsk;
+
+  /// Label for default Agent AI mode
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get pagesCustomerChatbotModeAgent;
+
+  /// Description for Ask mode
+  ///
+  /// In en, this message translates to:
+  /// **'Ask from docs or web (read-only)'**
+  String get pagesCustomerChatbotModeAskDescription;
+
+  /// Description for Agent mode
+  ///
+  /// In en, this message translates to:
+  /// **'Full AI assistant with product search'**
+  String get pagesCustomerChatbotModeAgentDescription;
+
+  /// Composer placeholder shown while in Ask mode
+  ///
+  /// In en, this message translates to:
+  /// **'Ask from docs or web (read-only)...'**
+  String get pagesCustomerChatbotAskModePlaceholder;
+
+  /// Heading label above source citation chips
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get pagesCustomerChatbotSourcesLabel;
+
+  /// Badge label for documentation citation sources
+  ///
+  /// In en, this message translates to:
+  /// **'Docs'**
+  String get pagesCustomerChatbotDocsSource;
+
+  /// Badge label for web citation sources
+  ///
+  /// In en, this message translates to:
+  /// **'Web'**
+  String get pagesCustomerChatbotWebSource;
+
   /// No description provided for @sales15dayView.
   ///
   /// In en, this message translates to:

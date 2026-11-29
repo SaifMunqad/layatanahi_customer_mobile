@@ -28,7 +28,7 @@ class AiChatSessionsClient {
   /// Lists the authenticated customer's saved chatbot sessions.
   Future<AiSessionsResult> listSessions() async {
     final response = await apiProvider().get(
-      '/v1/customer/chatbot/sessions',
+      '/v1/customer/chatbot/mobile/sessions',
       timeout: const Duration(seconds: 12),
     );
 
@@ -74,16 +74,21 @@ class AiChatSessionsClient {
     );
   }
 
-  /// Explicitly creates a new chat session with an optional [title].
-  Future<ChatSessionSummary?> createSession({String? title}) async {
-    final body = <String, dynamic>{};
+  /// Explicitly creates a new chat session with an optional [title] and [mode].
+  Future<ChatSessionSummary?> createSession({
+    String? title,
+    ChatbotMode mode = ChatbotMode.agent,
+  }) async {
+    final body = <String, dynamic>{
+      'mode': mode.name,
+    };
     if (title != null && title.trim().isNotEmpty) {
       body['title'] = title.trim();
     }
 
     final response = await apiProvider().post(
-      '/v1/customer/chatbot/sessions',
-      body: body.isEmpty ? null : body,
+      '/v1/customer/chatbot/mobile/sessions',
+      body: body,
       timeout: const Duration(seconds: 12),
     );
 
@@ -117,7 +122,7 @@ class AiChatSessionsClient {
     }
 
     final response = await apiProvider().get(
-      '/v1/customer/chatbot/sessions/$cleanUuid',
+      '/v1/customer/chatbot/mobile/sessions/$cleanUuid',
       timeout: const Duration(seconds: 15),
     );
 
@@ -217,12 +222,29 @@ class AiChatSessionsClient {
         }
       }
 
+      ChatbotMode? sessionMode;
+      if (response.data is Map) {
+        final map = response.data as Map;
+        final sessionObj = map['session'] is Map
+            ? map['session'] as Map
+            : (map['data'] is Map && (map['data'] as Map)['session'] is Map
+                ? (map['data'] as Map)['session'] as Map
+                : (map['data'] is Map ? map['data'] as Map : null));
+        final rawMode = map['mode'] ??
+            sessionObj?['mode'] ??
+            (sessionObj?['metadata'] is Map
+                ? (sessionObj!['metadata'] as Map)['mode']
+                : null);
+        sessionMode = ChatbotModeX.tryParse(rawMode);
+      }
+
       setActiveSessionUuid(cleanUuid);
       return AiSessionMessagesResult(
         success: true,
         sessionUuid: cleanUuid,
         messages: messages,
         statusCode: response.statusCode,
+        mode: sessionMode,
       );
     }
 
@@ -242,7 +264,7 @@ class AiChatSessionsClient {
     }
 
     final response = await apiProvider().delete(
-      '/v1/customer/chatbot/sessions/$cleanUuid',
+      '/v1/customer/chatbot/mobile/sessions/$cleanUuid',
       timeout: const Duration(seconds: 12),
     );
 
@@ -260,7 +282,7 @@ class AiChatSessionsClient {
     setActiveSessionUuid(null);
     hydrator.clear();
     try {
-      final res = await apiProvider().post('/v1/customer/chatbot/clear-history');
+      final res = await apiProvider().post('/v1/customer/chatbot/mobile/clear-history');
       return res.isSuccess;
     } catch (_) {
       return false;

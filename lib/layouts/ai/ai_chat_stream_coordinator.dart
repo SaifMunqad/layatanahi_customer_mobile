@@ -18,6 +18,8 @@ class AiChatStreamCoordinator extends ChangeNotifier {
   int _nextMsgId = 1;
   bool _lastLoggedIn = AppController.instance.isLoggedIn;
   String _lastAuthIdentity = _currentAuthIdentity();
+  ChatbotMode _mode = AiChatService.instance.mode;
+  bool _isThinkingExpanded = AiChatService.instance.thinkingExpanded;
 
   /// Read-only list of conversation turns currently displayed.
   List<AiChatMessage> get messages => List.unmodifiable(_messages);
@@ -34,8 +36,73 @@ class AiChatStreamCoordinator extends ChangeNotifier {
   /// Current backend status code (e.g. `thinking`, `searching_products`).
   String? get activeStatusCode => _activeStatusCode;
 
+  /// Currently selected assistant operational mode (`agent` by default).
+  ChatbotMode get mode => _mode;
+
+  /// Whether the AI thinking dropdown card should be expanded.
+  bool get isThinkingExpanded => _isThinkingExpanded;
+
   /// Whether any stream or session load operation is currently running.
   bool get isBusy => _isSending || _isLoadingSession;
+
+  /// Loads persisted user preferences (`mode` and `thinkingExpanded`).
+  Future<void> loadSavedPreferences() async {
+    final savedMode = await AiChatService.instance.loadSavedMode();
+    final savedThinking =
+        await AiChatService.instance.loadSavedThinkingExpanded();
+    var changed = false;
+    if (savedMode != _mode) {
+      _mode = savedMode;
+      changed = true;
+    }
+    if (savedThinking != _isThinkingExpanded) {
+      _isThinkingExpanded = savedThinking;
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
+  /// Loads the persisted mode preference (`customer_chatbot_mode`).
+  Future<void> loadSavedMode() async {
+    final saved = await AiChatService.instance.loadSavedMode();
+    if (saved != _mode) {
+      _mode = saved;
+      notifyListeners();
+    }
+  }
+
+  /// Updates and persists whether the Thinking dropdown card is expanded.
+  Future<void> setThinkingExpanded(bool expanded) async {
+    if (_isThinkingExpanded != expanded) {
+      _isThinkingExpanded = expanded;
+      notifyListeners();
+    }
+    await AiChatService.instance.setThinkingExpanded(expanded);
+  }
+
+  /// Toggles and persists the Thinking dropdown card expansion preference.
+  Future<void> toggleThinkingExpanded() {
+    return setThinkingExpanded(!_isThinkingExpanded);
+  }
+
+  /// Updates and persists the active [ChatbotMode].
+  Future<void> setMode(ChatbotMode nextMode) async {
+    if (_mode == nextMode || isBusy) {
+      return;
+    }
+    _mode = nextMode;
+    notifyListeners();
+    await AiChatService.instance.setMode(nextMode);
+  }
+
+  /// Toggles between [ChatbotMode.ask] and the default [ChatbotMode.agent].
+  Future<void> toggleAskMode() {
+    return setMode(
+      _mode == ChatbotMode.ask ? ChatbotMode.agent : ChatbotMode.ask,
+    );
+  }
 
   static String _currentAuthIdentity() {
     final ctrl = AppController.instance;
@@ -148,11 +215,17 @@ class AiChatStreamCoordinator extends ChangeNotifier {
 
     cancelStream();
     final chunkBuffer = StringBuffer();
-    _streamSubscription = AiChatService.instance.streamMessage(query).listen(
+    final thinkingBuffer = StringBuffer();
+    final thinkingJobs = <String>[];
+    _streamSubscription = AiChatService.instance
+        .streamMessage(query, mode: _mode)
+        .listen(
       (event) => _handleStreamEvent(
         assistantId,
         query,
         chunkBuffer,
+        thinkingBuffer,
+        thinkingJobs,
         event,
         readL10n: readL10n,
         onForceScroll: onForceScroll,
@@ -193,6 +266,8 @@ class AiChatStreamCoordinator extends ChangeNotifier {
     String assistantId,
     String query,
     StringBuffer chunkBuffer,
+    StringBuffer thinkingBuffer,
+    List<String> thinkingJobs,
     AiStreamEvent event, {
     required AppLocalizations? Function() readL10n,
     required VoidCallback onForceScroll,
@@ -203,15 +278,34 @@ class AiChatStreamCoordinator extends ChangeNotifier {
 
     if (event is AiStreamStatusEvent) {
       _activeStatusCode = event.status;
-      final customMsg = event.message?.trim() ?? '';
+      final customMsg =
+          (event.message ?? event.intentLabel ?? '').trim();
+      final label = customMsg.isNotEmpty
+          ? customMsg
+          : aiLocalizedStatusLabel(event.status, readL10n());
+      if (label.isNotEmpty && !thinkingJobs.contains(label)) {
+        thinkingJobs.add(label);
+      }
       _messages[idx] = _messages[idx].copyWith(
-        statusHint: customMsg.isNotEmpty
-            ? customMsg
-            : aiLocalizedStatusLabel(event.status, readL10n()),
+        statusHint: label,
+        thinkingJobs: List.unmodifiable(thinkingJobs),
       );
       notifyListeners();
+      onThrottledScroll();
+    } else if (event is AiStreamThoughtEvent) {
+      if (event.thought.isNotEmpty) {
+        thinkingBuffer.write(event.thought);
+        _messages[idx] = _messages[idx].copyWith(
+          thinkingText: thinkingBuffer.toString(),
+        );
+        notifyListeners();
+        onThrottledScroll();
+      }
     } else if (event is AiStreamChunkEvent) {
       if (event.chunk.isNotEmpty) chunkBuffer.write(event.chunk);
+      if (event.mode != null) {
+        _mode = event.mode!;
+      }
       _messages[idx] = _messages[idx].copyWith(
         messageId: event.messageId,
         text: chunkBuffer.toString(),
@@ -219,6 +313,9 @@ class AiChatStreamCoordinator extends ChangeNotifier {
         suggestions: event.suggestions.isNotEmpty
             ? event.suggestions
             : _messages[idx].suggestions,
+        sources: event.sources.isNotEmpty
+            ? event.sources
+            : _messages[idx].sources,
         isLoading: false,
         isStreaming: !event.isFinal,
       );
@@ -228,15 +325,32 @@ class AiChatStreamCoordinator extends ChangeNotifier {
       final res = event.response;
       _isSending = false;
       _activeStatusCode = null;
+      if (res.mode != null) {
+        _mode = res.mode!;
+      }
+      final mergedJobs = <String>[...thinkingJobs];
+      for (final job in res.jobs) {
+        if (job.isNotEmpty && !mergedJobs.contains(job)) {
+          mergedJobs.add(job);
+        }
+      }
+      final preservedThinking = thinkingBuffer.toString().trim().isNotEmpty
+          ? thinkingBuffer.toString()
+          : _messages[idx].thinkingText;
       _messages[idx] = _messages[idx].copyWith(
         messageId: res.messageId,
         text: res.message.isNotEmpty ? res.message : chunkBuffer.toString(),
         cards: res.cards,
         suggestions: res.suggestions,
+        sources: res.sources.isNotEmpty
+            ? res.sources
+            : _messages[idx].sources,
         isLoading: false,
         isStreaming: false,
         isBlocked: res.blocked,
         clearStatusHint: true,
+        thinkingText: preservedThinking,
+        thinkingJobs: List.unmodifiable(mergedJobs),
       );
       if (res.suggestions.isNotEmpty) _currentSuggestions = res.suggestions;
       notifyListeners();
@@ -306,6 +420,9 @@ class AiChatStreamCoordinator extends ChangeNotifier {
 
     final result = await AiChatService.instance.loadSessionMessages(sessionUuid);
     if (result.success) {
+      final resolvedMode = result.mode ?? ChatbotMode.agent;
+      _mode = resolvedMode;
+      unawaited(AiChatService.instance.setMode(resolvedMode));
       applyLoadedSessionMessages(result.messages, readL10n());
       onForceScroll();
       return null;

@@ -193,7 +193,9 @@ class _AiHistorySheetState extends State<AiHistorySheet> {
                   children: [
                     Icon(
                       Icons.history_rounded,
-                      color: widget.brandColor,
+                      color: isDark
+                          ? Colors.white
+                          : const Color(0xFF18181B),
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -249,8 +251,8 @@ class _AiHistorySheetState extends State<AiHistorySheet> {
                       isDense: true,
                       filled: true,
                       fillColor: isDark
-                          ? const Color(0xFF1E2630)
-                          : Colors.grey.shade100,
+                          ? const Color(0xFF1C1C1F)
+                          : const Color(0xFFF4F4F5),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:layatanahi_mobile/models/chat_source.dart';
+
 /// Default upper limit for customer chatbot message characters.
 const int aiMaxMessageLength = 4000;
 
@@ -16,6 +18,7 @@ Map<String, dynamic> buildAiMessagePayload(
   String? audio,
   bool voiceEnabled = false,
   bool stream = false,
+  ChatbotMode mode = ChatbotMode.agent,
 }) {
   final clean = text.trim();
   final boundedMessage = clean.length > aiMaxMessageLength
@@ -24,7 +27,9 @@ Map<String, dynamic> buildAiMessagePayload(
 
   final effectiveSessionUuid = (sessionUuid ?? activeSessionUuid)?.trim();
 
-  final payload = <String, dynamic>{};
+  final payload = <String, dynamic>{
+    'mode': mode.name,
+  };
   if (boundedMessage.isNotEmpty) {
     payload['message'] = boundedMessage;
   }

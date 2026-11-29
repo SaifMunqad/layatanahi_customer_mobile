@@ -2,8 +2,38 @@ import 'dart:convert';
 
 import 'package:layatanahi_mobile/models/ai_batch_cards.dart';
 import 'package:layatanahi_mobile/models/ai_entity_models.dart';
+import 'package:layatanahi_mobile/models/chat_source.dart';
 
 export 'package:layatanahi_mobile/models/ai_chat_session.dart';
+
+/// Parses backend `jobs` / `thinking_jobs` arrays (strings or maps) into clean labels.
+List<String> parseAiThinkingJobs(dynamic raw) {
+  if (raw is! List) return const [];
+  final result = <String>[];
+  final seen = <String>{};
+  for (final item in raw) {
+    String label = '';
+    if (item is String) {
+      label = item.trim();
+    } else if (item is Map) {
+      final candidate =
+          item['label'] ??
+          item['title'] ??
+          item['name'] ??
+          item['intent_label'] ??
+          item['message'] ??
+          item['description'] ??
+          item['status'];
+      label = candidate?.toString().trim() ?? '';
+    } else if (item != null) {
+      label = item.toString().trim();
+    }
+    if (label.isNotEmpty && seen.add(label)) {
+      result.add(label);
+    }
+  }
+  return result;
+}
 
 /// Persisted message turn returned from the chatbot session history endpoint.
 class ChatHistoryMessage {
@@ -40,6 +70,18 @@ class ChatHistoryMessage {
   /// Whether the response was flagged or blocked by moderation.
   final bool blocked;
 
+  /// Citation sources attached to this message turn.
+  final List<ChatSource> sources;
+
+  /// Operational mode recorded for this message turn, if provided.
+  final ChatbotMode? mode;
+
+  /// Pipeline jobs/steps recorded for this message turn, if provided.
+  final List<String> jobs;
+
+  /// Reasoning/thought text recorded for this message turn, if provided.
+  final String? thinkingText;
+
   /// Creates a [ChatHistoryMessage].
   const ChatHistoryMessage({
     this.id,
@@ -53,6 +95,10 @@ class ChatHistoryMessage {
     this.provider,
     this.audio,
     this.blocked = false,
+    this.sources = const [],
+    this.mode,
+    this.jobs = const [],
+    this.thinkingText,
   });
 
   /// Whether this turn originated from the customer rather than the assistant.
@@ -77,6 +123,10 @@ class ChatHistoryMessage {
       provider: provider,
       audio: audio,
       blocked: blocked,
+      sources: sources,
+      mode: mode,
+      jobs: jobs,
+      thinkingText: thinkingText,
     );
   }
 
@@ -193,10 +243,21 @@ class ChatHistoryMessage {
     final entities = parseAiEntities(json['entities']);
     final entityIds = parseAiGroupedEntityIds(json['entity_ids']);
     final cards = parseAiDirectCards(json);
+    final rawSources = extractChatSources(rawJson);
+    final sources = rawSources.isNotEmpty ? rawSources : extractChatSources(json);
+    final mode = ChatbotModeX.tryParse(json['mode']);
+    final jobs = parseAiThinkingJobs(json['jobs'] ?? json['thinking_jobs']);
+    final thinkingRaw = (json['thinking'] ??
+            json['thought'] ??
+            json['thinking_text'] ??
+            json['reasoning'])
+        ?.toString()
+        .trim();
     if (botText.isNotEmpty ||
         cards.isNotEmpty ||
         entities.isNotEmpty ||
-        entityIds.isNotEmpty) {
+        entityIds.isNotEmpty ||
+        sources.isNotEmpty) {
       result.add(
         ChatHistoryMessage(
           id: idStr != null ? '${idStr}_a' : null,
@@ -210,6 +271,12 @@ class ChatHistoryMessage {
           provider: json['provider']?.toString(),
           audio: json['audio']?.toString(),
           blocked: json['blocked'] == true,
+          sources: sources,
+          mode: mode,
+          jobs: jobs,
+          thinkingText: (thinkingRaw != null && thinkingRaw.isNotEmpty)
+              ? thinkingRaw
+              : null,
         ),
       );
     }
@@ -243,6 +310,16 @@ class ChatHistoryMessage {
     final entities = parseAiEntities(json['entities']);
     final entityIds = parseAiGroupedEntityIds(json['entity_ids']);
     final cards = parseAiDirectCards(json);
+    final rawSources = extractChatSources(rawJson);
+    final sources = rawSources.isNotEmpty ? rawSources : extractChatSources(json);
+    final mode = ChatbotModeX.tryParse(json['mode']);
+    final jobs = parseAiThinkingJobs(json['jobs'] ?? json['thinking_jobs']);
+    final thinkingRaw = (json['thinking'] ??
+            json['thought'] ??
+            json['thinking_text'] ??
+            json['reasoning'])
+        ?.toString()
+        .trim();
 
     final rawTs = json['created_at'] ?? json['timestamp'];
     final ts = rawTs != null ? DateTime.tryParse(rawTs.toString()) : null;
@@ -259,6 +336,11 @@ class ChatHistoryMessage {
       provider: json['provider']?.toString(),
       audio: json['audio']?.toString(),
       blocked: json['blocked'] == true,
+      sources: sources,
+      mode: mode,
+      jobs: jobs,
+      thinkingText:
+          (thinkingRaw != null && thinkingRaw.isNotEmpty) ? thinkingRaw : null,
     );
   }
 }
@@ -305,6 +387,15 @@ class AiChatResponse {
   /// Optional error message when [success] is `false`.
   final String? errorMessage;
 
+  /// Citation sources returned for this turn (Ask mode or grounded replies).
+  final List<ChatSource> sources;
+
+  /// Operational mode reported by the backend (`ask` or `agent`).
+  final ChatbotMode? mode;
+
+  /// Pipeline jobs executed during generation (`jobs` field in `done`).
+  final List<String> jobs;
+
   /// Creates an [AiChatResponse].
   const AiChatResponse({
     required this.success,
@@ -320,6 +411,9 @@ class AiChatResponse {
     this.blocked = false,
     this.statusCode,
     this.errorMessage,
+    this.sources = const [],
+    this.mode,
+    this.jobs = const [],
   });
 
   /// Whether the request failed due to an expired or missing auth token.
@@ -327,5 +421,5 @@ class AiChatResponse {
 
   @override
   String toString() =>
-      'AiChatResponse(success: $success, cards: ${cards.totalCards}, suggestions: ${suggestions.length})';
+      'AiChatResponse(success: $success, cards: ${cards.totalCards}, suggestions: ${suggestions.length}, sources: ${sources.length})';
 }

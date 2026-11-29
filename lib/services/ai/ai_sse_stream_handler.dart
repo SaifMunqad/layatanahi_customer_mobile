@@ -23,6 +23,7 @@ Stream<AiStreamEvent> streamAiChatMessage({
   Map<String, dynamic>? confirmedMatch,
   String? audio,
   bool voiceEnabled = false,
+  ChatbotMode mode = ChatbotMode.agent,
 }) {
   final controller = StreamController<AiStreamEvent>();
   StreamSubscription<String>? linesSub;
@@ -83,6 +84,7 @@ Stream<AiStreamEvent> streamAiChatMessage({
       audio: audio,
       voiceEnabled: voiceEnabled,
       stream: true,
+      mode: mode,
     );
 
     try {

@@ -1,4 +1,5 @@
 import 'package:layatanahi_mobile/models/ai_chat_models.dart';
+import 'package:layatanahi_mobile/models/chat_source.dart';
 
 /// Summary descriptor for a saved customer AI chat session.
 class ChatSessionSummary {
@@ -20,6 +21,9 @@ class ChatSessionSummary {
   /// Preview snippet of the latest message.
   final String? lastMessage;
 
+  /// Session operational mode, if reported (`ask` or `agent`).
+  final ChatbotMode? mode;
+
   /// Creates a [ChatSessionSummary].
   const ChatSessionSummary({
     required this.uuid,
@@ -28,6 +32,7 @@ class ChatSessionSummary {
     this.updatedAt,
     this.messageCount,
     this.lastMessage,
+    this.mode,
   });
 
   /// Parses a [ChatSessionSummary] from JSON.
@@ -85,6 +90,9 @@ class ChatSessionSummary {
       json['updated_at'] ?? json['last_message_at'] ?? json['last_activity_at'],
     );
 
+    final rawMode = json['mode'] ??
+        (json['metadata'] is Map ? (json['metadata'] as Map)['mode'] : null);
+
     return ChatSessionSummary(
       uuid: rawUuid,
       title: rawTitle,
@@ -97,6 +105,7 @@ class ChatSessionSummary {
                   ? (json['messages'] as List).length
                   : null)),
       lastMessage: preview,
+      mode: ChatbotModeX.tryParse(rawMode),
     );
   }
 }
@@ -144,6 +153,9 @@ class AiSessionMessagesResult {
   /// Optional error message when [success] is `false`.
   final String? errorMessage;
 
+  /// Session operational mode returned by the backend, if present.
+  final ChatbotMode? mode;
+
   /// Creates an [AiSessionMessagesResult].
   const AiSessionMessagesResult({
     required this.success,
@@ -151,6 +163,7 @@ class AiSessionMessagesResult {
     this.messages = const [],
     this.statusCode,
     this.errorMessage,
+    this.mode,
   });
 
   /// Whether the request failed due to an expired or missing auth token.

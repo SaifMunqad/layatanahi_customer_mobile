@@ -31,6 +31,8 @@ class AiSseFrameDispatcher {
   List<EntityReference> _lastChunkEntities = const [];
   GroupedEntityIds _lastChunkEntityIds = const GroupedEntityIds();
   List<String> _lastChunkSuggestions = const [];
+  List<ChatSource> _lastChunkSources = const [];
+  ChatbotMode? _lastChunkMode;
   String? _lastChunkMessageId;
 
   /// Whether a terminal (`done` or `error`) event has been dispatched.
@@ -60,19 +62,32 @@ class AiSseFrameDispatcher {
           onSessionUuid(evtSession);
         }
         final status = (json?['status'] ?? trimmedData).toString().trim();
-        final msg = json?['message']?.toString();
-        return AiStreamStatusEvent(status: status, message: msg);
+        final intent = json?['intent']?.toString().trim();
+        final intentLabel = json?['intent_label']?.toString().trim();
+        final rawMsg = json?['message']?.toString().trim();
+        final msg = (rawMsg != null && rawMsg.isNotEmpty)
+            ? rawMsg
+            : (intentLabel != null && intentLabel.isNotEmpty
+                ? intentLabel
+                : null);
+        return AiStreamStatusEvent(
+          status: status,
+          message: msg,
+          intent: intent,
+          intentLabel: intentLabel,
+        );
 
       case 'thought':
         final thought =
-            (json?['thought'] ??
-                    json?['chunk'] ??
+            (json?['chunk'] ??
+                    json?['thought'] ??
                     json?['text'] ??
                     trimmedData)
                 .toString();
         return AiStreamThoughtEvent(thought: thought);
 
       case 'chunk':
+      case 'message':
         return _handleChunkFrame(json, trimmedData);
 
       case 'done':
@@ -101,9 +116,12 @@ class AiSseFrameDispatcher {
     if (evtSession != null && evtSession.isNotEmpty) {
       onSessionUuid(evtSession);
     }
-    final chunkText =
-        (json?['chunk'] ?? json?['text'] ?? (json == null ? trimmedData : ''))
-            .toString();
+    final chunkText = (json?['chunk'] ??
+            json?['delta'] ??
+            json?['text'] ??
+            json?['content'] ??
+            (json == null ? trimmedData : ''))
+        .toString();
     final isFinal = json?['is_final'] == true;
     final messageId = json?['message_id']?.toString();
     if (messageId != null && messageId.isNotEmpty) {
@@ -117,6 +135,8 @@ class AiSseFrameDispatcher {
     List<EntityReference> chunkEntities = const [];
     GroupedEntityIds chunkEntityIds = const GroupedEntityIds();
     List<String> chunkSuggestions = const [];
+    List<ChatSource> chunkSources = const [];
+    ChatbotMode? chunkMode = ChatbotModeX.tryParse(json?['mode']);
 
     final nestedData = json?['data'];
     if (nestedData is Map) {
@@ -125,6 +145,8 @@ class AiSseFrameDispatcher {
       chunkEntities = parseAiEntities(dataMap['entities']);
       chunkEntityIds = parseAiGroupedEntityIds(dataMap['entity_ids']);
       chunkSuggestions = parseAiSuggestions(dataMap['suggestions']);
+      chunkSources = extractChatSources(dataMap);
+      chunkMode ??= ChatbotModeX.tryParse(dataMap['mode']);
       if (chunkCards.isNotEmpty) {
         _lastChunkCards = chunkCards;
       }
@@ -138,6 +160,15 @@ class AiSseFrameDispatcher {
         _lastChunkSuggestions = chunkSuggestions;
       }
     }
+    if (chunkSources.isEmpty && json != null) {
+      chunkSources = extractChatSources(json);
+    }
+    if (chunkSources.isNotEmpty) {
+      _lastChunkSources = chunkSources;
+    }
+    if (chunkMode != null) {
+      _lastChunkMode = chunkMode;
+    }
 
     return AiStreamChunkEvent(
       chunk: chunkText,
@@ -147,6 +178,8 @@ class AiSseFrameDispatcher {
       entities: chunkEntities,
       entityIds: chunkEntityIds,
       suggestions: chunkSuggestions,
+      sources: chunkSources,
+      mode: chunkMode,
     );
   }
 
@@ -154,9 +187,23 @@ class AiSseFrameDispatcher {
     sawTerminal = true;
     final map =
         json ?? <String, dynamic>{'message': _accumulatedChunks.toString()};
-    if ((map['message'] == null || map['message'].toString().isEmpty) &&
-        _accumulatedChunks.isNotEmpty) {
+    final nested = map['data'] is Map
+        ? Map<String, dynamic>.from(map['data'] as Map)
+        : null;
+    final existingMessage = (map['message'] ??
+            nested?['message'] ??
+            map['reply'] ??
+            nested?['reply'] ??
+            map['response'] ??
+            map['answer'] ??
+            map['content'] ??
+            '')
+        .toString();
+    if (existingMessage.trim().isEmpty && _accumulatedChunks.isNotEmpty) {
       map['message'] = _accumulatedChunks.toString();
+    } else if ((map['message'] == null || map['message'].toString().isEmpty) &&
+        existingMessage.isNotEmpty) {
+      map['message'] = existingMessage;
     }
     if (map['message_id'] == null && _lastChunkMessageId != null) {
       map['message_id'] = _lastChunkMessageId;
@@ -169,6 +216,12 @@ class AiSseFrameDispatcher {
     }
     if (map['entity_ids'] == null && _lastChunkEntityIds.isNotEmpty) {
       map['entity_ids'] = _lastChunkEntityIds.toJson();
+    }
+    if (extractChatSources(map).isEmpty && _lastChunkSources.isNotEmpty) {
+      map['sources'] = _lastChunkSources.map((s) => s.toJson()).toList();
+    }
+    if (map['mode'] == null && _lastChunkMode != null) {
+      map['mode'] = _lastChunkMode!.name;
     }
     final response = await hydrateResponse(
       map,

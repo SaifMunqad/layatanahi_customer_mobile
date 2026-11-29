@@ -4,6 +4,7 @@ library;
 import 'package:layatanahi_mobile/models/ai_batch_cards.dart';
 import 'package:layatanahi_mobile/models/ai_chat_models.dart';
 import 'package:layatanahi_mobile/models/ai_entity_models.dart';
+import 'package:layatanahi_mobile/models/chat_source.dart';
 
 /// Base event emitted by [AiChatService.streamMessage] during SSE streaming.
 sealed class AiStreamEvent {
@@ -20,8 +21,19 @@ class AiStreamStatusEvent extends AiStreamEvent {
   /// Optional localized or human-readable status message.
   final String? message;
 
+  /// Optional detected intent key.
+  final String? intent;
+
+  /// Optional human-readable intent label.
+  final String? intentLabel;
+
   /// Creates an [AiStreamStatusEvent].
-  const AiStreamStatusEvent({required this.status, this.message});
+  const AiStreamStatusEvent({
+    required this.status,
+    this.message,
+    this.intent,
+    this.intentLabel,
+  });
 }
 
 /// Optional intermediate reasoning chunk emitted by `event: thought`.
@@ -56,6 +68,12 @@ class AiStreamChunkEvent extends AiStreamEvent {
   /// Suggested follow-up prompts attached to the chunk.
   final List<String> suggestions;
 
+  /// Citation sources attached to the chunk (typically on the final chunk).
+  final List<ChatSource> sources;
+
+  /// Operational mode attached to the chunk (`ask` or `agent`).
+  final ChatbotMode? mode;
+
   /// Creates an [AiStreamChunkEvent].
   const AiStreamChunkEvent({
     required this.chunk,
@@ -65,6 +83,8 @@ class AiStreamChunkEvent extends AiStreamEvent {
     this.entities = const [],
     this.entityIds = const GroupedEntityIds(),
     this.suggestions = const [],
+    this.sources = const [],
+    this.mode,
   });
 }
 

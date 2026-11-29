@@ -1206,6 +1206,33 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String get pagesCustomerChatbotModeAsk => 'پرسش';
+
+  @override
+  String get pagesCustomerChatbotModeAgent => 'دستیار';
+
+  @override
+  String get pagesCustomerChatbotModeAskDescription =>
+      'پرسش از اسناد یا وب (فقط خواندنی)';
+
+  @override
+  String get pagesCustomerChatbotModeAgentDescription =>
+      'دستیار کامل هوش مصنوعی با جستجوی محصول';
+
+  @override
+  String get pagesCustomerChatbotAskModePlaceholder =>
+      'از اسناد یا وب بپرسید (فقط خواندنی)...';
+
+  @override
+  String get pagesCustomerChatbotSourcesLabel => 'منابع';
+
+  @override
+  String get pagesCustomerChatbotDocsSource => 'اسناد';
+
+  @override
+  String get pagesCustomerChatbotWebSource => 'وب';
+
+  @override
   String get sales15dayView => 'فروشات 15 روزه';
 
   @override
@@ -5240,6 +5267,33 @@ class AppLocalizationsFaAf extends AppLocalizationsFa {
   String paginationSummary(int current, int last, int total) {
     return 'صفحه $current از $last (مجموع $total)';
   }
+
+  @override
+  String get pagesCustomerChatbotModeAsk => 'پرسش';
+
+  @override
+  String get pagesCustomerChatbotModeAgent => 'دستیار';
+
+  @override
+  String get pagesCustomerChatbotModeAskDescription =>
+      'پرسش از اسناد یا وب (فقط خواندنی)';
+
+  @override
+  String get pagesCustomerChatbotModeAgentDescription =>
+      'دستیار کامل هوش مصنوعی با جستجوی محصول';
+
+  @override
+  String get pagesCustomerChatbotAskModePlaceholder =>
+      'از اسناد یا وب بپرسید (فقط خواندنی)...';
+
+  @override
+  String get pagesCustomerChatbotSourcesLabel => 'منابع';
+
+  @override
+  String get pagesCustomerChatbotDocsSource => 'اسناد';
+
+  @override
+  String get pagesCustomerChatbotWebSource => 'وب';
 
   @override
   String get sales15dayView => 'فروشات 15 روزه';

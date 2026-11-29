@@ -76,7 +76,9 @@ class AiHistorySheetBody extends StatelessWidget {
 
     if (loading) {
       return Center(
-        child: CircularProgressIndicator(color: brandColor),
+        child: CircularProgressIndicator(
+          color: isDark ? Colors.white : const Color(0xFF18181B),
+        ),
       );
     }
 
@@ -87,7 +89,11 @@ class AiHistorySheetBody extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.lock_outline_rounded, size: 40, color: brandColor),
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 40,
+                color: isDark ? Colors.white70 : const Color(0xFF18181B),
+              ),
               const SizedBox(height: 12),
               Text(
                 errorMessage ?? 'Sign in to view and sync your saved AI chats.',
@@ -98,7 +104,11 @@ class AiHistorySheetBody extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: brandColor),
+                style: FilledButton.styleFrom(
+                  backgroundColor:
+                      isDark ? Colors.white : const Color(0xFF18181B),
+                  foregroundColor: isDark ? Colors.black : Colors.white,
+                ),
                 onPressed: () async {
                   final ok = await requireSignIn(context);
                   if (ok && context.mounted) {
@@ -206,7 +216,9 @@ class AiHistorySheetBody extends StatelessWidget {
               ),
             ListTile(
               selected: isActive,
-              selectedTileColor: brandColor.withValues(alpha: 0.1),
+              selectedTileColor: isDark
+                  ? const Color(0xFF27272A)
+                  : const Color(0xFFF4F4F5),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -214,7 +226,7 @@ class AiHistorySheetBody extends StatelessWidget {
                 Icons.chat_bubble_outline_rounded,
                 size: 20,
                 color: isActive
-                    ? brandColor
+                    ? (isDark ? Colors.white : brandColor)
                     : (isDark ? Colors.grey.shade400 : Colors.grey.shade600),
               ),
               title: Text(

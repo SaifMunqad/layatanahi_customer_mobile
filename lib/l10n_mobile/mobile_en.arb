@@ -1571,5 +1571,37 @@
         "type": "int"
       }
     }
+  },
+  "pagesCustomerChatbotModeAsk": "Ask",
+  "@pagesCustomerChatbotModeAsk": {
+    "description": "Label for Ask (read-only docs/web) AI mode button"
+  },
+  "pagesCustomerChatbotModeAgent": "Agent",
+  "@pagesCustomerChatbotModeAgent": {
+    "description": "Label for default Agent AI mode"
+  },
+  "pagesCustomerChatbotModeAskDescription": "Ask from docs or web (read-only)",
+  "@pagesCustomerChatbotModeAskDescription": {
+    "description": "Description for Ask mode"
+  },
+  "pagesCustomerChatbotModeAgentDescription": "Full AI assistant with product search",
+  "@pagesCustomerChatbotModeAgentDescription": {
+    "description": "Description for Agent mode"
+  },
+  "pagesCustomerChatbotAskModePlaceholder": "Ask from docs or web (read-only)...",
+  "@pagesCustomerChatbotAskModePlaceholder": {
+    "description": "Composer placeholder shown while in Ask mode"
+  },
+  "pagesCustomerChatbotSourcesLabel": "Sources",
+  "@pagesCustomerChatbotSourcesLabel": {
+    "description": "Heading label above source citation chips"
+  },
+  "pagesCustomerChatbotDocsSource": "Docs",
+  "@pagesCustomerChatbotDocsSource": {
+    "description": "Badge label for documentation citation sources"
+  },
+  "pagesCustomerChatbotWebSource": "Web",
+  "@pagesCustomerChatbotWebSource": {
+    "description": "Badge label for web citation sources"
   }
 }

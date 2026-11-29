@@ -39,6 +39,11 @@ class _AiLayoutState extends State<AiLayout> {
   final AiChatStreamCoordinator _coordinator = AiChatStreamCoordinator();
 
   bool _showScrollToBottom = false;
+  bool _autoFollow = true;
+  bool _isProgrammaticScroll = false;
+  bool _postFrameSyncScheduled = false;
+  double _lastScrollMaxExtent = -1.0;
+  double _lastScrollViewport = -1.0;
   bool _didSeedInitialGreeting = false;
   Locale? _lastLocale;
   DateTime _lastAutoScrollAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -49,6 +54,7 @@ class _AiLayoutState extends State<AiLayout> {
     _focusNode.addListener(_onFocusChanged);
     _scrollController.addListener(_onScrollChanged);
     AppController.instance.addListener(_onAppControllerChanged);
+    unawaited(_coordinator.loadSavedPreferences());
   }
 
   @override
@@ -79,11 +85,61 @@ class _AiLayoutState extends State<AiLayout> {
     }
     final pos = _scrollController.position;
     final awayFromBottom = (pos.maxScrollExtent - pos.pixels) > 160.0;
-    if (awayFromBottom != _showScrollToBottom && mounted) {
+    if (!_isProgrammaticScroll && awayFromBottom != _showScrollToBottom && mounted) {
       setState(() {
         _showScrollToBottom = awayFromBottom;
+        if (!awayFromBottom) {
+          _autoFollow = true;
+        }
       });
     }
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollUpdateNotification &&
+        notification.dragDetails != null) {
+      final metrics = notification.metrics;
+      final distance = metrics.maxScrollExtent - metrics.pixels;
+      final nextAutoFollow = distance <= 80.0;
+      final nextShowPill = distance > 160.0;
+      if (_autoFollow != nextAutoFollow ||
+          _showScrollToBottom != nextShowPill) {
+        setState(() {
+          _autoFollow = nextAutoFollow;
+          _showScrollToBottom = nextShowPill;
+        });
+      }
+      return false;
+    }
+
+    if (notification is ScrollMetricsNotification && _autoFollow) {
+      final metrics = notification.metrics;
+      final changed = metrics.maxScrollExtent != _lastScrollMaxExtent ||
+          metrics.viewportDimension != _lastScrollViewport;
+      if (changed) {
+        _lastScrollMaxExtent = metrics.maxScrollExtent;
+        _lastScrollViewport = metrics.viewportDimension;
+        if ((metrics.maxScrollExtent - metrics.pixels) > 2.0) {
+          _scheduleBottomSnap();
+        }
+      }
+    }
+    return false;
+  }
+
+  void _scheduleBottomSnap() {
+    if (_postFrameSyncScheduled) return;
+    _postFrameSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _postFrameSyncScheduled = false;
+      if (!mounted || !_autoFollow || !_scrollController.hasClients) return;
+      final pos = _scrollController.position;
+      if ((pos.maxScrollExtent - pos.pixels) > 2.0) {
+        _isProgrammaticScroll = true;
+        _scrollController.jumpTo(pos.maxScrollExtent);
+        _isProgrammaticScroll = false;
+      }
+    });
   }
 
   void _onAppControllerChanged() {
@@ -140,10 +196,11 @@ class _AiLayoutState extends State<AiLayout> {
   }
 
   Future<void> _openHistorySheet() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedUuid = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: isDark ? const Color(0xFF111113) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -180,23 +237,54 @@ class _AiLayoutState extends State<AiLayout> {
   }
 
   void _scrollToBottom({bool force = false}) {
-    if (!force && _showScrollToBottom) {
+    if (force) {
+      _autoFollow = true;
+      if (_showScrollToBottom && mounted) {
+        setState(() => _showScrollToBottom = false);
+      }
+    } else if (!_autoFollow) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) {
+      if (!mounted || !_scrollController.hasClients) {
         return;
       }
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
+      final target = _scrollController.position.maxScrollExtent;
+      _isProgrammaticScroll = true;
+      unawaited(
+        _scrollController
+            .animateTo(
+              target,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+            )
+            .whenComplete(() {
+              _isProgrammaticScroll = false;
+              if (!mounted || !_autoFollow || !_scrollController.hasClients) {
+                return;
+              }
+              final pos = _scrollController.position;
+              if ((pos.maxScrollExtent - pos.pixels) > 1.0) {
+                _scrollController.jumpTo(pos.maxScrollExtent);
+              }
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted || !_autoFollow || !_scrollController.hasClients) {
+                  return;
+                }
+                final afterPos = _scrollController.position;
+                if ((afterPos.maxScrollExtent - afterPos.pixels) > 1.0) {
+                  _isProgrammaticScroll = true;
+                  _scrollController.jumpTo(afterPos.maxScrollExtent);
+                  _isProgrammaticScroll = false;
+                }
+              });
+            }),
       );
     });
   }
 
   void _scrollToBottomThrottled() {
-    if (_showScrollToBottom) {
+    if (!_autoFollow) {
       return;
     }
     final now = DateTime.now();
@@ -214,6 +302,10 @@ class _AiLayoutState extends State<AiLayout> {
     final isDark = theme.brightness == Brightness.dark;
     final assistantName =
         l10n?.pagesCustomerChatbotAssistantName ?? 'Layatanahi AI';
+    final hPadding = AppResponsive.horizontalPadding(
+      context,
+      defaultPadding: 16.0,
+    );
 
     return ListenableBuilder(
       listenable: _coordinator,
@@ -226,8 +318,15 @@ class _AiLayoutState extends State<AiLayout> {
         final messages = _coordinator.messages;
         final suggestions = _coordinator.currentSuggestions;
 
+        final scaffoldBg = isDark ? Colors.black : Colors.white;
+        final progressFg =
+            isDark ? Colors.white : widget.brandColor.withValues(alpha: 0.8);
+        final progressBg = isDark
+            ? const Color(0xFF27272A)
+            : const Color(0xFFE4E4E7);
+
         return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
+          backgroundColor: scaffoldBg,
           appBar: AiChatAppBar(
             assistantName: assistantName,
             statusLabel: statusLabel,
@@ -243,33 +342,40 @@ class _AiLayoutState extends State<AiLayout> {
                 if (_coordinator.isLoadingSession)
                   LinearProgressIndicator(
                     minHeight: 2,
-                    color: widget.brandColor,
-                    backgroundColor: widget.brandColor.withValues(alpha: 0.15),
+                    color: progressFg,
+                    backgroundColor: progressBg,
                   ),
                 Expanded(
                   child: Stack(
                     children: [
-                      ListView.builder(
-                        controller: _scrollController,
-                        padding: AppResponsive.padding(
-                          context,
-                          vertical: 12.0,
-                          defaultHorizontal: 16.0,
+                      NotificationListener<ScrollNotification>(
+                        onNotification: _handleScrollNotification,
+                        child: ListView.builder(
+                          controller: _scrollController,
+                          padding: EdgeInsets.fromLTRB(
+                            hPadding,
+                            12.0,
+                            hPadding,
+                            28.0,
+                          ),
+                          itemCount: messages.length,
+                          itemBuilder: (context, index) {
+                            final msg = messages[index];
+                            return AiChatBubble(
+                              key: ValueKey(msg.localId),
+                              message: msg,
+                              brandColor: widget.brandColor,
+                              isDark: isDark,
+                              assistantLabel: assistantName,
+                              thinkingExpanded: _coordinator.isThinkingExpanded,
+                              onToggleThinking:
+                                  _coordinator.toggleThinkingExpanded,
+                              onRetry: msg.isError && msg.retryQuery != null
+                                  ? () => _retryFailedMessage(msg)
+                                  : null,
+                            );
+                          },
                         ),
-                        itemCount: messages.length,
-                        itemBuilder: (context, index) {
-                          final msg = messages[index];
-                          return AiChatBubble(
-                            key: ValueKey(msg.localId),
-                            message: msg,
-                            brandColor: widget.brandColor,
-                            isDark: isDark,
-                            assistantLabel: assistantName,
-                            onRetry: msg.isError && msg.retryQuery != null
-                                ? () => _retryFailedMessage(msg)
-                                : null,
-                          );
-                        },
                       ),
                       if (_showScrollToBottom)
                         AiScrollToBottomPill(
@@ -293,6 +399,8 @@ class _AiLayoutState extends State<AiLayout> {
                   isStreaming: _coordinator.isSending,
                   onSend: _sendMessage,
                   onStop: _coordinator.stopStreaming,
+                  mode: _coordinator.mode,
+                  onToggleAskMode: _coordinator.toggleAskMode,
                 ),
               ],
             ),

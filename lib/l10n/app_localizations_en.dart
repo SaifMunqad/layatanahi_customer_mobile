@@ -1207,6 +1207,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get pagesCustomerChatbotModeAsk => 'Ask';
+
+  @override
+  String get pagesCustomerChatbotModeAgent => 'Agent';
+
+  @override
+  String get pagesCustomerChatbotModeAskDescription =>
+      'Ask from docs or web (read-only)';
+
+  @override
+  String get pagesCustomerChatbotModeAgentDescription =>
+      'Full AI assistant with product search';
+
+  @override
+  String get pagesCustomerChatbotAskModePlaceholder =>
+      'Ask from docs or web (read-only)...';
+
+  @override
+  String get pagesCustomerChatbotSourcesLabel => 'Sources';
+
+  @override
+  String get pagesCustomerChatbotDocsSource => 'Docs';
+
+  @override
+  String get pagesCustomerChatbotWebSource => 'Web';
+
+  @override
   String get sales15dayView => '15 Days Sales';
 
   @override

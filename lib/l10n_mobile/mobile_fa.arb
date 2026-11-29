@@ -368,5 +368,13 @@
   "searchPaymentsHint": "جستجوی شماره فاکتور، سفارش، مرجع...",
   "loadMore": "بارگذاری بیشتر",
   "loadingMore": "در حال بارگذاری بیشتر...",
-  "paginationSummary": "صفحه {current} از {last} (مجموع {total})"
+  "paginationSummary": "صفحه {current} از {last} (مجموع {total})",
+  "pagesCustomerChatbotModeAsk": "پرسش",
+  "pagesCustomerChatbotModeAgent": "دستیار",
+  "pagesCustomerChatbotModeAskDescription": "پرسش از اسناد یا وب (فقط خواندنی)",
+  "pagesCustomerChatbotModeAgentDescription": "دستیار کامل هوش مصنوعی با جستجوی محصول",
+  "pagesCustomerChatbotAskModePlaceholder": "از اسناد یا وب بپرسید (فقط خواندنی)...",
+  "pagesCustomerChatbotSourcesLabel": "منابع",
+  "pagesCustomerChatbotDocsSource": "اسناد",
+  "pagesCustomerChatbotWebSource": "وب"
 }

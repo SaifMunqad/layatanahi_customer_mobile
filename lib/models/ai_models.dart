@@ -8,3 +8,4 @@ export 'ai_entity_models.dart';
 export 'ai_hydrated_cards.dart';
 export 'ai_hydrated_product_card.dart';
 export 'ai_stream_events.dart';
+export 'chat_source.dart';
