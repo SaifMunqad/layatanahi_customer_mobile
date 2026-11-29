@@ -1,12 +1,11 @@
-import 'dart:io';
-
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/services/api/api_models.dart';
 import 'package:layatanahi_mobile/services/app_image_cache_service.dart';
 
-/// Drop-in cached image widget that reads directly from the user's device
-/// disk storage, eliminating redownloads and preserving mobile internet data.
-class AppCachedImage extends StatefulWidget {
+/// Drop-in cached image widget backed by [CachedNetworkImage] and
+/// [AppImageCacheService]'s 7-day persistent disk cache + decoded memory sizing.
+class AppCachedImage extends StatelessWidget {
   /// Remote HTTP(S) image URL to fetch and cache on disk.
   final String? imageUrl;
 
@@ -45,116 +44,27 @@ class AppCachedImage extends StatefulWidget {
   });
 
   @override
-  State<AppCachedImage> createState() => _AppCachedImageState();
-}
-
-class _AppCachedImageState extends State<AppCachedImage> {
-  File? _cachedFile;
-  bool _isLoading = false;
-  int _loadToken = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadImage(canSetState: false);
-  }
-
-  @override
-  void didUpdateWidget(covariant AppCachedImage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.imageUrl != widget.imageUrl) {
-      _loadImage(canSetState: false);
-    }
-  }
-
-  void _loadImage({required bool canSetState}) {
-    final token = ++_loadToken;
-    final url = ApiConfig.resolveImageUrl(widget.imageUrl);
-    if (url == null || url.isEmpty) {
-      if (canSetState) {
-        setState(() {
-          _cachedFile = null;
-          _isLoading = false;
-        });
-      } else {
-        _cachedFile = null;
-        _isLoading = false;
-      }
-      return;
-    }
-
-    final file = AppImageCacheService.instance.getCachedFile(url);
-    if (file != null) {
-      if (canSetState) {
-        setState(() {
-          _cachedFile = file;
-          _isLoading = false;
-        });
-      } else {
-        _cachedFile = file;
-        _isLoading = false;
-      }
-      return;
-    }
-
-    if (canSetState) {
-      setState(() {
-        _cachedFile = null;
-        _isLoading = true;
-      });
-    } else {
-      _cachedFile = null;
-      _isLoading = true;
-    }
-
-    AppImageCacheService.instance
-        .getOrFetchImageFile(url)
-        .then((downloaded) {
-          if (!mounted || token != _loadToken) {
-            return;
-          }
-          if (downloaded != null && downloaded.existsSync()) {
-            setState(() {
-              _cachedFile = downloaded;
-              _isLoading = false;
-            });
-          } else {
-            setState(() {
-              _isLoading = false;
-            });
-          }
-        })
-        .catchError((_) {
-          if (!mounted || token != _loadToken) {
-            return;
-          }
-          setState(() {
-            _isLoading = false;
-          });
-        });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (_cachedFile != null) {
-      return Image.file(
-        _cachedFile!,
-        fit: widget.fit,
-        width: widget.width,
-        height: widget.height,
-        cacheWidth: widget.cacheWidth,
-        cacheHeight: widget.cacheHeight,
-        gaplessPlayback: true,
-        errorBuilder: (context, error, stackTrace) =>
-            widget.errorWidget ?? const SizedBox.shrink(),
-      );
+    final url = ApiConfig.resolveImageUrl(imageUrl);
+    if (url == null || url.isEmpty) {
+      return errorWidget ?? const SizedBox.shrink();
     }
 
-    if (_isLoading) {
-      return widget.placeholder ??
+    return CachedNetworkImage(
+      imageUrl: url,
+      cacheManager: AppImageCacheService.instance.cacheManager,
+      fit: fit,
+      width: width,
+      height: height,
+      memCacheWidth: cacheWidth,
+      memCacheHeight: cacheHeight,
+      fadeInDuration: const Duration(milliseconds: 160),
+      fadeOutDuration: const Duration(milliseconds: 120),
+      placeholder: (context, _) =>
+          placeholder ??
           Container(
-            width: widget.width,
-            height: widget.height,
+            width: width,
+            height: height,
             color: Colors.black12,
             child: const Center(
               child: SizedBox(
@@ -163,9 +73,8 @@ class _AppCachedImageState extends State<AppCachedImage> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             ),
-          );
-    }
-
-    return widget.errorWidget ?? const SizedBox.shrink();
+          ),
+      errorWidget: (context, _, _) => errorWidget ?? const SizedBox.shrink(),
+    );
   }
 }

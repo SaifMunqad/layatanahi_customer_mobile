@@ -1,6 +1,5 @@
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/api/api_models.dart';
-import 'package:layatanahi_mobile/services/app_database.dart';
 import 'package:layatanahi_mobile/services/secure_token_storage.dart';
 
 /// Builds standard Layatanahi HTTP headers including locale headers
@@ -34,10 +33,6 @@ Future<Map<String, String>> buildApiRequestHeaders(
         token =
             SecureTokenStorage.instance.cachedToken ??
             await SecureTokenStorage.instance.readToken();
-      }
-      if ((token == null || token.isEmpty) && AppDatabase.instance.isOpen) {
-        final session = await AppDatabase.instance.getActiveUserSession();
-        token = session?.authToken;
       }
       if (token != null && token.trim().isNotEmpty) {
         headers['Authorization'] = 'Bearer ${token.trim()}';

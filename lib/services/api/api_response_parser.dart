@@ -5,10 +5,16 @@ import 'package:layatanahi_mobile/services/api/api_models.dart';
 import 'package:layatanahi_mobile/services/app_log_service.dart';
 
 /// Parses an HTTP [response] into an [ApiResponse], extracting Laravel
-/// validation messages and recording network errors on non-2xx statuses.
+/// validation messages, `ETag` headers, handling `304 Not Modified`, and
+/// recording network errors on non-2xx/304 statuses.
 ApiResponse parseHttpApiResponse(http.Response response) {
   final code = response.statusCode;
   final isSuccess = code >= 200 && code < 300;
+  final etag = _extractEtag(response.headers);
+
+  if (code == 304) {
+    return ApiResponse.notModified(etag: etag);
+  }
 
   dynamic decodedData;
   String? message;
@@ -44,7 +50,7 @@ ApiResponse parseHttpApiResponse(http.Response response) {
   }
 
   if (isSuccess) {
-    return ApiResponse.success(code, decodedData, message);
+    return ApiResponse.success(code, decodedData, message, etag);
   }
 
   final errorMsg = message ?? 'Server returned status $code';
@@ -56,4 +62,16 @@ ApiResponse parseHttpApiResponse(http.Response response) {
     error: errorMsg,
   );
   return ApiResponse.error(code, errorMsg, decodedData);
+}
+
+String? _extractEtag(Map<String, String> headers) {
+  for (final entry in headers.entries) {
+    if (entry.key.toLowerCase() == 'etag') {
+      final cleaned = entry.value.trim();
+      if (cleaned.isNotEmpty) {
+        return cleaned;
+      }
+    }
+  }
+  return null;
 }

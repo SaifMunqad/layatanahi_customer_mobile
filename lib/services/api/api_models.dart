@@ -72,21 +72,42 @@ class ApiResponse {
   /// Whether [statusCode] indicates an HTTP `2xx` success response.
   final bool isSuccess;
 
+  /// Optional HTTP `ETag` response header for conditional `If-None-Match` requests.
+  final String? etag;
+
   /// Creates an [ApiResponse].
   const ApiResponse({
     required this.statusCode,
     required this.isSuccess,
     this.data,
     this.message,
+    this.etag,
   });
 
   /// Creates a successful [ApiResponse].
-  factory ApiResponse.success(int statusCode, dynamic data, [String? message]) {
+  factory ApiResponse.success(
+    int statusCode,
+    dynamic data, [
+    String? message,
+    String? etag,
+  ]) {
     return ApiResponse(
       statusCode: statusCode,
       isSuccess: true,
       data: data,
       message: message,
+      etag: etag,
+    );
+  }
+
+  /// Creates a conditional `304 Not Modified` [ApiResponse].
+  factory ApiResponse.notModified({String? etag, String? message}) {
+    return ApiResponse(
+      statusCode: 304,
+      isSuccess: false,
+      data: null,
+      message: message,
+      etag: etag,
     );
   }
 
