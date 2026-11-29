@@ -7,8 +7,11 @@ import 'package:layatanahi_mobile/components/brand_card.dart';
 import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/components/variant_search_card.dart';
+import 'package:layatanahi_mobile/layouts/app_layout.dart';
 import 'package:layatanahi_mobile/layouts/discover_layout.dart';
+import 'package:layatanahi_mobile/layouts/home_layout.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/app_data_manager.dart';
 import 'package:layatanahi_mobile/services/discover_search_service.dart';
 
 void main() {
@@ -573,6 +576,67 @@ void main() {
       expect(find.text('Popular Topics'), findsNothing);
       expect(find.text('Technology'), findsNothing);
     });
+
+    testWidgets(
+      'Discover categories cards match Home -> Categories card size in portrait and landscape',
+      (tester) async {
+        AppDataManager.instance.setTestData(
+          categories: const [
+            CategoryItem(id: '1', title: 'Electronics', count: '12 items'),
+            CategoryItem(id: '2', title: 'Fashion', count: '8 items'),
+            CategoryItem(id: '3', title: 'Home', count: '5 items'),
+            CategoryItem(id: '4', title: 'Books', count: '3 items'),
+          ],
+        );
+
+        Future<void> verifyForSize(Size physicalSize) async {
+          tester.view.physicalSize = physicalSize;
+          tester.view.devicePixelRatio = 2.75;
+
+          await tester.pumpWidget(
+            MaterialApp(home: AppLayout(key: UniqueKey())),
+          );
+          await tester.pumpAndSettle();
+
+          // Switch to Home -> Categories tab and measure CategoryCard size.
+          await tester.tap(find.text('Categories'));
+          await tester.pumpAndSettle();
+
+          final homeCardFinder = find.descendant(
+            of: find.byType(HomeLayout),
+            matching: find.byType(CategoryCard),
+          );
+          expect(homeCardFinder, findsWidgets);
+          final homeCardSize = tester.getSize(homeCardFinder.first);
+
+          // Switch to Discover tab and measure CategoryCard size.
+          await tester.tap(find.byIcon(Icons.explore_outlined));
+          await tester.pumpAndSettle();
+
+          final discoverCardFinder = find.descendant(
+            of: find.byType(DiscoverLayout),
+            matching: find.byType(CategoryCard),
+          );
+          expect(discoverCardFinder, findsWidgets);
+          final discoverCardSize = tester.getSize(discoverCardFinder.first);
+
+          expect(
+            discoverCardSize.width,
+            closeTo(homeCardSize.width, 0.01),
+          );
+          expect(
+            discoverCardSize.height,
+            closeTo(homeCardSize.height, 0.01),
+          );
+        }
+
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await verifyForSize(const Size(1080, 2340));
+        await verifyForSize(const Size(2340, 1080));
+      },
+    );
   });
 
   group('Single-Line Search Dropdown Cards & BusinessBranchCard Tests', () {

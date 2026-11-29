@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/business_branch_page.dart';
 import 'package:layatanahi_mobile/layouts/category_products_page.dart';
+import 'package:layatanahi_mobile/layouts/home/home_categories_tab.dart';
 import 'package:layatanahi_mobile/services/app_data_manager.dart';
 
 /// Default Discover feed displayed when no search query is active.
@@ -35,32 +37,49 @@ class DiscoverDefaultFeed extends StatelessWidget {
           title: l10n?.tabCategories ?? 'Categories',
           padding: const EdgeInsets.only(bottom: 12),
         ),
-        SizedBox(
-          height: 160,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final cat = categories[index];
-              return SizedBox(
-                width: 120,
-                child: CategoryCard(
-                  category: cat,
-                  brandColor: brandColor,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CategoryProductsPage(
-                        category: cat,
-                        brandColor: brandColor,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final discoverHorizontalPadding = AppResponsive.horizontalPadding(
+              context,
+              defaultPadding: 20.0,
+            );
+            final availableWidth =
+                constraints.maxWidth + discoverHorizontalPadding * 2;
+            final cardSize = HomeCategoriesTabView.cardSizeForWidth(
+              context,
+              availableWidth: availableWidth,
+            );
+            return SizedBox(
+              height: cardSize.height + 8,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                scrollDirection: Axis.horizontal,
+                itemCount: categories.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: HomeCategoriesTabView.gridSpacing),
+                itemBuilder: (context, index) {
+                  final cat = categories[index];
+                  return SizedBox(
+                    width: cardSize.width,
+                    height: cardSize.height,
+                    child: CategoryCard(
+                      category: cat,
+                      brandColor: brandColor,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CategoryProductsPage(
+                            category: cat,
+                            brandColor: brandColor,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
+                  );
+                },
+              ),
+            );
+          },
         ),
         const SizedBox(height: 28),
         if (AppDataManager.instance.businesses.isNotEmpty) ...[

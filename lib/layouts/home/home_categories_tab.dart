@@ -10,6 +10,43 @@ import 'package:layatanahi_mobile/widgets/skeleton_loading.dart';
 
 /// Categories tab grid displayed inside `HomeLayout`.
 class HomeCategoriesTabView extends StatefulWidget {
+  /// Spacing between category cards in the Home categories grid.
+  static const double gridSpacing = 12.0;
+
+  /// Default horizontal padding around the Home categories grid.
+  static const double gridDefaultHorizontalPadding = 12.0;
+
+  /// Returns the column count used by the Home categories grid for [context].
+  static int crossAxisCountFor(BuildContext context) {
+    final isLandscape = AppResponsive.isLandscape(context);
+    final isTablet = AppResponsive.isTablet(context);
+    return switch ((isTablet, isLandscape)) {
+      (true, true) => 4,
+      (true, false) => 3,
+      (false, true) => 3,
+      (false, false) => 2,
+    };
+  }
+
+  /// Computes the rendered [Size] of a single [CategoryCard] inside the Home
+  /// categories grid for a given viewport [availableWidth].
+  static Size cardSizeForWidth(
+    BuildContext context, {
+    required double availableWidth,
+  }) {
+    final crossAxisCount = crossAxisCountFor(context);
+    final horizontalPadding = AppResponsive.horizontalPadding(
+      context,
+      defaultPadding: gridDefaultHorizontalPadding,
+    );
+    final gridWidth = (availableWidth -
+            horizontalPadding * 2 -
+            gridSpacing * (crossAxisCount - 1))
+        .clamp(0.0, double.infinity);
+    final width = gridWidth / crossAxisCount;
+    return Size(width, width * 4 / 3);
+  }
+
   /// Accent color passed to category cards and refresh indicators.
   final Color brandColor;
 
@@ -84,19 +121,12 @@ class _HomeCategoriesTabViewState extends State<HomeCategoriesTabView>
       builder: (context, _) {
         final categories = tabState.items;
         final isLoading = tabState.isLoading && categories.isEmpty;
-        final isLandscape = AppResponsive.isLandscape(context);
-        final isTablet = AppResponsive.isTablet(context);
-
-        final int crossAxisCount = switch ((isTablet, isLandscape)) {
-          (true, true) => 4,
-          (true, false) => 3,
-          (false, true) => 3,
-          (false, false) => 2,
-        };
+        final crossAxisCount =
+            HomeCategoriesTabView.crossAxisCountFor(context);
 
         final basePadding = AppResponsive.padding(
           context,
-          defaultHorizontal: 12.0,
+          defaultHorizontal: HomeCategoriesTabView.gridDefaultHorizontalPadding,
         );
         final gridPadding = basePadding.copyWith(
           top: basePadding.top + widget.extraTopPadding,
@@ -111,8 +141,8 @@ class _HomeCategoriesTabViewState extends State<HomeCategoriesTabView>
               itemCount: 6,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: crossAxisCount,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
+                mainAxisSpacing: HomeCategoriesTabView.gridSpacing,
+                crossAxisSpacing: HomeCategoriesTabView.gridSpacing,
                 childAspectRatio: 3 / 4,
               ),
               itemBuilder: (context, index) => const CategoryCardSkeleton(),
@@ -151,8 +181,8 @@ class _HomeCategoriesTabViewState extends State<HomeCategoriesTabView>
                   itemCount: categories.length,
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
+                    mainAxisSpacing: HomeCategoriesTabView.gridSpacing,
+                    crossAxisSpacing: HomeCategoriesTabView.gridSpacing,
                     childAspectRatio: 3 / 4,
                   ),
                   itemBuilder: (context, index) {
