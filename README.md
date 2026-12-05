@@ -290,6 +290,8 @@ For local API connectivity with `127.0.0.1:8000`, set up port forwarding and poi
 ```bash
 adb reverse tcp:8000 tcp:8000
 flutter run --dart-define-from-file=config/local.json
+
+flutter build web --release --dart-define-from-file=config/production.json
 ```
 
 ---
