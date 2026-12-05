@@ -519,6 +519,88 @@ void main() {
     );
 
     testWidgets(
+      'uploadAvatar fetches and caches the saved avatar URL when upload response omits it',
+      (tester) async {
+        await SecureTokenStorage.instance.writeToken('tok_avatar_cache');
+        AppController.instance.debugSetLoggedIn(true);
+        AppController.instance.updateUserProfile(
+          UserProfile(
+            firstName: 'Sami',
+            lastName: 'Noori',
+            username: 'sami_n',
+            phone: '',
+            email: 'sami@example.com',
+          ),
+        );
+
+        var profileFetches = 0;
+        ApiService.instance.setClientForTesting(
+          MockClient((request) async {
+            if (request.method == 'POST' &&
+                request.url.path.endsWith('/v1/customer/profile/avatar')) {
+              return http.Response(jsonEncode({'success': true}), 200);
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/v1/customer/profile')) {
+              profileFetches++;
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': {
+                    'user': {
+                      'first_name': 'Sami',
+                      'last_name': 'Noori',
+                      'user_name': 'sami_n',
+                      'email': 'sami@example.com',
+                      'photo_link': '/storage/avatars/sami_new.webp',
+                    },
+                  },
+                }),
+                200,
+              );
+            }
+            return http.Response('{}', 404);
+          }),
+        );
+
+        final avatarBytes = await tester.runAsync(
+          () => _createSolidPngBytes(64, 64),
+        );
+        final uploadResponse = await tester.runAsync(
+          () => CustomerProfileService.instance.uploadAvatar(
+            avatarBytes!,
+            fileName: 'avatar.png',
+          ),
+        );
+
+        expect(uploadResponse!.isSuccess, isTrue);
+        expect(profileFetches, 1);
+        expect(
+          AppController.instance.userProfile.avatarUrl,
+          'https://layatanahi.store/storage/avatars/sami_new.webp',
+        );
+
+        AppController.instance.updateUserProfile(
+          UserProfile(
+            firstName: '',
+            lastName: '',
+            username: 'sami_n',
+            phone: '',
+            email: '',
+          ),
+        );
+        expect(
+          await CustomerProfileService.instance.loadCachedProfile(),
+          isTrue,
+        );
+        expect(
+          AppController.instance.userProfile.avatarUrl,
+          'https://layatanahi.store/storage/avatars/sami_new.webp',
+        );
+      },
+    );
+
+    testWidgets(
       'EditProfileLayout enforces read-only email/username, sends PUT /v1/customer/profile, and stays open on 422 error',
       (tester) async {
         Map<String, dynamic>? sentBody;

@@ -332,6 +332,7 @@ class CustomerProfileService {
           : const <String, dynamic>{};
       final rawUrl = _firstNonEmpty([
         userMap['photo_link'],
+        userMap['avatar_url'],
         customerMap['customer_image'],
         data['photo_link'],
         data['customer_image'],
@@ -340,6 +341,13 @@ class CustomerProfileService {
         root['avatar_url'],
       ]);
       resolvedUrl = ApiConfig.resolveImageUrl(rawUrl);
+    }
+
+    if (resolvedUrl == null) {
+      final profileResponse = await fetchProfile();
+      if (profileResponse.isSuccess) {
+        resolvedUrl = AppController.instance.userProfile.avatarUrl;
+      }
     }
 
     AppController.instance.updateAvatar(
