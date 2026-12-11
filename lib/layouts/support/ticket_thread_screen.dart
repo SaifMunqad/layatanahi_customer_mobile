@@ -86,8 +86,22 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
 
     if (result.success && result.ticket != null) {
       setState(() {
-        _ticket = result.ticket!;
-        _messages = List<SupportTicketMessage>.from(result.ticket!.messages);
+        final updated = result.ticket!;
+        // Merge the server payload into the current ticket, but keep the
+        // existing status if the server did not return one (an empty status
+        // means the detail endpoint omitted it, whereas `fromJson` previously
+        // hard-defaulted missing status to 'open').
+        _ticket = _ticket.copyWith(
+          status: updated.status.isEmpty ? null : updated.status,
+          subject: updated.subject,
+          reference: updated.reference,
+          userId: updated.userId,
+          messagesCount: updated.messagesCount,
+          updatedAt: updated.updatedAt,
+          canReply: updated.canReply,
+          messages: updated.messages,
+        );
+        _messages = List<SupportTicketMessage>.from(updated.messages);
         _isLoading = false;
       });
       _scrollToBottom();

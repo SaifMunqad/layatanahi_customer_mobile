@@ -190,6 +190,12 @@ class SupportTicketMessage {
   });
 
   /// Determines whether this message was authored by the signed-in customer.
+  ///
+  /// Returns `true` when `userId` matches `currentUserId` or `ticketOwnerUserId`,
+  /// or when `isStaffFlag` is explicitly `false`. When the sender cannot be
+  /// determined (missing `userId` and `isStaffFlag`), defaults to `false`
+  /// (support/staff) so agent messages missing identifiers are not mislabeled
+  /// as customer bubbles.
   bool isFromCustomer({
     required int? currentUserId,
     required int? ticketOwnerUserId,
@@ -203,7 +209,10 @@ class SupportTicketMessage {
     if (isStaffFlag != null) {
       return !isStaffFlag!;
     }
-    return true;
+    // Cannot determine the sender. Default to support/staff rather than
+    // customer so that agent messages missing user_id/is_staff are not
+    // mislabeled as user bubbles.
+    return false;
   }
 
   /// Parses a [SupportTicketMessage] from JSON.
@@ -330,9 +339,13 @@ class SupportTicket {
   };
 
   /// Parses a [SupportTicket] from backend JSON.
+  ///
+  /// A missing or empty `status` field is preserved as an empty string
+  /// instead of defaulting to `'open'`. Callers should treat an empty status
+  /// as "unchanged/unknown" rather than assuming the ticket is open.
   factory SupportTicket.fromJson(Map<String, dynamic> json) {
     final id = parseCatalogInt(json['id']) ?? 0;
-    final rawStatus = (json['status'] ?? 'open').toString().trim();
+    final rawStatus = (json['status'] ?? '').toString().trim();
     final canReplyVal = json['can_reply'];
     final canReply = canReplyVal is bool
         ? canReplyVal
@@ -361,7 +374,7 @@ class SupportTicket {
       userId: parseCatalogInt(json['user_id']),
       subject: (json['subject'] ?? 'Ticket #$id').toString(),
       reference: ref,
-      status: rawStatus.isEmpty ? 'open' : rawStatus,
+      status: rawStatus,
       messagesCount: count,
       updatedAt: (json['updated_at'] ?? '').toString(),
       initialMessage: firstNonEmptyCatalogString(
