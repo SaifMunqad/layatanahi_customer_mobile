@@ -10,17 +10,21 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
         !AppCacheStore.instance.isInitialized) {
       return;
     }
+    final startUserId = _activeUserId;
+    final startLocale = _activeLocale;
     try {
       final result = await AppCacheStore.instance.read(
         scope: CacheScope.user,
         key: AppCacheStore.keyNotifications,
-        locale: _activeLocale,
-        userId: _activeUserId,
+        locale: startLocale,
+        userId: startUserId,
         policy: CachePolicy.userData,
       );
       if (result == null ||
           result.envelope.data is! Map ||
-          !AppController.instance.isLoggedIn) {
+          !AppController.instance.isLoggedIn ||
+          _activeUserId != startUserId ||
+          _activeLocale != startLocale) {
         return;
       }
       final map = Map<String, dynamic>.from(result.envelope.data as Map);
@@ -77,10 +81,14 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
     if (!AppController.instance.isLoggedIn) {
       return 0;
     }
+    final startUserId = _activeUserId;
     try {
       final res = await ApiService.instance.get(
         '/v1/customer/notifications/count',
       );
+      if (!AppController.instance.isLoggedIn || _activeUserId != startUserId) {
+        return _unreadCount;
+      }
       if (res.isSuccess && res.data is Map) {
         final root = res.data as Map;
         final data = root['data'] is Map ? root['data'] as Map : root;
@@ -125,6 +133,8 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
     }
     notifyListeners();
 
+    final startUserId = _activeUserId;
+    final startLocale = _activeLocale;
     try {
       final query = <String, dynamic>{
         'per_page': perPage,
@@ -142,6 +152,12 @@ mixin _CustomerNotificationFeedMixin on _CustomerNotificationServiceBase {
         '/v1/customer/notifications/feed',
         query: query,
       );
+
+      if (!AppController.instance.isLoggedIn ||
+          _activeUserId != startUserId ||
+          _activeLocale != startLocale) {
+        return;
+      }
 
       if (res.isSuccess && res.data is Map) {
         final root = res.data as Map;

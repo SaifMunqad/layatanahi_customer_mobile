@@ -59,6 +59,12 @@ class AppAuthSessionCoordinator {
     _crossAppHints = const [];
   }
 
+  /// Synchronously sets the pending active account in memory prior to async
+  /// disk persistence so partition/cache keys reflect the new user right away.
+  void setPendingActiveAccount(SavedAccountSession entry) {
+    _registry.setPendingActiveAccount(entry);
+  }
+
   /// Upserts [entry] into [SavedAccountRegistry] and refreshes sibling SSO state.
   Future<void> persistAccountToRegistry(SavedAccountSession entry) async {
     try {

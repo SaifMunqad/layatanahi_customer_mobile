@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/components/brand_card.dart';
 import 'package:layatanahi_mobile/components/business_card.dart';
 import 'package:layatanahi_mobile/components/category_card.dart';
@@ -209,12 +210,88 @@ class TabFetchException implements Exception {
   String toString() => message;
 }
 
+/// Default generic user-friendly error message when real technical errors are
+/// hidden outside `APP_ENV=development`.
+const String defaultSafeUserErrorMessage =
+    'Something went wrong. Please try again.';
+
+/// Default connection error message when network/URL details are stripped.
+const String defaultConnectionErrorMessage =
+    'Could not connect to server. Please check your internet connection and try again.';
+
+bool _isConnectionOrInternalUrlError(String text) {
+  final lower = text.toLowerCase();
+  return RegExp(r'https?://', caseSensitive: false).hasMatch(text) ||
+      lower.contains('endpoint') ||
+      lower.contains('dns') ||
+      lower.contains('socketexception') ||
+      lower.contains('clientexception') ||
+      lower.contains('connection refused') ||
+      lower.contains('failed host lookup') ||
+      lower.contains('connection timed out') ||
+      lower.contains('connection reset by peer') ||
+      lower.contains('network is unreachable') ||
+      lower.contains('handshakeexception');
+}
+
+bool _isTechnicalErrorText(String text) {
+  if (_isConnectionOrInternalUrlError(text)) {
+    return true;
+  }
+  final lower = text.toLowerCase();
+  return lower.contains('authapiexception') ||
+      lower.contains('apiexception') ||
+      lower.contains('dioexception') ||
+      lower.contains('formatexception') ||
+      lower.contains('typeerror') ||
+      lower.contains('rangeerror') ||
+      lower.contains('stateerror') ||
+      lower.contains('nosuchmethoderror') ||
+      lower.contains('assertionerror') ||
+      lower.contains('platformexception') ||
+      lower.contains('missingpluginexception') ||
+      lower.contains('timeoutexception') ||
+      lower.contains('filesystemexception') ||
+      lower.contains('pathaccessexception') ||
+      lower.contains('unhandled exception') ||
+      lower.contains('null check operator') ||
+      lower.contains('is not a subtype of') ||
+      lower.contains('method is not supported') ||
+      lower.contains('supported methods:') ||
+      lower.contains('method not allowed') ||
+      lower.contains('server returned status') ||
+      lower.contains('request failed (') ||
+      lower.contains('sqlstate') ||
+      lower.contains('pdoexception') ||
+      lower.contains('queryexception') ||
+      lower.contains('call to undefined') ||
+      lower.contains('undefined array key') ||
+      lower.contains('undefined property') ||
+      lower.contains('attempt to read property') ||
+      lower.contains('stack trace') ||
+      lower.contains('stacktrace') ||
+      lower.contains('vendor/laravel') ||
+      lower.contains('app/http/') ||
+      lower.contains('.php') ||
+      lower.contains('.dart:') ||
+      lower.contains('package:') ||
+      lower.contains('errno =') ||
+      lower.contains('os error:') ||
+      (RegExp(r'\b(404|405|500|502|503|504)\b').hasMatch(lower) &&
+          (lower.contains('error') ||
+              lower.contains('status') ||
+              lower.contains('not allowed') ||
+              lower.contains('exception') ||
+              lower.contains('failed') ||
+              lower.contains('route')));
+}
+
 /// Sanitizes an error string for user-facing display by removing URLs,
-/// endpoint paths, and internal configuration/DNS phrasing.
+/// endpoint paths, and internal configuration/DNS phrasing, and hiding raw
+/// technical/exception errors unless `ApiConfig.isDevelopment` is `true`.
 String sanitizeUserErrorMessage(
   String? raw, {
-  String fallback =
-      'Could not connect to server. Please check your internet connection and try again.',
+  String fallback = defaultConnectionErrorMessage,
 }) {
   var text = (raw ?? '').trim();
   if (text.isEmpty) {
@@ -223,16 +300,39 @@ String sanitizeUserErrorMessage(
   if (text.startsWith('Exception:')) {
     text = text.substring('Exception:'.length).trim();
   }
-  // Never leak backend URLs, hosts, or internal endpoint/DNS configuration hints.
-  final lower = text.toLowerCase();
-  if (RegExp(r'https?://', caseSensitive: false).hasMatch(text) ||
-      lower.contains('endpoint') ||
-      lower.contains('dns') ||
-      lower.contains('socketexception') ||
-      lower.contains('clientexception')) {
+  if (text.isEmpty) {
+    return fallback;
+  }
+  if (ApiConfig.isDevelopment) {
+    if (_isConnectionOrInternalUrlError(text)) {
+      return fallback;
+    }
+    return text;
+  }
+  if (_isTechnicalErrorText(text) ||
+      text.startsWith('AuthApiException:') ||
+      text.startsWith('Error:') ||
+      text.startsWith('FormatException:') ||
+      text.startsWith('TypeError:') ||
+      text.startsWith('StateError:')) {
     return fallback;
   }
   return text;
+}
+
+/// Formats a caught [error] object safely for user-facing display, respecting
+/// [ApiConfig.isDevelopment].
+String formatUserError(
+  Object error, {
+  String fallback = defaultSafeUserErrorMessage,
+  String? devPrefix,
+}) {
+  final raw = error is AuthApiException ? error.message : error.toString();
+  if (ApiConfig.isDevelopment) {
+    final prefix = devPrefix?.trim() ?? '';
+    return prefix.isNotEmpty ? '$prefix: $error' : raw;
+  }
+  return sanitizeUserErrorMessage(raw, fallback: fallback);
 }
 
 Map<String, String>? _conditionalHeaders(int page, String? ifNoneMatch) {

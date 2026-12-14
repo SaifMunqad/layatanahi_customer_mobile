@@ -72,6 +72,8 @@ abstract class _AppDataManagerBase extends ChangeNotifier {
   String? _syncError;
   DateTime? _lastSyncTime;
   Future<bool>? _activeSyncFuture;
+  int _syncContextVersion = 0;
+  int? _activeSyncContextVersion;
 
   String get _activeLocale {
     final code = AppController.instance.locale.languageCode.trim().toLowerCase();
@@ -80,8 +82,12 @@ abstract class _AppDataManagerBase extends ChangeNotifier {
 
   String get _activeUserId => AppController.instance.cacheUserId;
 
+  String _validationMapKey(String cacheKey) =>
+      '$_activeLocale::$_activeUserId::$cacheKey';
+
   bool _isCacheFresh(String cacheKey, CachePolicy policy) {
-    final validated = _lastValidatedAt[cacheKey];
+    final mapKey = _validationMapKey(cacheKey);
+    final validated = _lastValidatedAt[mapKey];
     if (validated == null) {
       return false;
     }
@@ -95,12 +101,31 @@ abstract class _AppDataManagerBase extends ChangeNotifier {
     CacheFreshness freshness = CacheFreshness.fresh,
     DateTime? validatedAt,
   }) {
-    _cacheFreshness[cacheKey] = freshness;
-    _lastValidatedAt[cacheKey] =
+    final mapKey = _validationMapKey(cacheKey);
+    _cacheFreshness[mapKey] = freshness;
+    _lastValidatedAt[mapKey] =
         (validatedAt ?? AppCacheStore.instance.now).toUtc();
     if (etag != null && etag.trim().isNotEmpty) {
-      _etags[cacheKey] = etag.trim();
+      _etags[mapKey] = etag.trim();
     }
+  }
+
+  String? _etagFor(String cacheKey) => _etags[_validationMapKey(cacheKey)];
+
+  void _setEtagFor(String cacheKey, String? etag) {
+    final mapKey = _validationMapKey(cacheKey);
+    if (etag != null && etag.trim().isNotEmpty) {
+      _etags[mapKey] = etag.trim();
+    } else {
+      _etags.remove(mapKey);
+    }
+  }
+
+  void _clearValidationFor(String cacheKey) {
+    final mapKey = _validationMapKey(cacheKey);
+    _etags.remove(mapKey);
+    _cacheFreshness.remove(mapKey);
+    _lastValidatedAt.remove(mapKey);
   }
 
   void _normalizeProductsBusinessNames();
@@ -259,7 +284,7 @@ class AppDataManager extends _AppDataManagerBase
       key: AppCacheStore.keyBusinesses,
       locale: _activeLocale,
       data: list.map(businessToCacheRow).toList(),
-      etag: etag ?? _etags[AppCacheStore.keyBusinesses],
+      etag: etag ?? _etagFor(AppCacheStore.keyBusinesses),
     );
   }
 
@@ -275,7 +300,7 @@ class AppDataManager extends _AppDataManagerBase
       locale: _activeLocale,
       userId: _activeUserId,
       data: _orders,
-      etag: etag ?? _etags[AppCacheStore.keyOrders],
+      etag: etag ?? _etagFor(AppCacheStore.keyOrders),
     );
   }
 
@@ -291,7 +316,7 @@ class AppDataManager extends _AppDataManagerBase
       locale: _activeLocale,
       userId: _activeUserId,
       data: _payments,
-      etag: etag ?? _etags[AppCacheStore.keyPayments],
+      etag: etag ?? _etagFor(AppCacheStore.keyPayments),
     );
   }
 
@@ -331,7 +356,9 @@ class AppDataManager extends _AppDataManagerBase
     List<BusinessItem>? cachedBusinesses,
     List<BrandItem>? cachedBrands,
   }) {
+    _syncContextVersion++;
     _activeSyncFuture = null;
+    _activeSyncContextVersion = null;
     _isSyncingAll = false;
     _hasAttemptedSync = false;
     _syncError = null;
@@ -372,7 +399,9 @@ class AppDataManager extends _AppDataManagerBase
 
   /// Clears catalog tab caches and ETag/freshness state when switching locale.
   void resetCatalogForLocaleSwitch() {
+    _syncContextVersion++;
     _activeSyncFuture = null;
+    _activeSyncContextVersion = null;
     _isSyncingAll = false;
     _hasAttemptedSync = false;
     _syncError = null;
@@ -390,6 +419,9 @@ class AppDataManager extends _AppDataManagerBase
 
   /// Clears user-specific session data (orders and payments) on sign-out.
   void clearUserSessionData() {
+    _syncContextVersion++;
+    _activeSyncFuture = null;
+    _activeSyncContextVersion = null;
     _orders = [];
     _ordersCurrentPage = 1;
     _ordersLastPage = 1;
@@ -399,15 +431,14 @@ class AppDataManager extends _AppDataManagerBase
     _paymentsCurrentPage = 1;
     _paymentsLastPage = 1;
     _paymentsTotal = 0;
-    for (final key in const [
-      AppCacheStore.keyOrders,
-      AppCacheStore.keyPayments,
-      AppCacheStore.keyAddresses,
-    ]) {
-      _etags.remove(key);
-      _cacheFreshness.remove(key);
-      _lastValidatedAt.remove(key);
-    }
+    final userSuffixes = const [
+      '::${AppCacheStore.keyOrders}',
+      '::${AppCacheStore.keyPayments}',
+      '::${AppCacheStore.keyAddresses}',
+    ];
+    _etags.removeWhere((k, _) => userSuffixes.any(k.endsWith));
+    _cacheFreshness.removeWhere((k, _) => userSuffixes.any(k.endsWith));
+    _lastValidatedAt.removeWhere((k, _) => userSuffixes.any(k.endsWith));
     notifyListeners();
   }
 
@@ -419,9 +450,7 @@ class AppDataManager extends _AppDataManagerBase
           (product.stockId != null && p.stockId == product.stockId),
     );
     productsState._notify();
-    _etags.remove(AppCacheStore.keyProducts);
-    _cacheFreshness.remove(AppCacheStore.keyProducts);
-    _lastValidatedAt.remove(AppCacheStore.keyProducts);
+    _clearValidationFor(AppCacheStore.keyProducts);
 
     if (AppCacheStore.instance.isInitialized) {
       if (productsState._items.isEmpty) {
@@ -454,9 +483,7 @@ class AppDataManager extends _AppDataManagerBase
     productsState._lastPage = 1;
     productsState._hasAttemptedSync = false;
     productsState._notify();
-    _etags.remove(AppCacheStore.keyProducts);
-    _cacheFreshness.remove(AppCacheStore.keyProducts);
-    _lastValidatedAt.remove(AppCacheStore.keyProducts);
+    _clearValidationFor(AppCacheStore.keyProducts);
 
     if (AppCacheStore.instance.isInitialized) {
       await AppCacheStore.instance.deleteEntry(
@@ -472,6 +499,9 @@ class AppDataManager extends _AppDataManagerBase
 
   /// Clears all local catalog, user, and image caches and triggers a fresh sync.
   Future<void> clearAllCaches() async {
+    _syncContextVersion++;
+    _activeSyncFuture = null;
+    _activeSyncContextVersion = null;
     _etags.clear();
     _cacheFreshness.clear();
     _lastValidatedAt.clear();

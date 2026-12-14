@@ -44,6 +44,7 @@ class CustomerProfileService {
     if (!AppController.instance.isLoggedIn) {
       return false;
     }
+    final startUserId = AppController.instance.cacheUserId;
     try {
       if (!AppCacheStore.instance.isInitialized) {
         await AppCacheStore.instance.init();
@@ -52,10 +53,13 @@ class CustomerProfileService {
         scope: CacheScope.user,
         key: AppCacheStore.keyCustomerProfile,
         locale: _activeLocaleCode,
-        userId: AppController.instance.cacheUserId,
+        userId: startUserId,
         policy: CachePolicy.userData,
       );
-      if (res == null || res.envelope.data is! Map) {
+      if (res == null ||
+          res.envelope.data is! Map ||
+          !AppController.instance.isLoggedIn ||
+          AppController.instance.cacheUserId != startUserId) {
         return false;
       }
       final cachedMap = Map<String, dynamic>.from(res.envelope.data as Map);
@@ -96,8 +100,14 @@ class CustomerProfileService {
     if (!AppController.instance.isLoggedIn) {
       return ApiResponse.error(401, 'Authentication required.');
     }
+    final startUserId = AppController.instance.cacheUserId;
+    final startToken = AppController.instance.authToken;
     final res = await ApiService.instance.get(profilePath);
-    if (!res.isSuccess || res.data is! Map || !AppController.instance.isLoggedIn) {
+    if (!res.isSuccess ||
+        res.data is! Map ||
+        !AppController.instance.isLoggedIn ||
+        AppController.instance.cacheUserId != startUserId ||
+        AppController.instance.authToken != startToken) {
       return res;
     }
 

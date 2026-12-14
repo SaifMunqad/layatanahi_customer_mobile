@@ -163,7 +163,7 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
         }
       }
 
-      if (AppController.instance.isLoggedIn) {
+      if (AppController.instance.isLoggedIn && _activeUserId == userId) {
         if (!onlyIfEmpty || _orders.isEmpty) {
           final res = await AppCacheStore.instance.read(
             scope: CacheScope.user,
@@ -172,7 +172,10 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
             userId: userId,
             policy: CachePolicy.userData,
           );
-          if (res != null && res.envelope.data is List) {
+          if (res != null &&
+              res.envelope.data is List &&
+              AppController.instance.isLoggedIn &&
+              _activeUserId == userId) {
             _recordValidation(
               AppCacheStore.keyOrders,
               etag: res.envelope.etag,
@@ -198,7 +201,10 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
             userId: userId,
             policy: CachePolicy.userData,
           );
-          if (res != null && res.envelope.data is List) {
+          if (res != null &&
+              res.envelope.data is List &&
+              AppController.instance.isLoggedIn &&
+              _activeUserId == userId) {
             _recordValidation(
               AppCacheStore.keyPayments,
               etag: res.envelope.etag,
@@ -225,24 +231,38 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
   }
 
   /// Synchronizes tabs and authenticated user data from the backend, coalescing
-  /// concurrent invocations onto a single in-flight future.
+  /// concurrent invocations onto a single in-flight future for the same context.
   @override
   Future<bool> syncFromBackend({bool force = false}) {
-    if (_activeSyncFuture != null) {
+    if (_activeSyncFuture != null &&
+        _activeSyncContextVersion == _syncContextVersion) {
       return _activeSyncFuture!;
     }
-    final future = _performFullSync(force: force).whenComplete(() {
-      _activeSyncFuture = null;
+    final syncVersion = _syncContextVersion;
+    late final Future<bool> future;
+    future = _performFullSync(
+      force: force,
+      syncVersion: syncVersion,
+    ).whenComplete(() {
+      if (identical(_activeSyncFuture, future)) {
+        _activeSyncFuture = null;
+        _activeSyncContextVersion = null;
+      }
     });
     _activeSyncFuture = future;
+    _activeSyncContextVersion = syncVersion;
     return future;
   }
 
-  Future<bool> _performFullSync({bool force = false}) async {
+  Future<bool> _performFullSync({
+    bool force = false,
+    required int syncVersion,
+  }) async {
     _isSyncingAll = true;
     _syncError = null;
     notifyListeners();
 
+    final startUserId = _activeUserId;
     var hasAnySuccess = false;
     try {
       final needProducts =
@@ -250,6 +270,9 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
           productsState._items.isEmpty ||
           !_isCacheFresh(AppCacheStore.keyProducts, CachePolicy.catalog);
       final productsOk = needProducts ? await refreshProducts() : true;
+      if (syncVersion != _syncContextVersion) {
+        return hasAnySuccess;
+      }
       if (!needProducts) {
         productsState._hasAttemptedSync = true;
         productsState._currentPage = math.max(1, productsState._currentPage);
@@ -282,6 +305,9 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
             categoriesState._currentPage,
           );
         }
+        if (syncVersion != _syncContextVersion) {
+          return hasAnySuccess;
+        }
 
         if ((force ||
                 (!businessesState.hasAttemptedSync &&
@@ -301,6 +327,9 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
             businessesState._currentPage,
           );
         }
+        if (syncVersion != _syncContextVersion) {
+          return hasAnySuccess;
+        }
 
         if ((force ||
                 (!brandsState.hasAttemptedSync &&
@@ -317,10 +346,19 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
           brandsState._hasAttemptedSync = true;
           brandsState._currentPage = math.max(1, brandsState._currentPage);
         }
+        if (syncVersion != _syncContextVersion) {
+          return hasAnySuccess;
+        }
 
-        if (AppController.instance.isLoggedIn) {
+        if (AppController.instance.isLoggedIn &&
+            _activeUserId == startUserId) {
           if (await _syncUserProfile()) {
             hasAnySuccess = true;
+          }
+          if (syncVersion != _syncContextVersion ||
+              !AppController.instance.isLoggedIn ||
+              _activeUserId != startUserId) {
+            return hasAnySuccess;
           }
           if (force ||
               AppController.instance.shipmentAddresses.isEmpty ||
@@ -329,6 +367,11 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
               hasAnySuccess = true;
             }
           }
+          if (syncVersion != _syncContextVersion ||
+              !AppController.instance.isLoggedIn ||
+              _activeUserId != startUserId) {
+            return hasAnySuccess;
+          }
           if (force ||
               _orders.isEmpty ||
               !_isCacheFresh(AppCacheStore.keyOrders, CachePolicy.userData)) {
@@ -336,6 +379,11 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
             if (orders.isNotEmpty) {
               hasAnySuccess = true;
             }
+          }
+          if (syncVersion != _syncContextVersion ||
+              !AppController.instance.isLoggedIn ||
+              _activeUserId != startUserId) {
+            return hasAnySuccess;
           }
           if (force ||
               _payments.isEmpty ||
@@ -350,15 +398,17 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
         _syncError = sanitizeUserErrorMessage(e.toString());
       }
     } finally {
-      _isSyncingAll = false;
-      _hasAttemptedSync = true;
-      if (hasAnySuccess) {
-        _syncError = null;
-      } else {
-        _syncError ??=
-            'Could not connect to server. Please check your internet connection and try again.';
+      if (syncVersion == _syncContextVersion) {
+        _isSyncingAll = false;
+        _hasAttemptedSync = true;
+        if (hasAnySuccess) {
+          _syncError = null;
+        } else {
+          _syncError ??=
+              'Could not connect to server. Please check your internet connection and try again.';
+        }
+        notifyListeners();
       }
-      notifyListeners();
     }
     return hasAnySuccess;
   }
@@ -447,13 +497,15 @@ mixin _AppDataSyncMixin on _AppDataManagerBase {
     if (!AppController.instance.isLoggedIn) {
       return false;
     }
+    final startUserId = _activeUserId;
     try {
       final shipRes = await ApiService.instance.get(
         '/v1/customer/shipment-info',
       );
       if (shipRes.isSuccess &&
           shipRes.data != null &&
-          AppController.instance.isLoggedIn) {
+          AppController.instance.isLoggedIn &&
+          _activeUserId == startUserId) {
         List? rawList;
         if (shipRes.data is List) {
           rawList = shipRes.data as List;

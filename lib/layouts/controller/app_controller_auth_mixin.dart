@@ -65,53 +65,78 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     String? phone,
   }) {
     final wasGuest = !_isLoggedIn;
+    final previousAccountId = _session.activeAccountId;
     final previousUserId = _userProfile.username;
+    final previousNumericUserId = _currentUserId;
+    final newAccountId = SavedAccountSession.canonicalId(
+      userId: userId,
+      email: email,
+      userName: username,
+    );
+    final switchedAccount = !wasGuest &&
+        ((previousAccountId != null && previousAccountId != newAccountId) ||
+            (previousNumericUserId != null &&
+                userId != null &&
+                previousNumericUserId != userId) ||
+            previousUserId != username);
+
     _isLoggedIn = true;
     if (userId != null) {
       _currentUserId = userId;
-    } else if (previousUserId != username) {
+    } else if (switchedAccount) {
       _currentUserId = null;
     }
     if (authToken != null && authToken.trim().isNotEmpty) {
       _authToken = authToken.trim();
       unawaited(SecureTokenStorage.instance.writeToken(_authToken!));
     }
-    final switchedAccount = previousUserId != username;
     if (switchedAccount) {
       _clearAddressesState();
+      CustomerNotificationService.instance.clearSessionState();
       AppDataManager.instance.clearUserSessionData();
       AiChatService.instance.setActiveSessionUuid(null);
       ConnectedAccountService.instance.reset();
     }
     final resolvedAvatarUrl = ApiConfig.resolveImageUrl(avatarUrl);
-    _userProfile = _userProfile.copyWith(
-      email: email,
-      username: username,
-      firstName: firstName ?? _userProfile.firstName,
-      lastName: lastName ?? _userProfile.lastName,
-      phone: phone ?? _userProfile.phone,
-      avatarUrl: resolvedAvatarUrl ?? (switchedAccount ? null : _userProfile.avatarUrl),
-      clearAvatarUrl: switchedAccount && resolvedAvatarUrl == null,
-      clearAvatarBytes: switchedAccount,
-      organizationName: switchedAccount ? '' : _userProfile.organizationName,
-    );
-    if (wasGuest || previousUserId != username) {
-      _loadPersistedCartState(mergeGuest: wasGuest);
+    if (switchedAccount) {
+      _userProfile = UserProfile(
+        firstName: firstName ?? '',
+        lastName: lastName ?? '',
+        username: username,
+        phone: phone ?? '',
+        email: email,
+        avatarUrl: resolvedAvatarUrl,
+      );
+    } else {
+      _userProfile = _userProfile.copyWith(
+        email: email,
+        username: username,
+        firstName: firstName ?? _userProfile.firstName,
+        lastName: lastName ?? _userProfile.lastName,
+        phone: phone ?? _userProfile.phone,
+        avatarUrl: resolvedAvatarUrl ?? _userProfile.avatarUrl,
+      );
     }
 
     final effectiveToken = (_authToken ?? '').trim();
+    final savedEntry = _buildSavedSession(
+      userId: userId,
+      email: email,
+      username: username,
+      avatarUrl: resolvedAvatarUrl ?? avatarUrl,
+      token: effectiveToken,
+    );
+    // Synchronously update active account ID before any cache/partition reads.
+    _session.setPendingActiveAccount(savedEntry);
+
+    if (wasGuest || switchedAccount) {
+      _loadPersistedCartState(mergeGuest: wasGuest);
+    }
+
     if (effectiveToken.isNotEmpty) {
       unawaited(
         _session
-            .persistAccountToRegistry(
-              _buildSavedSession(
-                userId: userId,
-                email: email,
-                username: username,
-                avatarUrl: resolvedAvatarUrl ?? avatarUrl,
-                token: effectiveToken,
-              ),
-            )
+            .persistAccountToRegistry(savedEntry)
             .then((_) => notifyListeners()),
       );
     }
@@ -246,6 +271,7 @@ mixin _AppControllerAuthMixin on _AppControllerBase {
     _authToken = active.token;
     _currentUserId = active.userId;
     _clearAddressesState();
+    CustomerNotificationService.instance.clearSessionState();
     final resolved = await _session.applySavedAccount(active);
     _userProfile = resolved.profile;
     _loadPersistedCartState(mergeGuest: false);

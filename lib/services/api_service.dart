@@ -93,7 +93,7 @@ class ApiService {
     Map<String, dynamic>? query,
     Map<String, String>? headers,
     bool includeAuth = true,
-    Duration timeout = const Duration(seconds: 12),
+    Duration timeout = const Duration(seconds: 15),
   }) {
     return _executeRequest(
       'GET',
@@ -112,7 +112,7 @@ class ApiService {
     dynamic body,
     Map<String, String>? headers,
     bool includeAuth = true,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = const Duration(seconds: 25),
   }) {
     return _executeRequest(
       'POST',
@@ -320,7 +320,7 @@ class ApiService {
     dynamic body,
     Map<String, String>? headers,
     bool includeAuth = true,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = const Duration(seconds: 25),
   }) {
     return _executeRequest(
       'PUT',
@@ -340,7 +340,7 @@ class ApiService {
     dynamic body,
     Map<String, String>? headers,
     bool includeAuth = true,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = const Duration(seconds: 25),
   }) {
     return _executeRequest(
       'PATCH',
@@ -360,7 +360,7 @@ class ApiService {
     dynamic body,
     Map<String, String>? headers,
     bool includeAuth = true,
-    Duration timeout = const Duration(seconds: 15),
+    Duration timeout = const Duration(seconds: 25),
   }) {
     return _executeRequest(
       'DELETE',

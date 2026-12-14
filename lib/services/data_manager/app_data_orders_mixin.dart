@@ -16,6 +16,8 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
       return _orders;
     }
 
+    final startUserId = _activeUserId;
+    final startLocale = _activeLocale;
     try {
       final isUnfilteredAll =
           status == null ||
@@ -29,34 +31,39 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
           'status': status.trim(),
       };
 
+      final existingEtag = _etagFor(AppCacheStore.keyOrders);
       final canSendConditional =
           page == 1 &&
           !append &&
           !forceRefresh &&
           isUnfilteredAll &&
           _orders.isNotEmpty &&
-          _etags[AppCacheStore.keyOrders] != null;
+          existingEtag != null;
 
       final orderRes = await ApiService.instance.get(
         '/v1/customer/orders',
         query: query,
-        headers: canSendConditional
-            ? {'If-None-Match': _etags[AppCacheStore.keyOrders]!}
-            : null,
+        headers: canSendConditional ? {'If-None-Match': existingEtag} : null,
       );
 
-      if (orderRes.statusCode == 304 && AppController.instance.isLoggedIn) {
+      if (!AppController.instance.isLoggedIn ||
+          _activeUserId != startUserId ||
+          _activeLocale != startLocale) {
+        return _orders;
+      }
+
+      if (orderRes.statusCode == 304) {
         _hasSyncedOrdersFromServer = true;
         _recordValidation(
           AppCacheStore.keyOrders,
-          etag: orderRes.etag ?? _etags[AppCacheStore.keyOrders],
+          etag: orderRes.etag ?? existingEtag,
         );
         if (AppCacheStore.instance.isInitialized) {
           await AppCacheStore.instance.touchValidation(
             scope: CacheScope.user,
             key: AppCacheStore.keyOrders,
-            locale: _activeLocale,
-            userId: _activeUserId,
+            locale: startLocale,
+            userId: startUserId,
             etag: orderRes.etag,
           );
         }
@@ -64,9 +71,7 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
         return _orders;
       }
 
-      if (orderRes.isSuccess &&
-          orderRes.data != null &&
-          AppController.instance.isLoggedIn) {
+      if (orderRes.isSuccess && orderRes.data != null) {
         final parsed = parsePaginatedPayload<Map<String, dynamic>>(
           orderRes.data,
           requestedPage: page,
@@ -98,11 +103,7 @@ mixin _AppDataOrdersMixin on _AppDataManagerBase {
 
           if (page == 1 && isUnfilteredAll) {
             _hasSyncedOrdersFromServer = true;
-            if (orderRes.etag != null && orderRes.etag!.trim().isNotEmpty) {
-              _etags[AppCacheStore.keyOrders] = orderRes.etag!.trim();
-            } else {
-              _etags.remove(AppCacheStore.keyOrders);
-            }
+            _setEtagFor(AppCacheStore.keyOrders, orderRes.etag);
             _recordValidation(AppCacheStore.keyOrders, etag: orderRes.etag);
             await pruneExpiredAndOrphanedPayments(notify: false);
             await _persistOrdersToCache(etag: orderRes.etag);

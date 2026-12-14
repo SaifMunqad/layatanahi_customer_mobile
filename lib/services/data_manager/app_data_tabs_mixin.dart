@@ -168,13 +168,14 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
     state._notify();
     notifyListeners();
 
-    final requestEtag = state._items.isNotEmpty ? _etags[cacheKey] : null;
+    final startLocale = _activeLocale;
+    final requestEtag = state._items.isNotEmpty ? _etagFor(cacheKey) : null;
 
     final future = () async {
       var success = false;
       try {
         final parsed = await fetcher(1, ifNoneMatch: requestEtag);
-        if (generation != state._generation) {
+        if (generation != state._generation || _activeLocale != startLocale) {
           return false;
         }
 
@@ -197,17 +198,13 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
                 await AppCacheStore.instance.touchValidation(
                   scope: CacheScope.catalog,
                   key: cacheKey,
-                  locale: _activeLocale,
+                  locale: startLocale,
                   etag: parsed.etag,
                 );
               } catch (_) {}
             }
           } else {
-            if (parsed.etag != null && parsed.etag!.trim().isNotEmpty) {
-              _etags[cacheKey] = parsed.etag!.trim();
-            } else {
-              _etags.remove(cacheKey);
-            }
+            _setEtagFor(cacheKey, parsed.etag);
             _recordValidation(
               cacheKey,
               etag: parsed.etag,
@@ -230,7 +227,7 @@ mixin _AppDataTabsMixin on _AppDataManagerBase {
                   await AppCacheStore.instance.touchValidation(
                     scope: CacheScope.catalog,
                     key: cacheKey,
-                    locale: _activeLocale,
+                    locale: startLocale,
                     etag: parsed.etag,
                   );
                 } catch (_) {}

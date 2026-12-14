@@ -133,6 +133,8 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
       return _payments;
     }
 
+    final startUserId = _activeUserId;
+    final startLocale = _activeLocale;
     try {
       final isUnfiltered =
           (status == null || status.isEmpty || status == 'All') &&
@@ -146,33 +148,38 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
           'search': search.trim(),
       };
 
+      final existingEtag = _etagFor(AppCacheStore.keyPayments);
       final canSendConditional =
           page == 1 &&
           !append &&
           !forceRefresh &&
           isUnfiltered &&
           _payments.isNotEmpty &&
-          _etags[AppCacheStore.keyPayments] != null;
+          existingEtag != null;
 
       final payRes = await ApiService.instance.get(
         '/v1/customer/payments',
         query: query,
-        headers: canSendConditional
-            ? {'If-None-Match': _etags[AppCacheStore.keyPayments]!}
-            : null,
+        headers: canSendConditional ? {'If-None-Match': existingEtag} : null,
       );
 
-      if (payRes.statusCode == 304 && AppController.instance.isLoggedIn) {
+      if (!AppController.instance.isLoggedIn ||
+          _activeUserId != startUserId ||
+          _activeLocale != startLocale) {
+        return _payments;
+      }
+
+      if (payRes.statusCode == 304) {
         _recordValidation(
           AppCacheStore.keyPayments,
-          etag: payRes.etag ?? _etags[AppCacheStore.keyPayments],
+          etag: payRes.etag ?? existingEtag,
         );
         if (AppCacheStore.instance.isInitialized) {
           await AppCacheStore.instance.touchValidation(
             scope: CacheScope.user,
             key: AppCacheStore.keyPayments,
-            locale: _activeLocale,
-            userId: _activeUserId,
+            locale: startLocale,
+            userId: startUserId,
             etag: payRes.etag,
           );
         }
@@ -180,9 +187,7 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
         return _payments;
       }
 
-      if (payRes.isSuccess &&
-          payRes.data != null &&
-          AppController.instance.isLoggedIn) {
+      if (payRes.isSuccess && payRes.data != null) {
         final parsed = parsePaginatedPayload<Map<String, dynamic>>(
           payRes.data,
           requestedPage: page,
@@ -216,11 +221,7 @@ mixin _AppDataPaymentsMixin on _AppDataManagerBase {
           _syncPaidStatusesToOrders();
 
           if (page == 1 && isUnfiltered) {
-            if (payRes.etag != null && payRes.etag!.trim().isNotEmpty) {
-              _etags[AppCacheStore.keyPayments] = payRes.etag!.trim();
-            } else {
-              _etags.remove(AppCacheStore.keyPayments);
-            }
+            _setEtagFor(AppCacheStore.keyPayments, payRes.etag);
             _recordValidation(AppCacheStore.keyPayments, etag: payRes.etag);
             await _persistPaymentsToCache(etag: payRes.etag);
           }
