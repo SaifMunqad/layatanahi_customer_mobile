@@ -4,6 +4,7 @@ import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/brand_logos.dart';
 
@@ -93,6 +94,12 @@ class SecurityActiveDevicesSection extends StatelessWidget {
   /// Invoked when revoking all non-current sessions.
   final VoidCallback onRevokeOtherSessions;
 
+  /// Optional load error message when active device sessions failed to fetch.
+  final String? errorMessage;
+
+  /// Optional retry callback when [errorMessage] is shown.
+  final VoidCallback? onRetry;
+
   /// Creates a [SecurityActiveDevicesSection].
   const SecurityActiveDevicesSection({
     super.key,
@@ -101,6 +108,8 @@ class SecurityActiveDevicesSection extends StatelessWidget {
     required this.isDark,
     required this.onRevokeDevice,
     required this.onRevokeOtherSessions,
+    this.errorMessage,
+    this.onRetry,
   });
 
   @override
@@ -117,7 +126,39 @@ class SecurityActiveDevicesSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
         ),
         const SizedBox(height: 8),
-        if (devices.isEmpty)
+        if (devices.isEmpty && errorMessage != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 18,
+                  color: Colors.redAccent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    sanitizeUserErrorMessage(
+                      errorMessage!,
+                      fallback:
+                          'Unable to load active device sessions. Please try again.',
+                    ),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? Colors.grey.shade300 : Colors.grey.shade800,
+                    ),
+                  ),
+                ),
+                if (onRetry != null)
+                  TextButton(
+                    onPressed: onRetry,
+                    child: const Text('Retry'),
+                  ),
+              ],
+            ),
+          )
+        else if (devices.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             child: Text(

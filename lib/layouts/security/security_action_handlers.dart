@@ -3,6 +3,7 @@ import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/security/security_account_flows.dart';
 import 'package:layatanahi_mobile/layouts/security/security_two_factor_flows.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/mobile_auth_adapter.dart';
 import 'package:layatanahi_mobile/services/passkey_service.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
@@ -116,7 +117,13 @@ Future<void> runConnectGoogleAction(
     }
   } catch (e) {
     if (context.mounted) {
-      AppToast.error('Google connection error: $e');
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback: 'Failed to connect Google account. Please try again.',
+          devPrefix: 'Google connection error',
+        ),
+      );
     }
   } finally {
     if (context.mounted) {
@@ -154,7 +161,12 @@ Future<void> runConnectFacebookAction(
     }
   } catch (e) {
     if (context.mounted) {
-      AppToast.error(e.toString().replaceFirst('Exception: ', ''));
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback: 'Failed to connect Facebook account. Please try again.',
+        ),
+      );
     }
   } finally {
     if (context.mounted) {
@@ -191,7 +203,13 @@ Future<void> runRegisterPasskeyAction(
     }
   } catch (e) {
     if (context.mounted) {
-      AppToast.error('Passkey registration error: $e');
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback: 'Failed to register passkey. Please try again.',
+          devPrefix: 'Passkey registration error',
+        ),
+      );
     }
   } finally {
     if (context.mounted) {
@@ -227,7 +245,13 @@ Future<void> runDeletePasskeyAction(
     }
   } catch (e) {
     if (context.mounted) {
-      AppToast.error('Error removing passkey: $e');
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback: 'Failed to remove passkey. Please try again.',
+          devPrefix: 'Error removing passkey',
+        ),
+      );
     }
   } finally {
     if (context.mounted) {
@@ -276,7 +300,14 @@ Future<void> runDeleteAccountAction(
     );
   } catch (e) {
     if (context.mounted) {
-      AppToast.error('Account deletion error: $e');
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback:
+              'Could not delete your account right now. Please try again or contact support.',
+          devPrefix: 'Account deletion error',
+        ),
+      );
     }
   } finally {
     if (context.mounted) {

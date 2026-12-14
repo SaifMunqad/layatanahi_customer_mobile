@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/components/section_header.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/security/security_account_flows.dart';
@@ -9,6 +10,7 @@ import 'package:layatanahi_mobile/layouts/security/security_links_and_sessions_s
 import 'package:layatanahi_mobile/layouts/security/security_sections.dart';
 import 'package:layatanahi_mobile/layouts/security/security_two_factor_flows.dart';
 import 'package:layatanahi_mobile/services/connected_account_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/passkey_service.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/app_menu_tile.dart';
@@ -30,6 +32,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   List<DeviceSession> _devices = [];
   ConnectedAccountsStatus _connectedAccounts = const ConnectedAccountsStatus();
   List<PasskeyItem> _passkeys = [];
+  String? _devicesError;
   bool _isLoading = true;
   bool _isActionLoading = false;
 
@@ -47,33 +50,71 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
 
   Future<void> _loadSecurityData() async {
     setState(() => _isLoading = true);
-    try {
-      final results = await Future.wait([
-        TwoFactorService.instance.getStatus(),
-        TwoFactorService.instance.getDevices(),
-        ConnectedAccountService.instance.getConnectedAccounts(),
-        PasskeyService.instance.listPasskeys(),
-      ]);
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _status = results[0] as TwoFactorStatus;
-        _devices = results[1] as List<DeviceSession>;
-        _connectedAccounts = results[2] as ConnectedAccountsStatus;
-        _passkeys = results[3] as List<PasskeyItem>;
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _isLoading = false);
-      AppToast.error('Failed to load security settings: $e');
+    var nextStatus = _status;
+    var nextDevices = _devices;
+    var nextConnected = _connectedAccounts;
+    var nextPasskeys = _passkeys;
+    String? nextDevicesError;
+    Object? fatalError;
+
+    await Future.wait([
+      TwoFactorService.instance.getStatus().then((v) {
+        nextStatus = v;
+      }).catchError((Object e) {
+        fatalError ??= e;
+      }),
+      TwoFactorService.instance.getDevices().then((v) {
+        nextDevices = v;
+        nextDevicesError = null;
+      }).catchError((Object e) {
+        nextDevicesError = formatUserError(
+          e,
+          fallback: 'Unable to load active device sessions. Please try again.',
+        );
+      }),
+      ConnectedAccountService.instance.getConnectedAccounts().then((v) {
+        nextConnected = v;
+      }).catchError((Object e) {
+        debugPrint('SecuritySettingsPage connected accounts error: $e');
+      }),
+      PasskeyService.instance.listPasskeys().then((v) {
+        nextPasskeys = v;
+      }).catchError((Object e) {
+        debugPrint('SecuritySettingsPage passkeys error: $e');
+      }),
+    ]);
+
+    if (nextDevices.isEmpty && nextStatus.devices.isNotEmpty) {
+      nextDevices = nextStatus.devices;
+      nextDevicesError = null;
+    }
+
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _status = nextStatus;
+      _devices = nextDevices;
+      _connectedAccounts = nextConnected;
+      _passkeys = nextPasskeys;
+      _devicesError = nextDevicesError;
+      _isLoading = false;
+    });
+    if (fatalError != null && nextDevicesError != null) {
+      AppToast.error(
+        formatUserError(
+          fatalError!,
+          fallback: 'Failed to load security settings. Please try again.',
+          devPrefix: 'Failed to load security settings',
+        ),
+      );
     }
   }
 
   Future<void> _setupAuthenticatorApp() async {
+    if (_isActionLoading) {
+      return;
+    }
     setState(() => _isActionLoading = true);
     final setup = await TwoFactorService.instance.enableApp();
     if (!mounted) {
@@ -95,6 +136,9 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   }
 
   Future<void> _setupEmailTwoFactor() async {
+    if (_isActionLoading) {
+      return;
+    }
     setState(() => _isActionLoading = true);
     final initRes = await TwoFactorService.instance.enableEmail();
     if (!mounted) {
@@ -181,7 +225,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                 ),
               ),
             )
-          else
+          else if (!AppResponsive.isMobilePortrait(context))
             IconButton(
               icon: const Icon(Icons.refresh_rounded),
               tooltip: 'Refresh',
@@ -195,6 +239,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
               color: brandColor,
               onRefresh: _loadSecurityData,
               child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 children: [
                   Padding(
@@ -299,6 +344,8 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                     devices: _devices,
                     brandColor: brandColor,
                     isDark: isDark,
+                    errorMessage: _devicesError,
+                    onRetry: _loadSecurityData,
                     onRevokeDevice: _revokeDeviceSession,
                     onRevokeOtherSessions: _revokeOtherSessions,
                   ),

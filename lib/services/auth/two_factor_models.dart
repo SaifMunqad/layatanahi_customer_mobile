@@ -45,12 +45,16 @@ class TwoFactorStatus {
   /// Whether recovery codes have been generated for the account.
   final bool hasRecoveryCodes;
 
+  /// Active device/browser sessions included in status responses, if any.
+  final List<DeviceSession> devices;
+
   /// Creates a [TwoFactorStatus].
   const TwoFactorStatus({
     this.enabled = false,
     this.availableMethods = const [],
     this.confirmedAt,
     this.hasRecoveryCodes = false,
+    this.devices = const [],
   });
 
   /// Whether an authenticator TOTP app is enrolled.
@@ -66,6 +70,9 @@ class TwoFactorStatus {
         availableMethods: s.availableMethods,
         confirmedAt: s.confirmedAt,
         hasRecoveryCodes: s.hasRecoveryCodes,
+        devices: SharedSecurityService.parseDeviceSessions(s.devices)
+            .map(DeviceSession.fromShared)
+            .toList(),
       );
 
   /// Parses [TwoFactorStatus] from raw JSON response [map].

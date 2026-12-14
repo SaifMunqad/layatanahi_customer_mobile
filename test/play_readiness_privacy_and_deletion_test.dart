@@ -14,6 +14,7 @@ import 'package:layatanahi_mobile/layouts/settings_layout.dart';
 import 'package:layatanahi_mobile/layouts/support/contact_us_page.dart';
 import 'package:layatanahi_mobile/layouts/support/help_faq_page.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
@@ -44,6 +45,8 @@ void main() {
   });
 
   tearDown(() async {
+    ApiConfig.debugIsDevelopmentOverride = null;
+    ApiConfig.setActiveLanguageCode('en');
     ExternalLauncherService.resetTestOverrides();
     ApiService.instance.setClientForTesting(http.Client());
     await AppController.instance.debugResetAccountRegistry();
@@ -103,8 +106,25 @@ void main() {
       await tester.tap(termsTile);
       await tester.pumpAndSettle();
 
+      final returnPolicyTile = find.byKey(
+        const ValueKey('privacy_open_return_policy_tile'),
+      );
+      await tester.scrollUntilVisible(
+        returnPolicyTile,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(returnPolicyTile);
+      await tester.pumpAndSettle();
+      await tester.tap(returnPolicyTile);
+      await tester.pumpAndSettle();
+
+      expect(ApiConfig.privacyPolicyUrl, contains('privacy'));
+      expect(ApiConfig.termsOfServiceUrl, contains('terms'));
+      expect(ApiConfig.returnPolicyUrl, contains('return'));
       expect(launchedUrls, contains(PrivacyPolicyPage.privacyPolicyUrl));
       expect(launchedUrls, contains(PrivacyPolicyPage.termsOfServiceUrl));
+      expect(launchedUrls, contains(PrivacyPolicyPage.returnPolicyUrl));
     },
   );
 
@@ -133,6 +153,7 @@ void main() {
             );
           }
           if (req.url.path.endsWith('/v1/auth/devices') ||
+              req.url.path.endsWith('/v1/customer/passkeys/list') ||
               req.url.path.endsWith('/v1/customer/passkeys')) {
             return http.Response(jsonEncode({'success': true, 'data': []}), 200);
           }
@@ -146,9 +167,10 @@ void main() {
             );
           }
           if (req.method == 'DELETE' &&
-              req.url.path.endsWith('/v1/customer/account')) {
+              req.url.path.endsWith('/v1/customer/profile')) {
             deleteCalled = true;
             final body = jsonDecode(req.body) as Map<String, dynamic>;
+            expect(body['delete_acknowledged'], isTrue);
             sentPassword = body['password']?.toString();
             return http.Response(
               jsonEncode({
@@ -202,17 +224,15 @@ void main() {
     },
   );
 
-  test('TwoFactorService.deleteAccount falls back to POST when DELETE returns 404', () async {
+  test('TwoFactorService.deleteAccount calls DELETE /v1/customer/profile with delete_acknowledged', () async {
     final methods = <String>[];
+    Map<String, dynamic>? sentBody;
     ApiService.instance.setClientForTesting(
       MockClient((req) async {
         methods.add('${req.method} ${req.url.path}');
         if (req.method == 'DELETE' &&
-            req.url.path.endsWith('/v1/customer/account')) {
-          return http.Response('{"message":"Not Found"}', 404);
-        }
-        if (req.method == 'POST' &&
-            req.url.path.endsWith('/v1/customer/account/delete')) {
+            req.url.path.endsWith('/v1/customer/profile')) {
+          sentBody = jsonDecode(req.body) as Map<String, dynamic>;
           return http.Response('{"success":true,"message":"Deleted"}', 200);
         }
         return http.Response('{}', 404);
@@ -224,10 +244,9 @@ void main() {
     );
 
     expect(res.isSuccess, isTrue);
-    expect(methods, [
-      'DELETE /api/v1/customer/account',
-      'POST /api/v1/customer/account/delete',
-    ]);
+    expect(methods, ['DELETE /api/v1/customer/profile']);
+    expect(sentBody?['delete_acknowledged'], isTrue);
+    expect(sentBody?['password'], 'MyPassword1!');
   });
 
   testWidgets('ContactUsPage, HelpFaqPage, and AuthDialog expose Privacy Policy & Terms links', (tester) async {
@@ -294,5 +313,73 @@ void main() {
     await tester.ensureVisible(authPrivacyLink);
     expect(authPrivacyLink, findsOneWidget);
     expect(find.byKey(const ValueKey('auth_terms_link')), findsOneWidget);
+  });
+
+  test('Legal URLs append active ?lang= (en, fa_AF, ps) and PrivacyPolicyPage helpers track locale', () {
+    expect(
+      ApiConfig.privacyPolicyUrlFor(langCode: 'fa'),
+      'https://layatanahi.store/docs/legal/privacy-policy?lang=fa_AF',
+    );
+    expect(
+      ApiConfig.termsOfServiceUrlFor(langCode: 'ps'),
+      'https://layatanahi.store/docs/legal/terms-of-service?lang=ps',
+    );
+    expect(
+      ApiConfig.returnPolicyUrlFor(langCode: 'en'),
+      'https://layatanahi.store/docs/legal/return-policy?lang=en',
+    );
+    ApiConfig.setActiveLanguageCode('fa');
+    expect(
+      ApiConfig.privacyPolicyUrl,
+      'https://layatanahi.store/docs/legal/privacy-policy?lang=fa_AF',
+    );
+  });
+
+  test('TwoFactorService.getDevices calls POST directly without GET 405', () async {
+    final calls = <String>[];
+    ApiService.instance.setClientForTesting(
+      MockClient((req) async {
+        calls.add('${req.method} ${req.url.path}');
+        if (req.method == 'POST' && req.url.path.endsWith('/v1/auth/devices')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'web_sessions': [
+                  {'id': 'web_1', 'browser': 'Chrome', 'os': 'Linux'},
+                ],
+                'mobile_sessions': [
+                  {'id': 11, 'device_name': 'Pixel 9', 'is_current': true},
+                ],
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+
+    final devices = await TwoFactorService.instance.getDevices();
+    expect(devices, hasLength(2));
+    expect(calls, ['POST /api/v1/auth/devices']);
+  });
+
+  test('sanitizeUserErrorMessage and AppToast.error hide real technical errors unless isDevelopment is true', () {
+    const technical =
+        'AuthApiException: The GET method is not supported for route api/v1/auth/devices. Supported methods: POST. (HTTP 405)';
+
+    ApiConfig.debugIsDevelopmentOverride = false;
+    expect(sanitizeUserErrorMessage(technical), defaultConnectionErrorMessage);
+    AppToast.error(technical);
+    expect(
+      AppToast.toastNotifier.value?.message,
+      defaultSafeUserErrorMessage,
+    );
+
+    ApiConfig.debugIsDevelopmentOverride = true;
+    expect(sanitizeUserErrorMessage(technical), technical);
+    AppToast.error(technical);
+    expect(AppToast.toastNotifier.value?.message, technical);
   });
 }

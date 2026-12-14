@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:layatanahi_auth_kit/layatanahi_auth_kit.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/security_settings_page.dart';
 import 'package:layatanahi_mobile/layouts/two_factor_challenge_dialog.dart';
@@ -519,6 +520,219 @@ void main() {
       expect(find.text('WEB'), findsOneWidget);
       expect(find.text('Log Out All Other Devices'), findsOneWidget);
     });
+
+    testWidgets(
+      'keeps web & mobile sessions visible when connected accounts fails and falls back to TwoFactorStatus.devices',
+      (tester) async {
+        final mockClient = MockClient((request) async {
+          if (request.url.path.endsWith('/two-factor/status')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'enabled': false,
+                  'available_methods': <String>[],
+                  'devices': {
+                    'mobile_sessions': [
+                      {
+                        'id': 11,
+                        'device_name': 'Galaxy S25',
+                        'is_current': true,
+                      },
+                    ],
+                    'web_sessions': [
+                      {
+                        'id': 'web_99',
+                        'browser': 'Safari',
+                        'os': 'macOS',
+                      },
+                    ],
+                  },
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.url.path.endsWith('/auth/devices')) {
+            return http.Response(
+              jsonEncode({'success': false, 'message': 'Temporary devices error'}),
+              500,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.url.path.endsWith('/customer/connected-accounts') ||
+              request.url.path.endsWith('/customer/passkeys/list') ||
+              request.url.path.endsWith('/customer/passkeys')) {
+            return http.Response(
+              jsonEncode({'success': false, 'message': 'Section error'}),
+              500,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('{}', 404);
+        });
+
+        ApiService.instance.setClientForTesting(mockClient);
+
+        tester.view.physicalSize = const Size(800, 1800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(_buildTestApp(const SecuritySettingsPage()));
+        await tester.runAsync(() async {
+          await Future.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pump();
+
+        expect(find.text('Galaxy S25'), findsOneWidget);
+        expect(find.text('MOBILE'), findsOneWidget);
+        expect(find.text('Safari on macOS'), findsOneWidget);
+        expect(find.text('WEB'), findsOneWidget);
+        expect(find.text('Log Out All Other Devices'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'shows Retry button when /auth/devices fails and status has no fallback devices',
+      (tester) async {
+        var devicesAttempts = 0;
+        final mockClient = MockClient((request) async {
+          if (request.url.path.endsWith('/two-factor/status')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {'enabled': false, 'available_methods': <String>[]},
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.url.path.endsWith('/auth/devices')) {
+            devicesAttempts++;
+            if (devicesAttempts == 1) {
+              return http.Response(
+                jsonEncode({'success': false, 'message': 'Failed loading active sessions'}),
+                500,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'web_sessions': [
+                    {'id': 'web_retry', 'device_name': 'Chrome Desktop'},
+                  ],
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response(
+            jsonEncode({'success': true, 'data': {}}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        ApiService.instance.setClientForTesting(mockClient);
+
+        tester.view.physicalSize = const Size(800, 1800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(_buildTestApp(const SecuritySettingsPage()));
+        await tester.runAsync(() async {
+          await Future.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pump();
+
+        expect(find.text('Retry'), findsOneWidget);
+        await tester.tap(find.text('Retry'));
+        await tester.runAsync(() async {
+          await Future.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pump();
+
+        expect(find.text('Chrome Desktop'), findsOneWidget);
+        expect(find.text('WEB'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'uses compact SharedSecurityActionPill for Setup, Enable, Add, Connect and hides top-end refresh on phone portrait',
+      (tester) async {
+        final mockClient = MockClient((request) async {
+          if (request.url.path.endsWith('/two-factor/status')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {'enabled': false, 'available_methods': <String>[]},
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (request.url.path.endsWith('/customer/connected-accounts')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'is_google_connected': false,
+                  'is_facebook_connected': false,
+                },
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response(
+            jsonEncode({'success': true, 'data': []}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+
+        ApiService.instance.setClientForTesting(mockClient);
+
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await tester.pumpWidget(_buildTestApp(const SecuritySettingsPage()));
+        await tester.runAsync(() async {
+          await Future.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pump();
+
+        expect(find.byTooltip('Refresh'), findsNothing);
+        expect(find.byType(SharedSecurityActionPill), findsAtLeastNWidgets(3));
+        expect(find.text('Setup'), findsOneWidget);
+        expect(find.text('Enable'), findsOneWidget);
+        expect(find.text('Add'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('connect_google_button')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pump();
+
+        expect(find.text('Connect'), findsNWidgets(2));
+        expect(find.byType(ElevatedButton), findsNothing);
+      },
+    );
   });
 
   group('Live Laravel Backend 2FA Integration Test', () {

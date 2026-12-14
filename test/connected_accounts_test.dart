@@ -321,7 +321,8 @@ void main() {
             headers: {'content-type': 'application/json'},
           );
         }
-        if (request.url.path.endsWith('/customer/passkeys')) {
+        if (request.url.path.endsWith('/customer/passkeys/list') ||
+            request.url.path.endsWith('/customer/passkeys')) {
           return http.Response(
             jsonEncode({'success': true, 'data': []}),
             200,

@@ -66,24 +66,11 @@ class SecurityTwoFactorSection extends StatelessWidget {
             brandColor: brandColor,
             trailing: status.hasApp
                 ? const SharedSecurityActiveBadge()
-                : ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: brandColor,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                    ),
-                    onPressed: onSetupApp,
-                    child: const Text(
-                      'Setup',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                : SharedSecurityActionPill(
+                    label: 'Setup',
+                    icon: Icons.tune_rounded,
+                    color: brandColor,
+                    onTap: onSetupApp,
                   ),
             onTap: onSetupApp,
           ),
@@ -101,24 +88,11 @@ class SecurityTwoFactorSection extends StatelessWidget {
             brandColor: brandColor,
             trailing: status.hasEmail
                 ? const SharedSecurityActiveBadge()
-                : ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: brandColor,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
-                    ),
-                    onPressed: onSetupEmail,
-                    child: const Text(
-                      'Enable',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                : SharedSecurityActionPill(
+                    label: 'Enable',
+                    icon: Icons.check_rounded,
+                    color: brandColor,
+                    onTap: onSetupEmail,
                   ),
             onTap: onSetupEmail,
           ),
@@ -210,27 +184,11 @@ class SecurityPasskeysSection extends StatelessWidget {
             title: 'Add a Passkey',
             subtitle: 'Register biometric credential on this device',
             brandColor: brandColor,
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: brandColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add, size: 16, color: brandColor),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Add',
-                    style: TextStyle(
-                      color: brandColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
+            trailing: SharedSecurityActionPill(
+              label: 'Add',
+              icon: Icons.add,
+              color: brandColor,
+              onTap: onRegisterPasskey,
             ),
             onTap: onRegisterPasskey,
           ),

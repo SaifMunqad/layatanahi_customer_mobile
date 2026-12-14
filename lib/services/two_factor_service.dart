@@ -217,7 +217,7 @@ class TwoFactorService {
 
   /// Lists all active cross-platform sessions (mobile tokens & web sessions) for this user.
   Future<List<DeviceSession>> getDevices() async {
-    final list = await MobileAuthKit.security.getDevices();
+    final list = await MobileAuthKit.security.getDevices(throwOnError: true);
     return list.map(DeviceSession.fromShared).toList();
   }
 
@@ -233,28 +233,19 @@ class TwoFactorService {
     return MobileAuthTransport.toApiResponse(res);
   }
 
-  /// Permanently deletes the authenticated customer account on the server.
-  ///
-  /// Tries `DELETE /v1/customer/account` first, then falls back to
-  /// `POST /v1/customer/account/delete` if the server uses POST routing.
+  /// Permanently deletes the authenticated customer account on the server
+  /// via `DELETE /v1/customer/profile` with `delete_acknowledged: true`.
   Future<ApiResponse> deleteAccount({String? password}) async {
     final cleanPassword = password?.trim();
     final body = <String, dynamic>{
       if (cleanPassword != null && cleanPassword.isNotEmpty)
         'password': cleanPassword,
-      'confirmed': true,
+      'delete_acknowledged': true,
     };
 
-    var res = await ApiService.instance.delete(
-      '/v1/customer/account',
+    return ApiService.instance.delete(
+      '/v1/customer/profile',
       body: body,
     );
-    if (res.statusCode == 404 || res.statusCode == 405) {
-      res = await ApiService.instance.post(
-        '/v1/customer/account/delete',
-        body: body,
-      );
-    }
-    return res;
   }
 }

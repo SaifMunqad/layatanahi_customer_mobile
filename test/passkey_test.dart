@@ -421,7 +421,8 @@ void main() {
 
     test('listPasskeys returns list of PasskeyItem', () async {
       final mockClient = MockClient((request) async {
-        if (request.url.path.endsWith('/v1/customer/passkeys') && request.method == 'GET') {
+        if (request.url.path.endsWith('/v1/customer/passkeys/list') &&
+            request.method == 'POST') {
           return http.Response(
             jsonEncode({
               'success': true,
@@ -510,7 +511,7 @@ void main() {
             headers: {'content-type': 'application/json'},
           );
         }
-        if (path.endsWith('/customer/passkeys') && request.method == 'GET') {
+        if (path.endsWith('/customer/passkeys/list') && request.method == 'POST') {
           return http.Response(
             jsonEncode({
               'success': true,
