@@ -13,6 +13,7 @@ import 'package:layatanahi_mobile/layouts/support/help_faq_page.dart';
 import 'package:layatanahi_mobile/layouts/support/ticket_thread_screen.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/customer_support_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 
 /// Customer Support Tickets inbox, search/filter, creation, and deep-link
 /// entrypoint (`customer_ticket_detail` target).
@@ -141,7 +142,10 @@ class _CustomerSupportTicketsPageState
     } else {
       setState(() {
         _isLoading = false;
-        _error = res.message;
+        _error = sanitizeUserErrorMessage(
+          res.message,
+          fallback: 'Unable to load support tickets. Please try again.',
+        );
       });
       if (!_openedInitialTicket && widget.initialTicketId != null) {
         _openedInitialTicket = true;

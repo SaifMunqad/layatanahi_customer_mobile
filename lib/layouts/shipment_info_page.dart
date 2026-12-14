@@ -188,11 +188,12 @@ class _ShipmentInfoPageState extends State<ShipmentInfoPage> {
             ),
             centerTitle: false,
             actions: [
-              IconButton(
-                icon: const Icon(Icons.refresh),
-                tooltip: 'Refresh addresses',
-                onPressed: _isLoading ? null : _initData,
-              ),
+              if (!AppResponsive.isMobilePortrait(context))
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Refresh addresses',
+                  onPressed: _isLoading ? null : _initData,
+                ),
               IconButton(
                 icon: const Icon(Icons.add_location_alt_outlined),
                 tooltip: 'Add Address',

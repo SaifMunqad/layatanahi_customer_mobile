@@ -5,6 +5,7 @@ import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/ai/ai_chat_models.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 
 /// Coordinates AI chat messages, SSE stream subscriptions, error recovery,
 /// and persisted session loading for the AI Assistant tab.
@@ -393,7 +394,12 @@ class AiChatStreamCoordinator extends ChangeNotifier {
     _activeStatusCode = null;
     if (idx >= 0) {
       _messages[idx] = _messages[idx].copyWith(
-        text: event.message,
+        text: sanitizeUserErrorMessage(
+          event.message,
+          fallback:
+              readL10n()?.pagesCustomerChatbotGenericError ??
+              defaultSafeUserErrorMessage,
+        ),
         isLoading: false,
         isStreaming: false,
         isError: true,
@@ -431,9 +437,11 @@ class AiChatStreamCoordinator extends ChangeNotifier {
     _isLoadingSession = false;
     _activeStatusCode = null;
     notifyListeners();
-    return result.errorMessage ??
-        (readL10n()?.pagesCustomerChatbotGenericError ??
-            'Failed to load chat session.');
+    final fallback = readL10n()?.pagesCustomerChatbotGenericError ??
+        'Failed to load chat session.';
+    return result.errorMessage == null
+        ? fallback
+        : sanitizeUserErrorMessage(result.errorMessage, fallback: fallback);
   }
 
   /// Replaces the visible chat feed with hydrated turns from a saved session.

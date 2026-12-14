@@ -10,6 +10,7 @@ import 'package:layatanahi_mobile/layouts/discover/discover_search_results_view.
 import 'package:layatanahi_mobile/layouts/discover/discover_suggestions_view.dart';
 import 'package:layatanahi_mobile/layouts/variant_details_page.dart';
 import 'package:layatanahi_mobile/models/catalog.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/discover_search_service.dart';
 
 /// Independent Discover Page Layout with real-time live suggestions and search.
@@ -138,7 +139,10 @@ class _DiscoverLayoutState extends State<DiscoverLayout> {
       if (res.success) {
         _searchResults = res;
       } else {
-        _errorMessage = res.message ?? 'Search failed. Please try again.';
+        _errorMessage = sanitizeUserErrorMessage(
+          res.message,
+          fallback: 'Search failed. Please try again.',
+        );
       }
     });
   }

@@ -5,6 +5,7 @@ import 'package:layatanahi_mobile/layouts/product_detail/variant_gallery_and_sum
 import 'package:layatanahi_mobile/layouts/product_detail/variant_specs_stocks_reviews.dart';
 import 'package:layatanahi_mobile/layouts/product_detail_page.dart';
 import 'package:layatanahi_mobile/models/catalog.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/discover_search_service.dart';
 import 'package:layatanahi_mobile/widgets/product_card.dart';
 
@@ -74,7 +75,10 @@ class _VariantDetailsPageState extends State<VariantDetailsPage> {
         _details = result.details;
         _selectedPhoto = 0;
       } else {
-        _errorMessage = result.message ?? 'Unable to load variant details';
+        _errorMessage = sanitizeUserErrorMessage(
+          result.message,
+          fallback: 'Unable to load variant details',
+        );
       }
     });
   }

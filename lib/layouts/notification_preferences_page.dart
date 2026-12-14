@@ -8,6 +8,7 @@ import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/notifications/notification_permission_prompt.dart';
 import 'package:layatanahi_mobile/services/customer_notification_i18n.dart';
 import 'package:layatanahi_mobile/services/customer_notification_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Server-synced Notification Preferences screen for the Customer app.
@@ -76,7 +77,12 @@ class _CustomerNotificationPreferencesPageState
     if (!mounted) return;
     setState(() {
       _preferences = result.preferences;
-      _errorMessage = result.errorMessage;
+      _errorMessage = result.errorMessage == null
+          ? null
+          : sanitizeUserErrorMessage(
+              result.errorMessage,
+              fallback: defaultSafeUserErrorMessage,
+            );
       _isLoading = false;
     });
   }

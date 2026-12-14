@@ -37,7 +37,8 @@ class AppNavRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final selectedColor = isDark ? Colors.white : const Color(0xFF1B232D);
+    // Brand cyan-800 on light surfaces, white on dark surfaces.
+    final selectedColor = isDark ? Colors.white : const Color(0xFF00838F);
     final unselectedColor = isDark ? Colors.grey.shade500 : Colors.grey.shade600;
     final selectedBg = isDark
         ? Colors.white.withValues(alpha: 0.12)
@@ -69,7 +70,7 @@ class AppNavRail extends StatelessWidget {
             const SizedBox(height: 10),
             LayatanahiLogo(
               size: 28,
-              color: isDark ? Colors.white : selectedColor,
+              color: isDark ? Colors.white : const Color(0xFF1B232D),
             ),
             const SizedBox(height: 10),
             Expanded(

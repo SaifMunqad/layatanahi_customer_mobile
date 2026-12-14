@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/ai/ai_history_sheet_body.dart';
 import 'package:layatanahi_mobile/services/ai_chat_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Modal bottom sheet displaying the customer's persisted AI chat sessions.
@@ -83,7 +84,12 @@ class _AiHistorySheetState extends State<AiHistorySheet> {
       _loading = false;
       _unauthorized = result.isUnauthorized;
       _sessions = sorted;
-      _errorMessage = result.success ? null : result.errorMessage;
+      _errorMessage = result.success || result.errorMessage == null
+          ? null
+          : sanitizeUserErrorMessage(
+              result.errorMessage,
+              fallback: defaultSafeUserErrorMessage,
+            );
     });
   }
 

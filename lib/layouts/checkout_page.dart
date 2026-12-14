@@ -10,6 +10,7 @@ import 'package:layatanahi_mobile/layouts/checkout/checkout_success_view.dart';
 import 'package:layatanahi_mobile/layouts/my_orders_page.dart';
 import 'package:layatanahi_mobile/layouts/shipment_info_page.dart';
 import 'package:layatanahi_mobile/models/cart_item.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/external_launcher_service.dart';
 import 'package:layatanahi_mobile/services/payment_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
@@ -222,7 +223,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
-      AppToast.error('Checkout error: $e');
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback: 'Unable to complete checkout. Please try again.',
+          devPrefix: 'Checkout error',
+        ),
+      );
     }
   }
 

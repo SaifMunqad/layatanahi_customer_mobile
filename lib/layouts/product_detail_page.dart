@@ -217,11 +217,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               );
             },
           ),
-          IconButton(
-            tooltip: 'Refresh & Clear Cache',
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: _refreshAndClearCache,
-          ),
+          if (!AppResponsive.isMobilePortrait(context))
+            IconButton(
+              tooltip: 'Refresh & Clear Cache',
+              icon: const Icon(Icons.refresh_rounded),
+              onPressed: _refreshAndClearCache,
+            ),
           const SizedBox(width: 8),
         ],
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_card.dart';
 import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/services/api_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Displays branch join invitations received by the signed-in customer
@@ -49,7 +50,10 @@ class _CustomerJoinRequestsPageState extends State<CustomerJoinRequestsPage> {
     } else {
       setState(() {
         _isLoading = false;
-        _error = res.message;
+        _error = sanitizeUserErrorMessage(
+          res.message,
+          fallback: 'Unable to load branch invitations. Please try again.',
+        );
       });
     }
   }

@@ -476,5 +476,32 @@ void main() {
       expect(find.text('My Payments'), findsWidgets);
       expect(find.byTooltip('Refresh payments'), findsOneWidget);
     });
+
+    testWidgets('MyOrdersPage and MyPaymentsPage hide top-end Refresh on mobile portrait', (tester) async {
+      AppController.instance.debugSetLoggedIn(true);
+      final mockClient = MockClient((request) async {
+        return http.Response(jsonEncode({'success': true, 'data': []}), 200, headers: {'content-type': 'application/json'});
+      });
+      ApiService.instance.setClientForTesting(mockClient);
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+        ApiService.instance.setClientForTesting(http.Client());
+        AppController.instance.debugSetLoggedIn(false);
+      });
+
+      await tester.pumpWidget(const MaterialApp(home: MyOrdersPage()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byTooltip('Refresh orders'), findsNothing);
+
+      await tester.pumpWidget(const MaterialApp(home: MyPaymentsPage()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byTooltip('Refresh payments'), findsNothing);
+    });
   });
 }

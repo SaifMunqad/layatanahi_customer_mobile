@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 
 export 'package:layatanahi_mobile/widgets/app_toast_host.dart';
 
@@ -88,14 +89,18 @@ class AppToast {
     );
   }
 
-  /// Displays a red error toast for [message].
+  /// Displays a red error toast for [message], sanitizing technical details
+  /// when `APP_ENV` is not `development`.
   static void error(
     String message, {
     BuildContext? context,
     Duration duration = const Duration(seconds: 4),
   }) {
     show(
-      message: message,
+      message: sanitizeUserErrorMessage(
+        message,
+        fallback: defaultSafeUserErrorMessage,
+      ),
       type: ToastType.error,
       context: context,
       duration: duration,

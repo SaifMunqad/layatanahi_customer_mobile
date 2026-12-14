@@ -6,6 +6,7 @@ import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/messages/chat_message_bubble.dart';
 import 'package:layatanahi_mobile/services/app_date_formatter.dart';
 import 'package:layatanahi_mobile/services/customer_support_service.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
 /// Conversation detail screen for a single customer support ticket
@@ -108,7 +109,12 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
     } else {
       setState(() {
         _isLoading = false;
-        _errorMessage = result.success ? null : result.message;
+        _errorMessage = result.success
+            ? null
+            : sanitizeUserErrorMessage(
+                result.message,
+                fallback: defaultSafeUserErrorMessage,
+              );
       });
     }
   }

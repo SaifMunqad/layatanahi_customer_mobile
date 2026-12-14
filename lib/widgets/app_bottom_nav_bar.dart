@@ -55,8 +55,8 @@ const List<NavItem> defaultNavItems = [
 ///   adjacent buttons never shift or drift horizontally when the active tab changes.
 /// - Adaptive active label: on mobile views, only icons are displayed to maximize space
 ///   and prevent overflow; on tablet portrait mode, the active tab label name is shown.
-/// - Selected state styling: filled active icon, filled theme-based color
-///   (white in dark mode, black/dark slate in light mode), and subtle neutral background pill.
+/// - Selected state styling: filled active icon, brand cyan-800 in light mode,
+///   white in dark mode, and a subtle neutral background pill.
 /// - Unselected state: muted outline icon without text.
 class AppBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -144,7 +144,8 @@ class _NavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final selectedColor = isDark ? Colors.white : const Color(0xFF1B232D);
+    // Brand cyan-800 on light surfaces, white on dark surfaces.
+    final selectedColor = isDark ? Colors.white : const Color(0xFF00838F);
     final unselectedColor = isDark ? Colors.grey.shade500 : Colors.grey.shade600;
     final selectedBg = isDark
         ? Colors.white.withValues(alpha: 0.12)

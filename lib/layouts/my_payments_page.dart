@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:layatanahi_mobile/components/app_page_header.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/payments/payment_helpers.dart';
@@ -239,17 +240,18 @@ class _MyPaymentsPageState extends State<MyPaymentsPage> {
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         actions: [
-          IconButton(
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh_rounded),
-            tooltip: l10n?.refreshPayments ?? 'Refresh payments',
-            onPressed: _isLoading ? null : _loadPaymentsFromServer,
-          ),
+          if (!AppResponsive.isMobilePortrait(context))
+            IconButton(
+              icon: _isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded),
+              tooltip: l10n?.refreshPayments ?? 'Refresh payments',
+              onPressed: _isLoading ? null : _loadPaymentsFromServer,
+            ),
         ],
         centerTitle: false,
       ),

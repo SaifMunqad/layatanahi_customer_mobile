@@ -24,6 +24,12 @@ class AppResponsive {
     return MediaQuery.of(context).size.shortestSide >= 600.0;
   }
 
+  /// Checks if the device is a mobile phone in portrait orientation
+  /// (shortest side < 600px and portrait orientation).
+  static bool isMobilePortrait(BuildContext context) {
+    return !isTablet(context) && !isLandscape(context);
+  }
+
   /// Calculates horizontal padding so content remains centered and constrained
   /// up to [maxContentWidth] on wide landscape viewports.
   static double horizontalPadding(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:layatanahi_mobile/components/app_responsive.dart';
 import 'package:layatanahi_mobile/l10n/app_localizations.dart';
 import 'package:layatanahi_mobile/layouts/app_controller.dart';
 import 'package:layatanahi_mobile/layouts/orders/order_details_sheet.dart';
@@ -265,17 +266,18 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         actions: [
-          IconButton(
-            icon: _isLoading
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh_rounded),
-            tooltip: l10n?.refreshOrders ?? 'Refresh orders',
-            onPressed: _isLoading ? null : () => _loadOrdersFromServer(),
-          ),
+          if (!AppResponsive.isMobilePortrait(context))
+            IconButton(
+              icon: _isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded),
+              tooltip: l10n?.refreshOrders ?? 'Refresh orders',
+              onPressed: _isLoading ? null : () => _loadOrdersFromServer(),
+            ),
         ],
         centerTitle: false,
       ),
