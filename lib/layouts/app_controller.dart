@@ -65,6 +65,7 @@ class AppController extends _AppControllerBase
         _AppControllerAuthMixin {
   AppController._() {
     _locale = resolveDefaultLocale();
+    ApiConfig.setActiveLanguageCode(_locale.languageCode);
   }
 
   /// Singleton instance of [AppController].
@@ -198,6 +199,7 @@ class AppController extends _AppControllerBase
       return;
     }
     _locale = newLocale;
+    ApiConfig.setActiveLanguageCode(newLocale.languageCode);
     unawaited(
       AppPreferencesStore.instance.setString(
         AppPreferencesStore.keyAppLanguage,
@@ -251,6 +253,7 @@ class AppController extends _AppControllerBase
     final resolved = resolveDefaultLocale(newSystemLocale);
     if (_locale != resolved) {
       _locale = resolved;
+      ApiConfig.setActiveLanguageCode(_locale.languageCode);
       _invalidateLocaleDependentCaches();
       _reloadPartitionData();
       notifyListeners();
@@ -263,6 +266,7 @@ class AppController extends _AppControllerBase
     final resolved = resolveDefaultLocale();
     if (_locale != resolved) {
       _locale = resolved;
+      ApiConfig.setActiveLanguageCode(_locale.languageCode);
       _invalidateLocaleDependentCaches();
       _reloadPartitionData();
       notifyListeners();
@@ -291,6 +295,7 @@ class AppController extends _AppControllerBase
         if (resolved != _locale) {
           _isManualLocale = true;
           _locale = resolved;
+          ApiConfig.setActiveLanguageCode(_locale.languageCode);
           notifyListeners();
         }
       }
@@ -328,6 +333,7 @@ class AppController extends _AppControllerBase
     if (init.savedLocale != null) {
       _isManualLocale = true;
       _locale = init.savedLocale!;
+      ApiConfig.setActiveLanguageCode(_locale.languageCode);
     }
     if (init.calendarType != null) {
       _calendarType = init.calendarType!;

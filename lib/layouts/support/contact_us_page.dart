@@ -417,7 +417,7 @@ class _ContactUsPageState extends State<ContactUsPage> {
                   onPressed: () {
                     ExternalLauncherService.openWebsite(
                       context,
-                      PrivacyPolicyPage.termsOfServiceUrl,
+                      PrivacyPolicyPage.termsOfServiceUrlFor(context),
                       title: l10n?.footerLegalTerms ?? 'Terms of Service',
                       brandColor: widget.brandColor,
                     );
@@ -429,6 +429,31 @@ class _ContactUsPageState extends State<ContactUsPage> {
                   ),
                   label: Text(
                     l10n?.footerLegalTerms ?? 'Terms of Service',
+                    style: TextStyle(fontSize: 12, color: widget.brandColor),
+                  ),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('contact_return_policy_link'),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () {
+                    ExternalLauncherService.openWebsite(
+                      context,
+                      PrivacyPolicyPage.returnPolicyUrlFor(context),
+                      title: l10n?.footerLegalReturns ?? 'Return Policy',
+                      brandColor: widget.brandColor,
+                    );
+                  },
+                  icon: Icon(
+                    Icons.assignment_return_outlined,
+                    size: 16,
+                    color: widget.brandColor,
+                  ),
+                  label: Text(
+                    l10n?.footerLegalReturns ?? 'Return Policy',
                     style: TextStyle(fontSize: 12, color: widget.brandColor),
                   ),
                 ),

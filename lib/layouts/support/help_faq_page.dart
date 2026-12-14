@@ -290,7 +290,7 @@ class _HelpFaqPageState extends State<HelpFaqPage> {
                     onPressed: () {
                       ExternalLauncherService.openWebsite(
                         context,
-                        PrivacyPolicyPage.termsOfServiceUrl,
+                        PrivacyPolicyPage.termsOfServiceUrlFor(context),
                         title: l10n?.footerLegalTerms ?? 'Terms of Service',
                         brandColor: widget.brandColor,
                       );
@@ -302,6 +302,26 @@ class _HelpFaqPageState extends State<HelpFaqPage> {
                     ),
                     label: Text(
                       l10n?.footerLegalTerms ?? 'Terms of Service',
+                      style: TextStyle(color: widget.brandColor),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('help_return_policy_button'),
+                    onPressed: () {
+                      ExternalLauncherService.openWebsite(
+                        context,
+                        PrivacyPolicyPage.returnPolicyUrlFor(context),
+                        title: l10n?.footerLegalReturns ?? 'Return Policy',
+                        brandColor: widget.brandColor,
+                      );
+                    },
+                    icon: Icon(
+                      Icons.assignment_return_outlined,
+                      size: 18,
+                      color: widget.brandColor,
+                    ),
+                    label: Text(
+                      l10n?.footerLegalReturns ?? 'Return Policy',
                       style: TextStyle(color: widget.brandColor),
                     ),
                   ),

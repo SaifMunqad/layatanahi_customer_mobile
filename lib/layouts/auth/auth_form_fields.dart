@@ -350,7 +350,7 @@ class AuthFormContent extends StatelessWidget {
                     ),
                     onPressed: () => ExternalLauncherService.openWebsite(
                       context,
-                      PrivacyPolicyPage.privacyPolicyUrl,
+                      PrivacyPolicyPage.privacyPolicyUrlFor(context),
                       title: l10n?.footerLegalPrivacy ?? 'Privacy Policy',
                       brandColor: brandColor,
                     ),
@@ -380,12 +380,42 @@ class AuthFormContent extends StatelessWidget {
                     ),
                     onPressed: () => ExternalLauncherService.openWebsite(
                       context,
-                      PrivacyPolicyPage.termsOfServiceUrl,
+                      PrivacyPolicyPage.termsOfServiceUrlFor(context),
                       title: l10n?.footerLegalTerms ?? 'Terms of Service',
                       brandColor: brandColor,
                     ),
                     child: Text(
                       l10n?.footerLegalTerms ?? 'Terms of Service',
+                      style: TextStyle(fontSize: 12, color: brandColor),
+                    ),
+                  ),
+                  Text(
+                    '•',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? Colors.grey.shade500
+                          : Colors.grey.shade600,
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('auth_return_policy_link'),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => ExternalLauncherService.openWebsite(
+                      context,
+                      PrivacyPolicyPage.returnPolicyUrlFor(context),
+                      title: l10n?.footerLegalReturns ?? 'Return Policy',
+                      brandColor: brandColor,
+                    ),
+                    child: Text(
+                      l10n?.footerLegalReturns ?? 'Return Policy',
                       style: TextStyle(fontSize: 12, color: brandColor),
                     ),
                   ),

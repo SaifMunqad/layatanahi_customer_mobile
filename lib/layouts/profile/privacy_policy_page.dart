@@ -26,10 +26,32 @@ class PrivacyPolicyPage extends StatefulWidget {
   });
 
   /// Canonical public Privacy Policy web URL.
-  static String get privacyPolicyUrl => '${ApiConfig.serverOrigin}/privacy-policy';
+  static String get privacyPolicyUrl => ApiConfig.privacyPolicyUrl;
 
   /// Canonical public Terms of Service web URL.
-  static String get termsOfServiceUrl => '${ApiConfig.serverOrigin}/terms';
+  static String get termsOfServiceUrl => ApiConfig.termsOfServiceUrl;
+
+  /// Canonical public Return Policy web URL.
+  static String get returnPolicyUrl => ApiConfig.returnPolicyUrl;
+
+  static Locale _effectiveLocale(BuildContext context) {
+    if (AppController.instance.isManualLocale) {
+      return AppController.instance.locale;
+    }
+    return Localizations.maybeLocaleOf(context) ?? AppController.instance.locale;
+  }
+
+  /// Localized Privacy Policy web URL for [context].
+  static String privacyPolicyUrlFor(BuildContext context) =>
+      ApiConfig.privacyPolicyUrlFor(locale: _effectiveLocale(context));
+
+  /// Localized Terms of Service web URL for [context].
+  static String termsOfServiceUrlFor(BuildContext context) =>
+      ApiConfig.termsOfServiceUrlFor(locale: _effectiveLocale(context));
+
+  /// Localized Return Policy web URL for [context].
+  static String returnPolicyUrlFor(BuildContext context) =>
+      ApiConfig.returnPolicyUrlFor(locale: _effectiveLocale(context));
 
   /// Canonical public web account-deletion request URL.
   static String get accountDeletionWebUrl =>
@@ -46,7 +68,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
     final l10n = AppLocalizations.of(context);
     return ExternalLauncherService.openWebsite(
       context,
-      PrivacyPolicyPage.privacyPolicyUrl,
+      PrivacyPolicyPage.privacyPolicyUrlFor(context),
       title: l10n?.footerLegalPrivacy ?? 'Privacy Policy',
       brandColor: widget.brandColor,
     );
@@ -56,8 +78,18 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
     final l10n = AppLocalizations.of(context);
     return ExternalLauncherService.openWebsite(
       context,
-      PrivacyPolicyPage.termsOfServiceUrl,
+      PrivacyPolicyPage.termsOfServiceUrlFor(context),
       title: l10n?.footerLegalTerms ?? 'Terms of Service',
+      brandColor: widget.brandColor,
+    );
+  }
+
+  Future<void> _openReturnPolicy() {
+    final l10n = AppLocalizations.of(context);
+    return ExternalLauncherService.openWebsite(
+      context,
+      PrivacyPolicyPage.returnPolicyUrlFor(context),
+      title: l10n?.footerLegalReturns ?? 'Return Policy',
       brandColor: widget.brandColor,
     );
   }
@@ -150,7 +182,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
           ),
           const SizedBox(height: 20),
           SectionHeader(
-            title: 'Legal Documents',
+            title: l10n?.footerLegalLegal ?? 'Legal Documents',
             isCategoryDivider: true,
             brandColor: widget.brandColor,
             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -160,7 +192,7 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
             key: const ValueKey('privacy_open_policy_tile'),
             icon: Icons.description_outlined,
             title: l10n?.footerLegalPrivacy ?? 'Privacy Policy',
-            subtitle: PrivacyPolicyPage.privacyPolicyUrl,
+            subtitle: PrivacyPolicyPage.privacyPolicyUrlFor(context),
             brandColor: widget.brandColor,
             onTap: _openPrivacyPolicy,
           ),
@@ -169,9 +201,18 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
             key: const ValueKey('privacy_open_terms_tile'),
             icon: Icons.gavel_outlined,
             title: l10n?.footerLegalTerms ?? 'Terms of Service',
-            subtitle: PrivacyPolicyPage.termsOfServiceUrl,
+            subtitle: PrivacyPolicyPage.termsOfServiceUrlFor(context),
             brandColor: widget.brandColor,
             onTap: _openTermsOfService,
+          ),
+          const SizedBox(height: 8),
+          AppMenuTile(
+            key: const ValueKey('privacy_open_return_policy_tile'),
+            icon: Icons.assignment_return_outlined,
+            title: l10n?.footerLegalReturns ?? 'Return Policy',
+            subtitle: PrivacyPolicyPage.returnPolicyUrlFor(context),
+            brandColor: widget.brandColor,
+            onTap: _openReturnPolicy,
           ),
           const SizedBox(height: 20),
           SectionHeader(

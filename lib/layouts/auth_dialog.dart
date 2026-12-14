@@ -6,6 +6,7 @@ import 'package:layatanahi_mobile/layouts/auth/auth_form_controllers.dart';
 import 'package:layatanahi_mobile/layouts/auth/auth_form_fields.dart';
 import 'package:layatanahi_mobile/layouts/auth/auth_responsive_body.dart';
 import 'package:layatanahi_mobile/layouts/auth/auth_submit_helpers.dart';
+import 'package:layatanahi_mobile/services/data_manager/tab_page_fetchers.dart';
 import 'package:layatanahi_mobile/services/two_factor_service.dart';
 import 'package:layatanahi_mobile/widgets/app_toast.dart';
 
@@ -135,7 +136,13 @@ class _AuthDialogState extends State<AuthDialog> {
         }
       } catch (e) {
         if (mounted) {
-          AppToast.error('Registration error: $e');
+          AppToast.error(
+            formatUserError(
+              e,
+              fallback: 'Unable to complete registration. Please try again.',
+              devPrefix: 'Registration error',
+            ),
+          );
         }
       } finally {
         if (mounted) {
@@ -180,7 +187,13 @@ class _AuthDialogState extends State<AuthDialog> {
         return;
       }
       setState(() => _isLoading = false);
-      AppToast.error('Login error: $e');
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback: 'Unable to sign in. Please try again.',
+          devPrefix: 'Login error',
+        ),
+      );
     }
   }
 
@@ -224,7 +237,13 @@ class _AuthDialogState extends State<AuthDialog> {
         return;
       }
       setState(() => _isLoading = false);
-      AppToast.error('$provider sign-in error: $e');
+      AppToast.error(
+        formatUserError(
+          e,
+          fallback: 'Unable to complete sign-in. Please try again.',
+          devPrefix: '$provider sign-in error',
+        ),
+      );
     }
   }
 
@@ -240,7 +259,13 @@ class _AuthDialogState extends State<AuthDialog> {
       }
     } catch (e) {
       if (mounted) {
-        AppToast.error('Passkey authentication error: $e');
+        AppToast.error(
+          formatUserError(
+            e,
+            fallback: 'Passkey authentication failed. Please try again.',
+            devPrefix: 'Passkey authentication error',
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -271,7 +296,13 @@ class _AuthDialogState extends State<AuthDialog> {
       }
     } catch (e) {
       if (mounted) {
-        AppToast.error('Cross-app sign-in error: $e');
+        AppToast.error(
+          formatUserError(
+            e,
+            fallback: 'Unable to complete sign-in. Please try again.',
+            devPrefix: 'Cross-app sign-in error',
+          ),
+        );
       }
     } finally {
       if (mounted) {
