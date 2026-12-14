@@ -1,4 +1,7 @@
 {
   "APP_ENV": "development",
-  "API_BASE_URL": "http://192.168.1.122"
+  "API_BASE_URL": "http://192.168.1.122",
+  "PRIVACY_POLICY_URL": "https://layatanahi.store/docs/legal/privacy-policy",
+  "TERMS_OF_SERVICE_URL": "https://layatanahi.store/docs/legal/terms-of-service",
+  "RETURN_POLICY_URL": "https://layatanahi.store/docs/legal/return-policy"
 }

@@ -1,5 +1,8 @@
 {
   "APP_ENV": "development",
   "APP_ENV_TYPES": "development, staging, production, testing",
-  "API_BASE_URL": "https://layatanahi.store"
+  "API_BASE_URL": "http://192.168.100.145:8000",
+  "PRIVACY_POLICY_URL": "https://layatanahi.store/docs/legal/privacy-policy",
+  "TERMS_OF_SERVICE_URL": "https://layatanahi.store/docs/legal/terms-of-service",
+  "RETURN_POLICY_URL": "https://layatanahi.store/docs/legal/return-policy"
 }

@@ -1,4 +1,7 @@
 {
   "APP_ENV": "production",
-  "API_BASE_URL": "https://layatanahi.store"
+  "API_BASE_URL": "https://layatanahi.store",
+  "PRIVACY_POLICY_URL": "https://layatanahi.store/docs/legal/privacy-policy",
+  "TERMS_OF_SERVICE_URL": "https://layatanahi.store/docs/legal/terms-of-service",
+  "RETURN_POLICY_URL": "https://layatanahi.store/docs/legal/return-policy"
 }
